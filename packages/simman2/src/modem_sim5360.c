@@ -283,5 +283,7 @@ struct modems_ops sim5360_ops = {
 		.sim_pullout		= sim5360_sim_pullout,
 		.sim_pullup			= sim5360_sim_pullup,
 		.power_down			= sim5360_power_down,
-		.power_up			= sim5360_power_up
+		.power_up			= sim5360_power_up,
+		.set_mode			= modem_common_set_mode,
+		.set_apn			= modem_common_set_apn
 };
