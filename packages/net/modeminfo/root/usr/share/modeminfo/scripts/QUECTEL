@@ -5,11 +5,17 @@ function modem_data(){
 	# hwinfo
 	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v fam="$FAMILY" '
-		BEGIN { IGNORECASE=1; temp_found = 0 }
-		!temp_found && /\+QTEMP:/ {
-		    sub(/.*\+QTEMP:[^0-9]*/, "")
-		    temp = $0+0
-		    temp_found = 1
+		BEGIN { IGNORECASE=1 }
+		/\+QTEMP:/ {
+			sensor=$0
+			gsub(/^.*\+QTEMP:[[:space:]]*"|".*$/, "", sensor)
+			value=$0
+			gsub(/^.*",[[:space:]]*/, "", value)
+			value += 0
+			if (value > 0 && value < 120) {
+				if (sensor == "modem-ambient-usr") temp=value
+				else if (fallback == "") fallback=value
+			}
 		}
 		/ICCID:/ {
 			gsub(/"/, "", $0)
@@ -19,33 +25,30 @@ function modem_data(){
 			}
 		}
 		$0 ~ fam && manuf == "" {
-		    manuf = $1
+			manuf = $1
 			if ((getline line) > 0) {
-			        model = line
-		
-			if ((getline line) > 0) fw = line
-			if ((getline line) > 0) imsi = line
-			if ((getline line) > 0) imei = line
+				model = line
+				if ((getline line) > 0) fw = line
+				if ((getline line) > 0) imsi = line
+				if ((getline line) > 0) imei = line
+			}
 		}
-	}
-	END {
-	if (!temp_found) temp = "N/A"
-		print manuf "|" model "|" fw "|" iccid "|" imsi "|" imei "|" temp
-	}')
+		END {
+			if (temp == "" && fallback != "") temp=fallback
+			if (temp == "") temp = "N/A"
+			print manuf "|" model "|" fw "|" iccid "|" imsi "|" imei "|" temp
+		}')
 	MANUF=${1}; MDL=${2}; FW=${3} ICCID=${4}; IMSI=${5}; IMEI=${6} CHIPTEMP=${7}
 	IFS="$OIFS"; unset OIFS
 	DEVICE="$MANUF $MDL"
 	# signal info
 	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" -v model="$MDL" -F "," '
-		$0 ~ /^\+QENG/ {
+		$0 ~ /^\+QENG: "LTE"/ {
 			if (mode == "") { mode = gsub("\"",""); mode=$3 }
 			if (mode ~ /LTE/) {
-				lac=$13; cid=$7; earfcn=$9; sinr=$(NF-1); rsrp=$(NF-4); rsrq=$(NF-3)
-				bw=$11; bwc=bw*5-5; pci=$8
-				if (model !~/EC200/){ # EC200 send incorrect RSSI value, use value from AT+CSQ
-					rssi=$(NF-2)
-				}
+				lac=$11; cid=$5; earfcn=$7; rssi=$14; sinr=$15; rsrp=$12; rsrq=$13; bw=$10; pci=$6
+				bwc=bw*5-5
 				cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2)) 
 				enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
 			}
