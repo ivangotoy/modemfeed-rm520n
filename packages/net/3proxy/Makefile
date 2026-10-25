@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=3proxy
-PKG_VERSION:=0.9.6
-PKG_RELEASE:=2
+PKG_VERSION:=1.0.0
+PKG_RELEASE:=1
 
 PKG_MAINTAINER:=muziling <lls924@gmail.com>
 PKG_LICENSE:=GPLv2
@@ -10,7 +10,7 @@ PKG_LICENSE_FILES:=LICENSE
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/z3APA3A/3proxy.git
-PKG_SOURCE_VERSION:=a2641cb103438b8caa5fcc551f085bcb5f244d47
+PKG_SOURCE_VERSION:=f6963ea302bd01209dc94f8677c3dba9f3504b4e
 
 PKG_SOURCE_SUBDIR:=$(PKG_NAME)
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
@@ -18,12 +18,21 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_SOURCE_SUBDIR)
 
 include $(INCLUDE_DIR)/package.mk
 
+define Package/$(PKG_NAME)/config
+  source "$(SOURCE)/Config.in"
+endef
+
 define Package/$(PKG_NAME)
   SUBMENU:=Web Servers/Proxies
   SECTION:=net
   CATEGORY:=Network
   TITLE:=3proxy OpenWRT package
-  DEPENDS:=+libpthread +libopenssl +libpcre2
+  DEPENDS:= +libpthread \
+	+libpcre2 \
+	+PACKAGE_3proxy_MBEDTLS:libmbedtls \
+	+PACKAGE_3proxy_WOLFSSL:libwolfssl \
+	+PACKAGE_3proxy_OPENSSL:libopenssl
+  MENU:=1
 endef
 
 define Package/lib$(PKG_NAME)
@@ -34,8 +43,8 @@ endef
 
 define Package/$(PKG_NAME)-common
   SUBMENU:=Web Servers/Proxies
-  DEPENDS:=+3proxy
   TITLE:=3proxy addional servers
+  DEPENDS:= +3proxy
 endef
 
 define Package/$(PKG_NAME)-sql
@@ -51,7 +60,7 @@ endef
 define Build/Compile
     $(MAKE) -C $(PKG_BUILD_DIR) -f Makefile.Linux \
         CC="$(TARGET_CC)" \
-        CFLAGS="$(TARGET_CFLAGS) $(TARGET_CPPFLAGS) -fPIC -fno-strict-aliasing -c -pthread \
+        EXTRA_CFLAGS="$(TARGET_CFLAGS) $(TARGET_CPPFLAGS) -fPIC -fno-strict-aliasing -c -pthread \
 		-DNOODBC \
 		-DGETHOSTBYNAME_R \
 		-D_THREAD_SAFE \
@@ -59,11 +68,13 @@ define Build/Compile
 		-DFD_SETSIZE=4096 \
 		-DWITH_POLL \
 		-DWITH_NETFILTER \
-		-DWITHSPLICE" \
+		-DWITHSPLICE \
+		-D_GNU_SOURCE" \
         LDFLAGS="$(TARGET_LDFLAGS)" \
-        LIBS="-ldl -lcrypto -lssl -lpcre2-8" \
-        PLUGINS="SSLPlugin PCREPlugin StringsPlugin TrafficPlugin TransparentPlugin" \
-        OPENSSL_CHECK=true \
+        PLUGINS="StringsPlugin TrafficPlugin TransparentPlugin" \
+        OPENSSL_CHECK=$(if $(CONFIG_PACKAGE_3proxy_OPENSSL),true,false) \
+        WOLFSSL_CHECK=$(if $(CONFIG_PACKAGE_3proxy_WOLFSSL),true,false) \
+        MBEDTLS_CHECK=$(if $(CONFIG_PACKAGE_3proxy_MBEDTLS),true,false) \
         PCRE_CHECK=true \
         PAM_CHECK=false
 endef
@@ -76,7 +87,6 @@ endef
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/3proxy \
-			$(PKG_BUILD_DIR)/bin/proxy \
 			$(1)/usr/bin/
 	$(CP) ./files/* $(1)/
 endef
@@ -89,15 +99,7 @@ endef
 
 define Package/$(PKG_NAME)-common/install
 	$(INSTALL_DIR) $(1)/usr/bin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/ftppr \
-		$(PKG_BUILD_DIR)/bin/mycrypt \
-		$(PKG_BUILD_DIR)/bin/pop3p \
-		$(PKG_BUILD_DIR)/bin/smtpp \
-		$(PKG_BUILD_DIR)/bin/tcppm \
-		$(PKG_BUILD_DIR)/bin/udppm \
-		$(PKG_BUILD_DIR)/bin/socks \
-		$(PKG_BUILD_DIR)/bin/proxy \
-		$(PKG_BUILD_DIR)/bin/tlspr \
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/$(PKG_NAME)_* \
 		$(1)/usr/bin
 endef
 

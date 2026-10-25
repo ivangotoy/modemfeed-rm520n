@@ -44,6 +44,7 @@ return network.registerProtocol('t2s', {
                 o.value('socks4', 'SOCKS4');
                 o.value('socks5', 'SOCKS5');
                 o.value('ss', 'Shadowsocks');
+		o.value('ssh', 'SSH');
                 o.value('relay', _('Relay'));
                 o.value('direct', _('Direct'));
                 o.value('reject', _('Reject'));
@@ -63,11 +64,11 @@ return network.registerProtocol('t2s', {
 		o.depends({'socket': '1' , 'proxy': 'socks5' });
 
 		o = s.taboption('general', form.Flag, 'advanced', _('Autentification'), _('Authentification and encryption.'));
-		o.depends({'proxy': /socks4|socks5|relay|ss/ });
+		o.depends({'proxy': /socks4|socks5|relay|ss|ssh/ });
 		o.rmempty = true;
 
 		o = s.taboption('general', form.Value, 'username', _('Proxy USER'));
-		o.depends({'advanced': '1', 'proxy': /socks|relay/});
+		o.depends({'advanced': '1', 'proxy': /socks|ssh|relay/});
 
 		o = s.taboption('general', form.ListValue, 'encrypt', _('Encryption'));
 		o.value('none','none');
@@ -96,7 +97,18 @@ return network.registerProtocol('t2s', {
 
 		o = s.taboption('general', form.Value, 'password', _('Proxy Password'));
 		o.password = true;
-		o.depends({'advanced': '1', 'proxy': /socks5|relay|ss/ });
+		o.depends({'advanced': '1', 'proxy': /socks5|relay|ssh|ss/ });
+
+		o = s.taboption('general', form.FileUpload, 'ssh_key', _('SSH Key'));
+		o.root_directory = '/etc/tun2socks/keys';
+		o.browser = false;
+		o.enable_upload = true;
+		o.enable_remove = true;
+		o.depends({ 'proxy': 'ssh' });
+
+		o = s.taboption('general', form.Value, 'ssh_passphrase', _('SSH Passphrase'));
+		o.rmempty = true;
+		o.depends({ 'proxy': /ssh/ });
 
 		o = s.taboption('general',form.Flag, 'base64enc', _('Encrypt base64'));
 		o.depends({'advanced': '1', 'proxy': 'ss' });
@@ -114,19 +126,14 @@ return network.registerProtocol('t2s', {
 		o.default = '10.0.0.0/8';
 		o.depends({'ip_manual': ''});
 
-                o = s.taboption('general', form.Value, 'ipaddr', _('IPv4 Address'));
-                o.datatype = 'ip4addr("nomask")';
+                o = s.taboption('general', form.DynamicList, 'ipaddr', _('IP Address'), _('Format: <code>address/mask</code>, IPv4 or IPv6, e.g. <code>192.168.255.2/30</code> or <code>fd00::2/64</code>'));
+                o.datatype = 'cidr';
+                o.placeholder = '192.168.255.2/30';
                 o.depends({'ip_manual': '1', 'proxy': /http|socks4|socks5|relay|ss/ });
                 o.rmempty = true;
 
-                o = s.taboption('general', form.Value, 'netmask', _('IPv4 Netmask'));
-                o.value('255.255.255.0', '255.255.255.0');
-                o.value('255.255.0.0', '255.255.0.0');
-                o.depends({'ip_manual': '1', 'proxy': /http|socks4|socks5|relay|ss/ });
-                o.rmempty = true;
-
-                o = s.taboption('general', form.Value, 'gateway', _('IPv4 Gateway'));
-                o.datatype = 'ip4addr("nomask")';
+                o = s.taboption('general', form.DynamicList, 'gateway', _('Gateway'), _('IPv4 and/or IPv6 gateway'));
+                o.datatype = 'ipaddr("nomask")';
                 o.depends({'ip_manual': '1', 'proxy': /http|socks4|socks5|relay|ss/ });
                 o.rmempty = true;
 
