@@ -73,8 +73,13 @@ function modem_data(){
 	IFS="$OIFS"; unset OIFS
 	if [ $LTE_CA -ge 2 ]; then
 		OIFS="$IFS"; IFS="|"
-		set -- $(echo "$O" | awk -v bwdl=$BWDL -F [,] '/^\+QCAINFO.*"scc"/{for(i=1;i<=NF;i++) if($i~/BAND/){gsub(/[^0-9]/,"",$i); scc = scc"+"$i}
-			{bwcx+=$3/5; bwca=bwcx + (bwdl==1 ? 3 : bwdl*5 - 5)}
+		# Older modules print "scc", RM520N-GL prints "SCC". LTE SCC bandwidth
+		# is in resource blocks; NR5G SCC uses the NR_DL_bandwidth index.
+		set -- $(echo "$O" | awk -v bwdl=$BWDL -F [,] '/^\+QCAINFO.*"[Ss][Cc][Cc]"/{
+			for(i=1;i<=NF;i++) if($i~/BAND/){band=$i; sub(/.*BAND[^0-9]*/,"",band); gsub(/[^0-9]/,"",band); scc = scc"+"band}
+			if ($0 ~ /NR5G/) { split("5 10 15 20 25 30 40 50 60 70 80 90 100", nrbw, " "); bwcx+=nrbw[$3+1] }
+			else bwcx+=$3/5
+			bwca=bwcx + (bwdl==1 ? 3 : bwdl*5 - 5)
 		} END{print scc "|" bwca }')
 		SCC=${1}; BWCA=${2}
 		IFS="$OIFS"; unset OIFS
