@@ -10,7 +10,7 @@ function modem_data(){
 			sensor=$0
 			gsub(/^.*\+QTEMP:[[:space:]]*"|".*$/, "", sensor)
 			value=$0
-			gsub(/^.*",[[:space:]]*/, "", value)
+			gsub(/^.*",[[:space:]]*"?|"[[:space:]]*$/, "", value)
 			value += 0
 			if (value > 0 && value < 120) {
 				if (sensor == "modem-ambient-usr") temp=value
