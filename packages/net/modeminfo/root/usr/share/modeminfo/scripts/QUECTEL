@@ -44,13 +44,19 @@ function modem_data(){
 	# signal info
 	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" -v model="$MDL" -F "," '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		$0 ~ /^\+QENG: "LTE"/ {
 			if (mode == "") { mode = gsub("\"",""); mode=$3 }
 			if (mode ~ /LTE/) {
 				lac=$11; cid=$5; earfcn=$7; rssi=$14; sinr=$15; rsrp=$12; rsrq=$13; bw=$10; pci=$6
 				bwc=bw*5-5
-				cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2)) 
-				enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
+				cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
+				enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 			}
 			else {
 				lac=$6; cid=$7; earfcn=$8; sinr=$13
