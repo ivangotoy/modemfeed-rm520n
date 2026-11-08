@@ -50,10 +50,13 @@ function modem_data(){
 			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
 			return n
 		}
-		$0 ~ /^\+QENG: "LTE"/ {
+		# EN-DC reports LTE on a separate "LTE" line; LTE-only and WCDMA use a
+		# single "servingcell" line with two extra leading fields.
+		$0 ~ /^\+QENG: "LTE"/ || $0 ~ /^\+QENG: "servingcell",[^,]*,"(LTE|WCDMA)"/ {
+			o = ($0 ~ /^\+QENG: "servingcell"/) ? 2 : 0
 			if (mode == "") { mode = gsub("\"",""); mode=$3 }
 			if (mode ~ /LTE/) {
-				lac=$11; cid=$5; earfcn=$7; rssi=$14; sinr=$15; rsrp=$12; rsrq=$13; bw=$10; pci=$6
+				lac=$(11+o); cid=$(5+o); earfcn=$(7+o); rssi=$(14+o); sinr=$(15+o); rsrp=$(12+o); rsrq=$(13+o); bw=$(10+o); pci=$(6+o)
 				bwc=bw*5-5
 				cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
 				enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
