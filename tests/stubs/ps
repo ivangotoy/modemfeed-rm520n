@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "ps $*" >> "$STUB_LOG"
+exit 1

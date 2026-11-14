@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "sleep $*" >> "$STUB_LOG"

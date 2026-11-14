@@ -1,0 +1,126 @@
+#!/bin/sh
+# Parser tests for packages/net/modeminfo.
+# Made-up AT responses (tests/fixtures/modeminfo) are fed to the real scripts.
+# The scripts run with PATH limited to tests/stubs plus a few text tools, so
+# no serial port, uci config, modem or network is touched.
+# Usage: sh tests/modeminfo.sh   (exit status 1 on any failure)
+
+set -u
+TOP=$(cd "$(dirname "$0")/.." && pwd)
+FIX=$TOP/tests/fixtures/modeminfo
+SH=$(command -v sh)
+WORK=$(mktemp -d) || exit 2
+trap 'rm -rf "$WORK"' EXIT INT TERM
+pass=0
+fail=0
+CASE=
+
+# Install a relocated copy of the package: absolute /usr/share/modeminfo and
+# /sys/class/tty paths point into $WORK, nothing else is changed.
+cp -R "$TOP/packages/net/modeminfo/root" "$WORK/root"
+for f in "$WORK/root/usr/share/modeminfo/modeminfo" "$WORK/root/usr/share/modeminfo/scripts/modeminfo"; do
+	sed -e "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
+		-e "s#/sys/class/tty/#$WORK/sys/#g" "$f" > "$f.new" && mv "$f.new" "$f"
+done
+
+mkdir "$WORK/bin"
+cp "$TOP"/tests/stubs/* "$WORK/bin/"
+for t in awk cat cut grep head ls mv od rm sed sort tail tr wc xargs; do
+	p=$(command -v "$t") || continue
+	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
+done
+
+new_case() {
+	CASE=$1
+	rm -rf "$WORK/sys" "$WORK/dev" "$WORK/at"
+	mkdir -p "$WORK/sys" "$WORK/dev" "$WORK/at"
+	: > "$WORK/uci"
+	: > "$WORK/log"
+}
+
+uci_add() {
+	echo "$1" >> "$WORK/uci"
+}
+
+# add_modem INDEX PORT VIDPID FIXTURE: VIDPID "" leaves the port without sysfs ids.
+add_modem() {
+	uci_add "modeminfo.@modeminfo[$1]=modeminfo"
+	uci_add "modeminfo.@modeminfo[$1].device=/dev/$2"
+	cp "$FIX/$4" "$WORK/at/$2"
+	mkdir -p "$WORK/sys/$2" "$WORK/dev/$2/if/tty"
+	[ -n "$3" ] || return 0
+	echo "${3%????}" > "$WORK/dev/$2/idVendor"
+	echo "${3#????}" > "$WORK/dev/$2/idProduct"
+	case "$2" in
+	ttyACM*) ln -s "$WORK/dev/$2/if" "$WORK/sys/$2/device" ;;
+	*) ln -s "$WORK/dev/$2/if/tty" "$WORK/sys/$2/device" ;;
+	esac
+}
+
+run_modeminfo() {
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+		"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > "$WORK/out" 2> "$WORK/err"
+	rc=$?
+	ok "exit status" "$rc" 0
+	if command -v node > /dev/null 2>&1; then
+		node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))' < "$WORK/out" 2> /dev/null
+		ok "output is valid JSON" "$?" 0
+	fi
+}
+
+ok() {
+	if [ "$2" = "$3" ]; then
+		pass=$((pass + 1))
+	else
+		fail=$((fail + 1))
+		echo "FAIL $CASE: $1: expected '$3', got '$2'"
+	fi
+}
+
+# val N KEY: value of KEY for the Nth modem in the last output
+val() {
+	awk -v n="$1" -v k="\"$2\":" '$1 == k && ++c == n {
+		v = $0; sub(/^[^:]*: "/, "", v); sub(/",?[ \t\r]*$/, "", v); print v; exit }' "$WORK/out"
+}
+
+# expect N KEY=VALUE...
+expect() {
+	n=$1
+	shift
+	for kv in "$@"; do
+		ok "modem $n ${kv%%=*}" "$(val "$n" "${kv%%=*}")" "${kv#*=}"
+	done
+}
+
+new_case quectel-rm520n-endc
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
+run_modeminfo
+expect 1 "device=Quectel RM520N-GL" "cops=Example Mobile" "mode=LTE+NR" "reg=1" \
+	"csq_per=70" "csq_col=green" "rssi=-65" "sinr=12" "rsrp=-95" "rsrq=-10" \
+	"lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "bwdl=5" "lteca=3" \
+	"enbid=43969" "cell=47" "scc=+7+78" "bwca=140" "chiptemp=31" \
+	"firmware=RM520NGLAAR01A01M4G" "iccid=89001010000000000019" \
+	"imsi=001010123456789" "imei=490154203237518" "distance="
+
+new_case quectel-rm520n-lte
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+run_modeminfo
+expect 1 "device=Quectel RM520N-GL" "mode=LTE" "csq_per=58" "rssi=-67" "sinr=8" \
+	"rsrp=-97" "rsrq=-11" "lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" \
+	"bwdl=5" "lteca=1" "enbid=43969" "cell=47" "scc=" "bwca=" "chiptemp=30"
+
+new_case quectel-rm520n-wcdma
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-wcdma.txt
+run_modeminfo
+expect 1 "device=Quectel RM520N-GL" "mode=UMTS" "csq_per=48" "rssi=-80" "sinr=-6" \
+	"lac=1A2B" "cid=1F2E3D" "arfcn=10700" "lteca=" "chiptemp=29"
+
+new_case quectel-rm520n-decimal
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+uci_add "modeminfo.@general[0]=general"
+uci_add "modeminfo.@general[0].decimail=1"
+run_modeminfo
+expect 1 "lac=6699" "cid=11256111"
+
+echo "modeminfo parser tests: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
