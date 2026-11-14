@@ -4,6 +4,12 @@
 'require fs';
 'require uci';
 
+function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, function(c) {
+        return '&#' + c.charCodeAt(0) + ';';
+    });
+}
+
 function getSignalColor(percent) {
     if (percent === null || percent === undefined || percent < 5) {
         return '#000000';
@@ -96,7 +102,7 @@ function updateIndicator() {
         if (indicator) {
             var html = parts.map(function(p) {
                 var color = getSignalColor(p.percent);
-		return '<span style="color:' + color + '; -webkit-text-stroke: 0.5px black; text-stroke: 0.5px black;">●</span> ' + p.mode + ' ' + p.cops;
+		return '<span style="color:' + color + '; -webkit-text-stroke: 0.5px black; text-stroke: 0.5px black;">●</span> ' + escapeHTML(p.mode + ' ' + p.cops);
             }).join(' | ');
             indicator.innerHTML = html;
         }

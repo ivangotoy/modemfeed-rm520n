@@ -15,6 +15,12 @@
 
 */
 
+function escapeHTML(s) {
+	return String(s).replace(/[&<>"']/g, function(c) {
+		return '&#' + c.charCodeAt(0) + ';';
+	});
+}
+
 return baseclass.extend({
 	title: _('Cellular network'),
 
@@ -88,10 +94,9 @@ return baseclass.extend({
 						ca = "+";
 					}
 
-					signal.innerHTML = String.format(
-						'<span class="ifacebadge">' + json.modem[i].cops  + " " +  
-						'<img src="%s"/><b>'+per.fontcolor(json.modem[i].csq_col) + "</b> " + 
-						json.modem[i].mode+ca + '</span>', icon, p );
+					signal.innerHTML = '<span class="ifacebadge">' + escapeHTML(json.modem[i].cops) + ' ' +
+						'<img src="' + icon + '"/><b>' + per.fontcolor(json.modem[i].csq_col) + '</b> ' +
+						escapeHTML(json.modem[i].mode + ca) + '</span>';
 
 					modemTBL.append( 
 						E('table', { 'class': 'table' }, [

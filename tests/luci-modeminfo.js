@@ -1,0 +1,88 @@
+'use strict';
+// Runs luci-app-modeminfo view code under node with minimal LuCI stand-ins
+// and checks that modem-provided strings are not inserted as HTML.
+// Usage: node tests/luci-modeminfo.js   (exit status 1 on any failure)
+
+const fs = require('fs');
+const path = require('path');
+
+const RES = path.join(__dirname, '..', 'luci/applications/luci-app-modeminfo/htdocs/luci-static/resources');
+const EVIL = '<img src=x onerror=alert(1)>';
+const MODEM = { device: 'Example Modem', cops: EVIL, mode: 'LTE', csq_per: '70', csq_col: 'green', lteca: '0' };
+let failed = 0;
+let passed = 0;
+
+function ok(name, cond) {
+	if (cond) { passed++; return; }
+	failed++;
+	console.log('FAIL ' + name);
+}
+
+// LuCI's String.format, reduced to the %s conversion the views use.
+String.format = function(fmt) {
+	const args = Array.prototype.slice.call(arguments, 1);
+	return fmt.replace(/%s/g, function() { return String(args.shift()); });
+};
+
+function load(file, deps) {
+	const names = Object.keys(deps);
+	const src = fs.readFileSync(path.join(RES, file), 'utf8');
+	return new Function(...names, src)(...names.map(n => deps[n]));
+}
+
+function L(extra) {
+	return Object.assign({
+		resolveDefault: (p, d) => Promise.resolve(p).catch(() => d),
+		resource: p => '/luci-static/resources/' + p,
+		Class: { extend: o => o },
+		bind: (fn, self) => fn.bind(self)
+	}, extra);
+}
+
+async function indicator() {
+	const shown = { innerHTML: '' };
+	const deps = {
+		L: L(),
+		ui: { showIndicator() {}, hideIndicator() {} },
+		poll: { add() {} },
+		uci: {},
+		rpc: { declare: () => () => Promise.resolve({ values: { cfg01: { '.index': 0, index: '2' } } }) },
+		fs: {
+			exec_direct: (cmd, args) => Promise.resolve(
+				cmd === '/usr/bin/modeminfo' ? JSON.stringify({ modem: [ MODEM ] }) : '2\n')
+		},
+		document: { querySelector: () => shown },
+		window: { location: { pathname: '/cgi-bin/luci/admin/status/overview' } },
+		setTimeout: fn => fn()
+	};
+	load('modem-indicator.js', deps);
+	await new Promise(r => setImmediate(r));
+	await new Promise(r => setImmediate(r));
+	ok('modem-indicator.js: indicator rendered', shown.innerHTML.indexOf('LTE') >= 0);
+	ok('modem-indicator.js: operator name is escaped', shown.innerHTML.indexOf('<img') < 0);
+}
+
+function overview() {
+	const created = [];
+	const deps = {
+		L: L(),
+		baseclass: { extend: o => o },
+		form: {}, fs: {}, ui: {},
+		uci: { sections: () => [ { index: '1' } ] },
+		E: (tag, attrs, children) => ({ tag, attrs, children, append() {} }),
+		_: s => s,
+		document: { createElement: tag => { const el = { tag, innerHTML: '' }; created.push(el); return el; } }
+	};
+	const view = load('view/status/include/26_modeminfo.js', deps);
+	view.render(JSON.stringify({ modem: [ MODEM ] }));
+	const html = created.map(e => e.innerHTML).join('');
+	ok('26_modeminfo.js: badge rendered', html.indexOf('LTE') >= 0);
+	ok('26_modeminfo.js: operator name is escaped', html.indexOf('<img src=x') < 0);
+}
+
+(async function() {
+	await indicator();
+	overview();
+	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+})();
