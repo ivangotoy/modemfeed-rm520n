@@ -83,6 +83,7 @@ function modem_family() {
 function get_csq(){
     eval $(echo "$O" | awk -F[:,] '
         /^\+CSQ/ {
+            seen = 1
             csq = $2
             if (csq == "" || csq < 0 || csq > 31) {
                 print "CSQ=-1; CSQ_PER=0; CSQ_COL=\"black\"; CSQ_RSSI=0"
@@ -106,7 +107,7 @@ function get_csq(){
         }
         
         END {
-            if (!csq) print "CSQ=-1; CSQ_PER=0; CSQ_COL=\"black\"; CSQ_RSSI=0"
+            if (!seen) print "CSQ=-1; CSQ_PER=0; CSQ_COL=\"black\"; CSQ_RSSI=0"
         }
     ')
 }

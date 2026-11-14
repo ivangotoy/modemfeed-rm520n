@@ -122,5 +122,12 @@ uci_add "modeminfo.@general[0].decimail=1"
 run_modeminfo
 expect 1 "lac=6699" "cid=11256111"
 
+# +CSQ: 0 is a valid reading (-113 dBm); the END fallback must not append a
+# second set of assignments to the eval string.
+new_case generic-csq0
+add_modem 0 ttyUSB0 "" generic-csq0.txt
+run_modeminfo
+expect 1 "device=--" "cops=Example Mobile" "mode=LTE" "reg=1" "csq_per=0" "csq_col=red" "rssi=-113"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
