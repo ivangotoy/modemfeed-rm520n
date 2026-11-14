@@ -86,5 +86,17 @@ ok "file outside the spool kept" "$([ -f "$WORK/victim" ] && echo kept)" kept
 env -i PATH="$WORK/bin" "$SH" "$WORK/msg_control" delete GSM1.example
 ok "message deleted" "$([ -f "$WORK/spool/sms/incoming/GSM1.example" ] || echo deleted)" deleted
 
+# telegrambot: a message whose entities list several bot_command lines must
+# still be recognised as a command (unquoted [ $(...) != "" ] broke on it).
+new_case telegrambot-command-check
+{
+	printf '%s\n' "is_a_cmd='\"type\":\"bot_command\"
+\"type\":\"bot_command\"'"
+	grep -m 1 'grep "bot_command"' "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot"
+	printf '%s\n' 'echo command' 'else' 'echo text' 'fi'
+} > "$WORK/code"
+run_extract "$WORK/code" ''
+ok "two bot_command entities" "$(cat "$WORK/out")" command
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
