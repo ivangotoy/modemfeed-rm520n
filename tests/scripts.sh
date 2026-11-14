@@ -98,5 +98,17 @@ new_case telegrambot-command-check
 run_extract "$WORK/code" ''
 ok "two bot_command entities" "$(cat "$WORK/out")" command
 
+# luci-app-atinout helper: the AT command reaches atinout unchanged; "*" in
+# a command such as AT*CNTI=0 is not glob-expanded against the cwd.
+new_case atinout-helper
+mkdir -p "$WORK/bin2" "$WORK/cwd"
+printf '#!/bin/sh\ncat > "$STUB_LOG.stdin"\necho "atinout $*" >> "$STUB_LOG"\n' > "$WORK/bin2/atinout"
+chmod 755 "$WORK/bin2/atinout"
+: > "$WORK/cwd/AT-example-CNTI=0"
+(cd "$WORK/cwd" && env -i PATH="$WORK/bin2:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
+	"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" 'AT*CNTI=0' /dev/ttyUSB2)
+ok "AT command sent" "$(cat "$WORK/log.stdin")" 'AT*CNTI=0'
+ok "atinout arguments" "$(cat "$WORK/log")" 'atinout - /dev/ttyUSB2 -'
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
