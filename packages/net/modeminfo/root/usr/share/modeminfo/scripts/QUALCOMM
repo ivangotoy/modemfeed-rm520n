@@ -44,7 +44,7 @@ function modem_data(){
 	if [ $LTE_CA -ge 1 ]; then
 		OIFS="$IFS"; IFS="|"
 		set -- $(echo "$O" | awk -v bwc=${BWDx:-0} '
-			/^SCC\d info:/ {for(i=1; i<=NF; i++) { if($i ~ /LTE_B/) { gsub(/[^0-9]/, "", $i); scc = scc "+" $i}}
+			/^SCC[0-9]+ info:/ {for(i=1; i<=NF; i++) { if($i ~ /LTE_B/) { gsub(/[^0-9]/, "", $i); scc = scc "+" $i}}
 				bwca_raw += sprintf("%.0f", $8); bwca=bwca_raw+bwc }
 			END { print scc "|" bwca }')
 			SCC=${1}; BWCA=${2}

@@ -153,5 +153,24 @@ add_modem 0 ttyUSB2 2cb70104 fibocom-fm150.txt
 run_modeminfo
 expect 1 "mode=LTE" "lac=6699" "cid=11256111" "arfcn=1300" "pci=123"
 
+# Carrier aggregation lines ("SCC1 info:", "SCC1:") must match with gawk,
+# which has no \d in regular expressions.
+for c in "qualcomm-ca 1bc71900" "dell-ca 413c81d7"; do
+	new_case "${c% *}"
+	add_modem 0 ttyUSB2 "${c#* }" qualcomm-ca.txt
+	run_modeminfo
+	expect 1 "mode=LTE" "bwdl=5" "lteca=2" "scc=+7+20" "bwca=50"
+done
+
+new_case thales-ca
+add_modem 0 ttyUSB2 1e2d00b7 thales-ca.txt
+run_modeminfo
+expect 1 "mode=LTE" "bwdl=5" "lteca=1" "scc=+7" "bwca=40" "enbid=43969" "cell=47"
+
+new_case fibocom-fm150-ca
+add_modem 0 ttyUSB2 2cb70104 fibocom-fm150-ca.txt
+run_modeminfo
+expect 1 "mode=LTE" "lteca=1"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
