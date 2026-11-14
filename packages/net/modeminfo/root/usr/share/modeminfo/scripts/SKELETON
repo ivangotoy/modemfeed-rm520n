@@ -43,7 +43,7 @@ function modem_data() {
 # for 2G/EDGE
 	EARFCN					# Absolute Radio Frequency Channel Number in 2G/GSM
 # calc next variables for decimal show LAC/TAC option 
-	if [ $(uci -q get modeminfo.@general[0].decimail) = "1" ]; then
+	if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
 		LAC=$(printf %d 0x$LAC)		# decimal LAC (ABCD) 43981
 		CID=$(printf %d 0x$CID)		# decimal CID (ABCDEF0) 180150000
 	fi

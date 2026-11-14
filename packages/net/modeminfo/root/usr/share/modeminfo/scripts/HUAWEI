@@ -67,7 +67,7 @@ function modem_data(){
 	MODE=${1}; LAC=${2}; CID=${3}; EARFCN=${4}; CSQ_RSSI=${5}; SINR=${6}; RSRP=${7}; RSRQ=${8}; PCI=${9}; CELL=${10}; ENBID=${11} BWDL=${12}
 	IFS="$OIFS"; unset OIFS
 
-	if [ $(uci -q get modeminfo.@general[0].decimail) = "1" ]; then
+	if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
                 LAC=$(printf %d 0x$LAC)
                 CID=$(printf %d 0x$CID)
         fi

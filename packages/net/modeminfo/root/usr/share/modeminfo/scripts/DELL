@@ -61,7 +61,7 @@ modem_data(){
 		SCC=${1}; BWCA=${2}
 	fi
 
-        if [ $(uci -q get modeminfo.@general[0].decimail) = "1" ]; then
+        if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
                 LAC=$(printf %d 0x$LAC)
                 CID=$(printf %d 0x$CID)
         fi

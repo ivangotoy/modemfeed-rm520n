@@ -93,7 +93,7 @@ function modem_data(){
 		TECH=${4}
 		[ "x$TECH" != "x" ] && MODE="$TECH"
 	fi
-	if [ $(uci -q get modeminfo.@general[0].decimail) = "1" ]; then
+	if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
 		LAC=$(printf %d 0x$LAC); CID=$(printf %d 0x$CID)
 	fi
 }

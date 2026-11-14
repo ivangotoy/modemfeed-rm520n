@@ -241,5 +241,20 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-escape.txt
 run_modeminfo
 expect 1 'cops=Example\\Mobile' 'device=Quectel RM520N-GL \"EU\"' 'firmware=RM520NGLAAR01A01M4G\tB' "enbid=43969"
 
+# With decimail unset, modem_data must not print test errors such as
+# "[: =: unary operator expected" (unquoted $(uci ...) operand).
+modem_data_stderr() { # FAMILY FIXTURE
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		. "$1/scripts/modeminfo"; . "$1/scripts/$2"
+		FAMILY=$2; s=0; O=$(cat "$3")
+		modem_data 2>&1 > /dev/null' sh \
+		"$WORK/root/usr/share/modeminfo" "$1" "$FIX/$2"
+}
+for c in "QUECTEL quectel-rm520n-endc.txt" "QUALCOMM qualcomm-ca.txt" \
+	"THALES thales-ca.txt" "HUAWEI huawei.txt"; do
+	new_case "decimail-unset-${c% *}"
+	ok "stderr of modem_data" "$(modem_data_stderr ${c% *} ${c#* })" ""
+done
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
