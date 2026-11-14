@@ -138,5 +138,20 @@ run_modeminfo
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
 
+# Hex cell IDs must be converted without relying on awk reading "0x..."
+# strings: gawk (the router's awk) turns sprintf("%d", "0x2F") into 0.
+for c in "qualcomm-ln940 1bc71900" "qualcomm-lm960 1bc71040" "dell-dw5821e 413c81d7" \
+	"huawei 12d11506" "fibocom-fm350 0e8d7126"; do
+	new_case "${c% *}"
+	add_modem 0 ttyUSB2 "${c#* }" "${c% *}.txt"
+	run_modeminfo
+	expect 1 "enbid=43969" "cell=47"
+done
+
+new_case fibocom-fm150
+add_modem 0 ttyUSB2 2cb70104 fibocom-fm150.txt
+run_modeminfo
+expect 1 "mode=LTE" "lac=6699" "cid=11256111" "arfcn=1300" "pci=123"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

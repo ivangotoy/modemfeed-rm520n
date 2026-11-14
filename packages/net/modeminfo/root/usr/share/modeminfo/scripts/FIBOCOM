@@ -18,16 +18,22 @@ function modem_data(){
 	IFS="$OIFS"; unset OIFS
 	OIFS="$IFS"; IFS="|" # Get Signal info
 	set -- $(echo "$O" | awk -v model=$MODEL -v mode=$MODE '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		BEGIN { map[15]=1; map[25]=2; map[50]=3; map[75]=4; map[100]=5 }
 		mode ~ /LTE/ { # LTE mode
 			if (/^\PCC:/ && model~/952|FM/) {split($0, ca, ","); pch = ca[3]; pcica = ca[2] }
                         if (/^\SCC\d/ && model~/952|FM/) {lte_ca++}
 			if (/^\+GTCAINFO: 1/) { lte_ca++; split($0, ca, ","); pch = ca[5]; pcica = ca[4] }
 			if (/\+GTCCINFO:/) { getline; getline; split($0, f, ",")
-				lac = (model~/952|FM/) ? sprintf("%d","0x"f[5]) : f[5]
-				cid = (model~/952|FM/) ? sprintf("%d","0x"f[6]) : f[6]
-				earfcn = (model~/952|FM/) ? sprintf("%d","0x"f[7]) : f[7]
-				pci = (model~/952|FM/) ? sprintf("%d","0x"f[8]) : f[8]
+				lac = (model~/952|FM/) ? sprintf("%d", hex(f[5])) : f[5]
+				cid = (model~/952|FM/) ? sprintf("%d", hex(f[6])) : f[6]
+				earfcn = (model~/952|FM/) ? sprintf("%d", hex(f[7])) : f[7]
+				pci = (model~/952|FM/) ? sprintf("%d", hex(f[8])) : f[8]
 				rsrq = sprintf("%.0f", -20 + (f[14]/2)); rsrp = sprintf("%.0f", f[13] - 140)
 				sinr = sprintf("%.0f", f[11]/4 + 5); bwc = f[10]; bw=map[bwc]}
 		}
@@ -35,9 +41,9 @@ function modem_data(){
 			if (/CNTI/) { split($0, f, ",")
 				tech = f[2] }
 			if (/\+GTCCINFO:/) { getline; getline; split($0, f, ",")
-				lac = (model~/952|FM/) ? sprintf("%d","0x"f[5]) : f[5]
-				cid = (model~/952|FM/) ? sprintf("%d","0x"f[6]) : f[6]
-				earfcn = (model~/952|FM/) ? sprintf("%d","0x"f[7]) : f[7]
+				lac = (model~/952|FM/) ? sprintf("%d", hex(f[5])) : f[5]
+				cid = (model~/952|FM/) ? sprintf("%d", hex(f[6])) : f[6]
+				earfcn = (model~/952|FM/) ? sprintf("%d", hex(f[7])) : f[7]
 				sinr = (model~/952|FM/) ? sprintf("%.0f", -24+(f[12]*24/255)) : sprintf("%.0f", -24+(f[14]*24/255))}
 		}
 

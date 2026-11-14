@@ -15,6 +15,12 @@ function modem_data(){
 	OIFS="$IFS"; IFS="|"
 	# signal
 	set -- $(echo "$O" | awk -v mode="$MODE" '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		BEGIN { map[3]=1; map[5]=2; map[10]=3; map[15]=4; map[20]=5 }
 		mode ~ /LTE/ { # LTE mode
 			if (/\+CEREG/){gsub("\"",""); split($0,i,","); reg=i[2]; lac=i[3]; cid=i[5]}
@@ -23,8 +29,8 @@ function modem_data(){
 			}
 			if (/SCC/){lte_ca++}
 			if (/PCC info/){bwc=sprintf("%.0f",$(NF-1)); bw=map[bwc]}
-			cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2))
-			enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
+			cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
+			enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 		}
 		mode !~ /LTE/ { # 3G mode
 			if (/\+CREG/){gsub("\"",""); split($0,i,","); reg=i[2]; lac=i[3]; cid=i[4]}

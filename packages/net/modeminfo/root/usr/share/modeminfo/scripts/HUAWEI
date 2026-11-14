@@ -27,6 +27,12 @@ function modem_data(){
 	# get signal info
 	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		BEGIN {
 			tmap[1]="GSM"; tmap[2]="GPRS"; tmap[3]="EDGE"; tmap[4]="UMTS"; tmap[5]="HSDPA"; tmap[6]="HSUPA"
 			tmap[7]="HSPA"; tmap[9]=tmap[17]=tmap[18]="HSPA+"
@@ -38,8 +44,8 @@ function modem_data(){
 		}
 		/^\+CGREG/ {gsub("\"","");split($0, r, ","); gsub("\"","")
 			lac=r[3]; cid=r[4]
-			cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2))
-			enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
+			cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
+			enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 		}
 		/^\^HFREQINFO/{split($0, r, ",")
 			earfcn=r[4]

@@ -12,6 +12,12 @@ modem_data(){
 	# get signal info
 	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		BEGIN {
 			lac=""; cid=""; earfcn=""; pci=""; bw=""; bwc=""; rsrp=""; rssi=""; rsrq=""; sinr=""; rscp=""; csq=""; lte_ca=0
 			map[3]=1; map[5]=2; map[10]=3; map[15]=4; map[20]=5
@@ -29,8 +35,8 @@ modem_data(){
 			if (/^RS-SINR:/ && sinr == "") {sub(/dB/, "", $2); sinr = sprintf("%.0f", $2)}
 			if (/^RS-SNR:/ && sinr == "") {sub(/dB/, "", $2);sinr = sprintf("%.0f", $2)}
 			if (/PCC info/ && bwc == "") { bwc = sprintf("%.0f", $8); bw=map[bwc] }
-			cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2)) 
-			enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
+			cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2))) 
+			enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 		}
     
 		# Other mode (3G)

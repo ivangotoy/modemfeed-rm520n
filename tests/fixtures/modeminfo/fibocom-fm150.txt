@@ -1,0 +1,10 @@
++COPS: 0,0,"Example Mobile",7
+OK
++CSQ: 20,99
+OK
++GTCCINFO:
+LTE service cell:
+1,2,001,01,1A2B,ABC12F,514,7B,50,50,40,30,40,50
+OK
++CGMM: FM150
+OK

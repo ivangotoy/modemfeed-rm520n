@@ -1,0 +1,6 @@
++COPS: 0,0,"Example Mobile",7
++CREG: 0,1
++CSQ: 20,99
+OK
++CGREG: 2,1,"1A2B","ABC12F",7
+OK

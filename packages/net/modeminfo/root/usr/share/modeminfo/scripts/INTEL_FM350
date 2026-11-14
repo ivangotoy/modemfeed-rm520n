@@ -31,6 +31,12 @@ function modem_data(){
 	# Get signal info
 	IFS="$IFS";IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" -F [,] '
+		# gawk does not convert "0x..." strings; parse hex digits explicitly
+		function hex(s,  i, n) {
+			n = 0; s = toupper(s)
+			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return n
+		}
 		BEGIN {
 			bmap[15]=1; bmap[25]=2; bmap[50]=3; bmap[75]=4; bmap[100]=5
 			nmap[15]=3; nmap[25]=5; nmap[50]=10; nmap[75]=15; nmap[100]=20
@@ -61,8 +67,8 @@ function modem_data(){
 				sinr=sprintf("%.0f",($11/4)+5); pci=$8; bw=bmap[$10]; bwc=nmap[$10]
 			}
 			if (/SCC/){lte_ca++}
-			cell = sprintf("%d", "0x" substr(cid, length(cid) - 1, 2))
-			enbid = sprintf("%d", "0x" substr(cid, 1, length(cid) - 2))
+			cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
+			enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 		}
 		mode !~ /LTE/{
 			if (/\+CGREG/){ gsub("\"","")
