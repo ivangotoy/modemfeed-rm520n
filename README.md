@@ -26,6 +26,19 @@ Add next line to feeds.conf.default in OpenWrt SDK/Buildroot
 src-git modemfeed https://github.com/koshev-msk/modemfeed.git
 ```
 
+This repository is a fork of that feed with additional modeminfo fixes
+(Quectel RM520N-GL parsing, gawk compatibility, LuCI escaping). To build
+from the fork, use its clone URL in the `src-git modemfeed` line instead.
+
+# Tests
+
+`sh tests/run.sh` runs offline checks: `sh -n`/`bash -n` on shell
+scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
+(when installed), shellcheck SC2070 (when installed), and parser tests that
+feed made-up AT command responses to the modeminfo scripts.
+`sh tests/run.sh --busybox` runs the shell checks and parser tests in the
+`alpine:3.22` container (busybox ash and awk) without network access.
+
 Update feeds and compile singe package
 
 ```

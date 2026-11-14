@@ -6,7 +6,7 @@ luci-app-modeminfo is fork from https://github.com/IceG2020/luci-app-3ginfo
 
 Supported devices:
 
- - Quectel EC200T/EC21/EC25/EP06/EM12/EM160R-GL
+ - Quectel EC200T/EC21/EC25/EP06/EM12/EM160R-GL/RM520N-GL
 
  - SimCom SIM7600E-H/SIM7906/A7600/A7906-M2
    
@@ -41,7 +41,7 @@ Supported devices:
 |:-------|:-----------|
 |luci-app-modeminfo |LuCI web interface |
 |modeminfo |common files |
-|modeminfo-qmi |Qualcomm MSM Interface support |
+|qminfo |Qualcomm MSM Interface support (QMI mode, separate package) |
 |modeminfo-serial-quectel |Quectel modems support |
 |modeminfo-serial-telit |Telit LN940(HP LT4220)/LM960 modem support |
 |modeminfo-serial-huawei |Huawei MU709/ME909/E3372(stick mode, LTE only) modems support|
@@ -57,6 +57,9 @@ Supported devices:
 |modeminfo-serial-meig |MEIGLink SLM750-R2/SLM820/SLM828 support |
 |modeminfo-serial-zte |ZTE MF823/MF823D support |
 |modeminfo-serial-styx |STYX MG8224 support |
+
+The mikrotik, gosun, tw, yuge, zte and styx serial packages are commented
+out in packages/net/modeminfo/Makefile and are not built.
 </details>
 
 <details>
