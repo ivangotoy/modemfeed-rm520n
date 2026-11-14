@@ -1,0 +1,62 @@
+#!/bin/sh
+# Tests for shell code of other packages in this feed. The code under test is
+# cut out of the shipped scripts (a function or a block between two marker
+# lines) and run with PATH limited to tests/stubs plus a few text tools.
+# Usage: sh tests/scripts.sh   (exit status 1 on any failure)
+
+set -u
+TOP=$(cd "$(dirname "$0")/.." && pwd)
+SH=$(command -v sh)
+WORK=$(mktemp -d) || exit 2
+trap 'rm -rf "$WORK"' EXIT INT TERM
+pass=0
+fail=0
+CASE=
+
+mkdir "$WORK/bin"
+cp "$TOP"/tests/stubs/* "$WORK/bin/"
+for t in awk cat grep mv sed; do
+	p=$(command -v "$t") || continue
+	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
+done
+
+ok() {
+	if [ "$2" = "$3" ]; then
+		pass=$((pass + 1))
+	else
+		fail=$((fail + 1))
+		echo "FAIL $CASE: $1: expected '$3', got '$2'"
+	fi
+}
+
+# extract FILE START_REGEX END_REGEX: print the lines from START to END
+extract() {
+	awk -v s="$2" -v e="$3" '$0 ~ s { on = 1 } on { print } on && $0 ~ e { exit }' "$TOP/$1"
+}
+
+# run_extract CODE_FILE AFTER: run the extracted code, then the AFTER commands
+run_extract() {
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" \
+		"$SH" -c ". \"\$1\"; $2" sh "$1" > "$WORK/out" 2> "$WORK/err"
+}
+
+new_case() {
+	CASE=$1
+	: > "$WORK/uci"
+	: > "$WORK/log"
+	rm -f "$WORK/injected"
+}
+
+# telegrambot reads its options with a uci loop at the top of the daemon.
+new_case telegrambot-options
+extract packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot '^for v in bot_token' '^done' > "$WORK/code"
+cat >> "$WORK/uci" << EOF
+telegrambot.@telegram_bot[0].bot_token=123456:example-token
+telegrambot.@telegram_bot[0].chat_id=1000
+telegrambot.@telegram_bot[0].enabled=1
+EOF
+run_extract "$WORK/code" 'echo "$enabled|$chat_id|$bot_token"'
+ok "options read" "$(cat "$WORK/out")" "1|1000|123456:example-token"
+
+echo "other script tests: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

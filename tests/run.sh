@@ -85,6 +85,7 @@ if [ "${1:-}" = "--inside-busybox" ]; then
 	note "busybox: $(busybox 2>&1 | head -n 1)"
 	check sh sh -n
 	sh tests/modeminfo.sh || fail=1
+	sh tests/scripts.sh || fail=1
 	exit $fail
 fi
 
@@ -117,4 +118,5 @@ else
 	note "lua: luac not available, .lua not checked"
 fi
 sh tests/modeminfo.sh || fail=1
+sh tests/scripts.sh || fail=1
 exit $fail
