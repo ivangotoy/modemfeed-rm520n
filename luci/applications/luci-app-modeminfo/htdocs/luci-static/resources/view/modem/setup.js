@@ -101,8 +101,6 @@ return view.extend({
 
 		o = s.option(form.ListValue, 'delay', _('Interval'), _('Poll interval data'));
 		o.value('', _('none'));
-		o.value('1', '1 '+_('sec'));
-		o.value('2', '2 '+_('sec'));
 		o.value('5', '5 '+_('sec'));
 		o.value('10', '10 '+_('sec'));
 		o.value('30', '30 '+_('sec'));

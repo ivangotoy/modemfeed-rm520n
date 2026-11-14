@@ -135,8 +135,5 @@ done
 
 echo "]}"
 
-DELAY=$(uci get modeminfo.@general[0].delay >/dev/null 2>&1)
-
-[ $DELAY ] || DELAY=0 && sleep $DELAY
 
 exit 0

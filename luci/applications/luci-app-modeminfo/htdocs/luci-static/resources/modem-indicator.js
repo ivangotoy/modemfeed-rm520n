@@ -48,6 +48,13 @@ function getSignalState(percent) {
     return 'active';
 }
 
+// Poll interval from the "delay" option of the general section (setup page
+// "Interval"), at least 5 s; the fallback when it is unset or invalid.
+function pollInterval(fallback) {
+    var d = parseInt(uci.get_first('modeminfo', 'general', 'delay'), 10);
+    return (d > 0) ? Math.max(d, 5) : fallback;
+}
+
 function isUciIndexTwo() {
     return uci.load('modeminfo')
         .then(function() {
@@ -116,7 +123,9 @@ function updateIndicator() {
 
 setTimeout(function() {
     updateIndicator();
-    poll.add(updateIndicator, 10);
+    L.resolveDefault(uci.load('modeminfo'), null).then(function() {
+        poll.add(updateIndicator, pollInterval(10));
+    });
 }, 500);
 
 return L.Class.extend({

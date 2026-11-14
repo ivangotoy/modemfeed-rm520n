@@ -34,6 +34,10 @@ Supported devices:
 
  - ZTE MF823/MF823D
 
+Setup page, "Interval": how often the Network and Hardware pages and the
+menubar indicator poll modeminfo (minimum 5 s). "none" keeps the LuCI default
+interval (menubar indicator: 10 s).
+
 <details>
 <summary>Package contents:</summary>
 

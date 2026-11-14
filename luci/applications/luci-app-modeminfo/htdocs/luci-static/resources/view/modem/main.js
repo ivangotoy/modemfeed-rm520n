@@ -309,13 +309,27 @@ function updateSignalBar(elId, idx, rawVal, unit, type, boundary) {
 }
 
 // Main view
+// Poll interval from the "delay" option of the general section (setup page
+// "Interval"), at least 5 s; the fallback when it is unset or invalid.
+function pollInterval(fallback) {
+	var d = parseInt(uci.get_first('modeminfo', 'general', 'delay'), 10);
+	return (d > 0) ? Math.max(d, 5) : fallback;
+}
+
 return view.extend({
 
 	load: function() {
-		return L.resolveDefault(fs.exec_direct('/usr/bin/modeminfo'), '{"modem": []}');
+		var self = this;
+		return Promise.all([
+			L.resolveDefault(fs.exec_direct('/usr/bin/modeminfo'), '{"modem": []}'),
+			L.resolveDefault(uci.load('modeminfo'), null)
+		]).then(function(res) {
+			poll.add(self.polldata, pollInterval());
+			return res[0];
+		});
 	},
 
-	polldata: poll.add(function() {
+	polldata: function() {
 		return L.resolveDefault(fs.exec_direct('/usr/bin/modeminfo'), '{"modem": []}')
 			.then(function(res) {
 				let json;
@@ -442,7 +456,7 @@ return view.extend({
 					updateSignalBar('rsrq', i, modem.rsrq, ' dB',  'rsrq', -20);
 				}
 			});
-	}),
+	},
 
 	render: function(data) {
 		let json;

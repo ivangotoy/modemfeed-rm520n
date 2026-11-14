@@ -46,7 +46,7 @@ async function indicator() {
 		L: L(),
 		ui: { showIndicator() {}, hideIndicator() {} },
 		poll: { add() {} },
-		uci: { load: () => Promise.resolve(), sections: () => [ { index: '2' } ] },
+		uci: { load: () => Promise.resolve(), sections: () => [ { index: '2' } ], get_first: () => undefined },
 		fs: {
 			exec_direct: (cmd, args) => {
 				execs.push(cmd);
@@ -112,7 +112,8 @@ async function network() {
 	const modem = Object.assign({}, MODEM, { lac: EVIL, cid: '1F2E3D', arfcn: '1300', enbid: '', reg: '1' });
 	const deps = {
 		L: L(),
-		baseclass: {}, form: {}, ui: {}, uci: {}, dom: {}, widgets: {},
+		baseclass: {}, form: {}, ui: {}, dom: {}, widgets: {},
+		uci: { load: () => Promise.resolve(), get_first: () => undefined },
 		view: { extend: o => o },
 		poll: { add: fn => { pollFn = fn; } },
 		fs: { exec_direct: () => Promise.resolve(JSON.stringify({ modem: [ modem ] })) },
@@ -120,11 +121,50 @@ async function network() {
 		_: s => s,
 		document: { getElementById: el, querySelector: () => null }
 	};
-	load('view/modem/main.js', deps);
+	const view = load('view/modem/main.js', deps);
+	await view.load();
 	await pollFn();
 	ok('main.js: LAC/CID cell filled', (els.lac0 || {}).textContent.indexOf('1F2E3D') >= 0
 		|| (els.lac0 || {}).innerHTML.indexOf('1F2E3D') >= 0);
 	ok('main.js: LAC/CID is not inserted as HTML', (els.lac0 || {}).innerHTML.indexOf('<img') < 0);
+}
+
+// The "delay" option of the general section sets the poll interval of the
+// Network and Hardware pages and of the menubar indicator: minimum 5 s, the
+// former interval (LuCI default, indicator 10 s) when unset or invalid.
+async function intervals() {
+	const cases = [ [ undefined, undefined, 10 ], [ '2', 5, 5 ], [ '30', 30, 30 ], [ 'abc', undefined, 10 ] ];
+	for (const [ delay, page, ind ] of cases) {
+		const uci = {
+			load: () => Promise.resolve(),
+			get_first: (c, t, o) => (c === 'modeminfo' && t === 'general' && o === 'delay') ? delay : undefined,
+			sections: () => [ { index: '0', delay } ]
+		};
+		for (const file of [ 'view/modem/main.js', 'view/modem/hw.js' ]) {
+			const added = [];
+			const view = load(file, {
+				L: L(), baseclass: {}, form: {}, ui: {}, dom: {}, widgets: {}, uci,
+				view: { extend: o => o },
+				poll: { add: (fn, i) => { added.push(i); } },
+				fs: { exec_direct: () => Promise.resolve('{"modem": []}') },
+				E: () => ({}), _: s => s, document: {}
+			});
+			await view.load();
+			ok(file + ': poll interval for delay=' + delay, added.length === 1 && added[0] === page);
+		}
+		const added = [];
+		load('modem-indicator.js', {
+			L: L(), ui: { showIndicator() {}, hideIndicator() {} }, uci,
+			poll: { add: (fn, i) => { added.push(i); } },
+			fs: { exec_direct: () => Promise.resolve('{"modem": []}') },
+			document: { querySelector: () => null },
+			window: { location: { pathname: '/cgi-bin/luci/admin/status/overview' } },
+			setTimeout: fn => fn()
+		});
+		await new Promise(r => setImmediate(r));
+		await new Promise(r => setImmediate(r));
+		ok('modem-indicator.js: poll interval for delay=' + delay, added.length === 1 && added[0] === ind);
+	}
 }
 
 (async function() {
@@ -132,6 +172,7 @@ async function network() {
 	overview();
 	acl();
 	await network();
+	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 })();

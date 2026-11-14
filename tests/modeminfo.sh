@@ -256,5 +256,13 @@ for c in "QUECTEL quectel-rm520n-endc.txt" "QUALCOMM qualcomm-ca.txt" \
 	ok "stderr of modem_data" "$(modem_data_stderr ${c% *} ${c#* })" ""
 done
 
+# The poll interval is applied by the LuCI views; the backend never sleeps.
+new_case no-backend-sleep
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+uci_add "modeminfo.@general[0]=general"
+uci_add "modeminfo.@general[0].delay=10"
+run_modeminfo
+ok "sleep calls" "$(grep -c '^sleep' "$WORK/log")" 0
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
