@@ -16,7 +16,7 @@ start_service(){
 	config_load 3proxy
 	local config mptcp
 	config_foreach load_config
-       	[ -n $config ] || config=/etc/3proxy.cfg
+       	[ -n "$config" ] || config=/etc/3proxy.cfg
 	procd_open_instance
 	[ "$mptcp" = "1" ] && [ -x /usr/bin/mptcpize ] && {
 		procd_set_param command /usr/bin/mptcpize run /usr/bin/3proxy $config

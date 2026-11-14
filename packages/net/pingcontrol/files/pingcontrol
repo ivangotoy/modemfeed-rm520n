@@ -35,7 +35,7 @@ done
 while true; do
 	for IP in $TESTIP
 	do
-		[ -n $IFNAME ] && {
+		[ -n "$IFNAME" ] && {
 			/bin/ping -w5 -c1 -s8 -I $IFNAME $IP &> /dev/null
 			STATUS=$?
 		} || {

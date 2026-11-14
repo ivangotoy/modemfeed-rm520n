@@ -9,10 +9,10 @@ which curl || echo "Error. cURL not found."
 
 # Check proxy connectrion 
 SOCKS_PROXY=$(uci -q get teleproxy.default.socks)
-[ -n $SOCKS_PROXY ] && {
+[ -n "$SOCKS_PROXY" ] && {
 	# Check autentification proxy
 	SOCKS_AUTH=$(uci -q get teleproxy.default.socks_auth)
-	[ -n $SOCKS_AUTH ] && {
+	[ -n "$SOCKS_AUTH" ] && {
 		CURL="curl -x socks5://${SOCKS_AUTH}@${SOCKS_PROXY}"
 	} || {
 		CURL="curl -x socks://${SOCKS_PROXY}"

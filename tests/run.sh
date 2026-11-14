@@ -48,6 +48,7 @@ classify() {
 # check KIND COMMAND...: run COMMAND FILE for each file of KIND in $LIST
 check() {
 	kind=$1
+	label=${LABEL:-$1}
 	shift
 	n=0
 	bad=0
@@ -55,11 +56,11 @@ check() {
 		n=$((n + 1))
 		if ! out=$("$@" "$f" 2>&1 < /dev/null); then
 			bad=$((bad + 1))
-			echo "FAIL $kind: $f"
+			echo "FAIL $label: $f"
 			echo "$out" | sed 's/^/    /'
 		fi
 	done
-	note "$kind: $n files, $bad failed"
+	note "$label: $n files, $bad failed"
 	[ "$bad" -eq 0 ] || fail=1
 }
 
@@ -101,6 +102,13 @@ if command -v node > /dev/null 2>&1; then
 	node tests/luci-modeminfo.js || fail=1
 else
 	note "node: not available, .js and .json not checked"
+fi
+# shellcheck is not required; when present it guards against [ -n $var ]
+# (SC2070), which is true for an empty $var.
+if command -v shellcheck > /dev/null 2>&1; then
+	LABEL="shellcheck SC2070" check sh shellcheck -s sh -S error --include=SC2070
+else
+	note "shellcheck: not available, SC2070 not checked"
 fi
 LUAC=$(command -v luac5.1 || command -v luac || true)
 if [ -n "$LUAC" ]; then
