@@ -43,6 +43,9 @@ fetch() {
 
 # install NAME: replace $DIR/NAME atomically if the content changed. An
 # existing file keeps its mode; a new one gets 0644 as with the former cp.
+# aes-secret is always 0600: teleproxy reads the --aes-pwd file once, as
+# root, before switching to -u daemon (teleproxy src/engine/engine.c:227,
+# change_user_group at :233; the SIGHUP reload does not re-read it).
 install_cfg() {
 	new=$(sha256sum "$TMP/$1" | awk '{print $1}')
 	old=
@@ -52,7 +55,9 @@ install_cfg() {
 		cp -p "$DIR/$1" "$TMP/$1.install" && cat "$TMP/$1" > "$TMP/$1.install"
 	else
 		cp "$TMP/$1" "$TMP/$1.install" && chmod 644 "$TMP/$1.install"
-	fi && mv -f "$TMP/$1.install" "$DIR/$1"
+	fi || return 1
+	[ "$1" = aes-secret ] && { chmod 600 "$TMP/$1.install" || return 1; }
+	mv -f "$TMP/$1.install" "$DIR/$1"
 }
 
 rc=0
@@ -65,4 +70,5 @@ for f in "cidr.txt cidr.txt" "proxy-multi.conf getProxyConfig" "aes-secret getPr
 		rc=1
 	fi
 done
+[ -f "$DIR/aes-secret" ] && chmod 600 "$DIR/aes-secret"
 exit $rc

@@ -183,7 +183,8 @@ ok "configs kept after HTTP error" "$(cat "$WORK/etc/teleproxy/cidr.txt" "$WORK/
 old proxy-multi.conf
 old aes-secret"
 ok "credentials on curl command line" "$(grep -c 'example-pass' "$WORK/log")" 0
-chmod 600 "$WORK/etc/teleproxy/aes-secret"
+chmod 640 "$WORK/etc/teleproxy/proxy-multi.conf"
+chmod 644 "$WORK/etc/teleproxy/aes-secret"
 rm "$WORK/etc/teleproxy/cidr.txt"
 teleproxy_refresh ok
 ok "configs updated" "$(cat "$WORK/etc/teleproxy/cidr.txt" "$WORK/etc/teleproxy/proxy-multi.conf" "$WORK/etc/teleproxy/aes-secret")" \
@@ -192,8 +193,14 @@ new getProxyConfig
 new getProxySecret"
 ok "proxy credentials passed to curl" \
 	"$(grep -q '^proxy-user = "exampleuser:example-pass"$' "$WORK/log.curlrc" 2> /dev/null && echo config)" config
-ok "mode of an existing file kept" "$(ls -l "$WORK/etc/teleproxy/aes-secret" | cut -c1-10)" "-rw-------"
+ok "mode of an existing file kept" "$(ls -l "$WORK/etc/teleproxy/proxy-multi.conf" | cut -c1-10)" "-rw-r-----"
 ok "mode of a new file" "$(ls -l "$WORK/etc/teleproxy/cidr.txt" | cut -c1-10)" "-rw-r--r--"
+# teleproxy reads the --aes-pwd file once, as root, before dropping to
+# -u daemon (upstream src/engine/engine.c:227 before :233), so 0600.
+ok "mode of an updated aes-secret" "$(ls -l "$WORK/etc/teleproxy/aes-secret" | cut -c1-10)" "-rw-------"
+rm "$WORK/etc/teleproxy/aes-secret"
+teleproxy_refresh ok
+ok "mode of a new aes-secret" "$(ls -l "$WORK/etc/teleproxy/aes-secret" | cut -c1-10)" "-rw-------"
 ok "files in /etc/teleproxy" "$(ls -A "$WORK/etc/teleproxy" | tr '\n' ' ')" "aes-secret cidr.txt proxy-multi.conf "
 ok "files in /tmp" "$(ls -A "$WORK/tmp")" ""
 
