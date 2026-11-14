@@ -93,7 +93,7 @@ case $1 in
 			[ ! -f /tmp/changelog.txt ] && {
 				wget ${URL_BASE}/changelog.txt -O /tmp/changelog.txt > /dev/null 2>&1
 			} || {
-				break
+				:
 			}
 		} || {
 			echo "No updates for this board: $BOARD" && remove_files && exit 0

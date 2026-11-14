@@ -54,7 +54,7 @@ check_encrypt(){
 		"chacha20-ietf"|\
 		"chacha20-ietf-poly1305"|\
 		"xchacha20-ietf-poly1305")
-				continue
+				return 0
 		;;
 		*)
 			proto_notify_error "$interface" WRONG_ENCRYPT_METHOD

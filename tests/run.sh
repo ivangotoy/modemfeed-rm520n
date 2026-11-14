@@ -107,11 +107,12 @@ else
 	note "node: not available, .js and .json not checked"
 fi
 # shellcheck is not required; when present it guards against [ -n $var ]
-# (SC2070), which is true for an empty $var.
+# (SC2070, true for an empty $var) and break/continue outside a loop
+# (SC2104, SC2105).
 if command -v shellcheck > /dev/null 2>&1; then
-	LABEL="shellcheck SC2070" check sh shellcheck -s sh -S error --include=SC2070
+	LABEL="shellcheck SC2070,SC2104,SC2105" check sh shellcheck -s sh -S error --include=SC2070,SC2104,SC2105
 else
-	note "shellcheck: not available, SC2070 not checked"
+	note "shellcheck: not available, SC2070/SC2104/SC2105 not checked"
 fi
 LUAC=$(command -v luac5.1 || command -v luac || true)
 if [ -n "$LUAC" ]; then
