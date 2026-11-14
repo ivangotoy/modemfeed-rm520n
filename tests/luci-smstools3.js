@@ -1,8 +1,6 @@
 'use strict';
 // Renders the luci-app-smstools3 inbox and outbox views under node and checks
-// that SMS fields are inserted as text. The E() stand-in follows LuCI's
-// dom.append(): array items become text nodes, a bare string is assigned to
-// innerHTML (luci-base luci.js).
+// that SMS fields are inserted as text (E() stand-in: tests/lib/luci-dom.js).
 // Usage: node tests/luci-smstools3.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -19,33 +17,7 @@ function ok(name, cond) {
 	console.log('FAIL ' + name);
 }
 
-const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
-const isNode = x => x && typeof x === 'object' && Array.isArray(x.kids);
-
-function add(node, c) {
-	if (Array.isArray(c))
-		c.forEach(x => node.kids.push(isNode(x) ? x : { text: x == null ? '' : String(x) }));
-	else if (isNode(c))
-		node.kids.push(c);
-	else if (c != null)
-		node.kids.push({ raw: String(c) });
-}
-
-function E(tag, attrs, children) {
-	if (Array.isArray(attrs) || isNode(attrs) || typeof attrs === 'string') {
-		children = attrs;
-		attrs = {};
-	}
-	const node = { tag, kids: [], append(c) { add(this, isNode(c) ? c : [ c ]); } };
-	add(node, children);
-	return node;
-}
-
-function html(n) {
-	if (n.raw != null) return n.raw;
-	if (n.text != null) return esc(n.text);
-	return '<' + n.tag + '>' + n.kids.map(html).join('') + '</' + n.tag + '>';
-}
+const { E, html } = require('./lib/luci-dom.js');
 
 function render(file, data) {
 	const deps = {

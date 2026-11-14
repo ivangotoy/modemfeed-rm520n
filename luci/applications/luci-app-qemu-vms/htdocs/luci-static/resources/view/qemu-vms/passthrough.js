@@ -360,10 +360,10 @@ return view.extend({
 			}
 
 			return E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td' }, dev.addr),
-				E('td', { 'class': 'td' }, dev.vendor_name || '-'),
-				E('td', { 'class': 'td' }, dev.device_name || '-'),
-				E('td', { 'class': 'td' }, dev.driver || '-'),
+				E('td', { 'class': 'td' }, [ dev.addr ]),
+				E('td', { 'class': 'td' }, [ dev.vendor_name || '-' ]),
+				E('td', { 'class': 'td' }, [ dev.device_name || '-' ]),
+				E('td', { 'class': 'td' }, [ dev.driver || '-' ]),
 				E('td', { 'class': 'td' }, passthroughStatus),
 				E('td', { 'class': 'td' }, actionButton)
 			]);
@@ -406,9 +406,9 @@ return view.extend({
 			}
 
 			return E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td' }, dev.bus + ':' + dev.dev),
-				E('td', { 'class': 'td' }, dev.id || '-'),
-				E('td', { 'class': 'td' }, dev.description || '-'),
+				E('td', { 'class': 'td' }, [ dev.bus + ':' + dev.dev ]),
+				E('td', { 'class': 'td' }, [ dev.id || '-' ]),
+				E('td', { 'class': 'td' }, [ dev.description || '-' ]),
 				E('td', { 'class': 'td' }, passthroughStatus),
 				E('td', { 'class': 'td' }, actionButton)
 			]);
