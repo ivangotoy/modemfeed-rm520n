@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "jsonfilter $*" >> "$STUB_LOG"
+cat "$JSONFILTER_OUT"

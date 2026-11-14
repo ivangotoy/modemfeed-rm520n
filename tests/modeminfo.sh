@@ -20,7 +20,7 @@ CASE=
 cp -R "$TOP/packages/net/modeminfo/root" "$WORK/root"
 for f in "$WORK/root/usr/share/modeminfo/modeminfo" "$WORK/root/usr/share/modeminfo/scripts/modeminfo"; do
 	sed -e "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
-		-e "s#/sys/class/tty/#$WORK/sys/#g" "$f" > "$f.new" && mv "$f.new" "$f"
+		-e "s#/sys/class/tty/#$WORK/sys/#g" "$f" > "$WORK/relocated" && cat "$WORK/relocated" > "$f"
 done
 
 mkdir "$WORK/bin"
@@ -193,6 +193,29 @@ add_modem 1 ttyUSB0 "" generic-csq0.txt
 run_modeminfo
 expect 1 "cid=ABC12F" "pci=123" "enbid=43969" "cell=47"
 expect 2 "device=--" "lac=--" "cid=" "pci=" "enbid=" "cell=" "scc=" "bwca=" "lteca=" "chiptemp=--"
+
+# modeminfo-telegram plugin: ch_to_band is an awk program, the plugin must
+# run it rather than source it. jsonfilter is a stub printing $JSONFILTER_OUT.
+# Skipped under bash: the plugin's "$['modem']..." is bash's legacy $[ ]
+# arithmetic there, while ash (the router shell) keeps it literal.
+new_case telegram-plugin
+if "$SH" -c '[ -n "${BASH_VERSION:-}" ]'; then
+	echo "SKIP $CASE: needs an ash-compatible sh (run sh tests/run.sh --busybox)"
+else
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+sed "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
+	"$WORK/root/usr/lib/telegrambot/plugins/modeminfo.sh" > "$WORK/telegram.sh"
+cat > "$WORK/jsonfilter.out" << 'END'
+export MODE='LTE'; export DEVICE='Quectel RM520N-GL'; export CH='1300'; export COPS='Example Mobile';
+export PERS='58'; export CA='0'; export RSSI='-67'; export RSRP='-97'; export RSRQ='-11'; export SINR='8';
+export ENBID='43969'; export PCI='123'; export CELL='47'; export DIST=''; export SB='';
+END
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
+ok "telegram plugin exit status" "$?" 0
+ok "telegram plugin band line" "$(grep -c '^\*BAND:\* 3$' "$WORK/out")" 1
+ok "telegram plugin operator line" "$(grep -c '^\*Operator:\* Example Mobile' "$WORK/out")" 1
+fi
 
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

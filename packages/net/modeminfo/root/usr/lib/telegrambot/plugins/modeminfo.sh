@@ -2,8 +2,10 @@
 DATA=$(/usr/share/modeminfo/modeminfo)
 SECTIONS=$(echo $(uci show modeminfo | awk -F [\]\[\@=] '/=modeminfo/{print $3}'))
 
-# load channel to band converter
-. /usr/share/modeminfo/scripts/ch_to_band
+# channel to band converter (an awk program): sets SC for the current MODE
+ch_to_band(){
+	SC=$(/usr/share/modeminfo/scripts/ch_to_band "$MODE" "$1")
+}
 
 get_data(){
 	jsonfilter -s "$DATA" -e "MODE=$['modem'][$s]['mode']" \
