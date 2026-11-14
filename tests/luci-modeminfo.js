@@ -103,10 +103,35 @@ function overview() {
 	ok('26_modeminfo.js: operator name is escaped', html.indexOf('<img src=x') < 0);
 }
 
+// Network page poll: LAC/CID and ARFCN cells must be filled as text.
+async function network() {
+	const els = {};
+	const el = id => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {},
+		closest: () => null, querySelector: () => null, setAttribute() {} });
+	let pollFn;
+	const modem = Object.assign({}, MODEM, { lac: EVIL, cid: '1F2E3D', arfcn: '1300', enbid: '', reg: '1' });
+	const deps = {
+		L: L(),
+		baseclass: {}, form: {}, ui: {}, uci: {}, dom: {}, widgets: {},
+		view: { extend: o => o },
+		poll: { add: fn => { pollFn = fn; } },
+		fs: { exec_direct: () => Promise.resolve(JSON.stringify({ modem: [ modem ] })) },
+		E: (tag, attrs, children) => ({ outerHTML: '<' + tag + '>' }),
+		_: s => s,
+		document: { getElementById: el, querySelector: () => null }
+	};
+	load('view/modem/main.js', deps);
+	await pollFn();
+	ok('main.js: LAC/CID cell filled', (els.lac0 || {}).textContent.indexOf('1F2E3D') >= 0
+		|| (els.lac0 || {}).innerHTML.indexOf('1F2E3D') >= 0);
+	ok('main.js: LAC/CID is not inserted as HTML', (els.lac0 || {}).innerHTML.indexOf('<img') < 0);
+}
+
 (async function() {
 	await indicator();
 	overview();
 	acl();
+	await network();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 })();

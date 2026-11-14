@@ -420,8 +420,8 @@ return view.extend({
 					setText('chname'  + i, namech);
 					setText('namecid' + i, namecid);
 					setText('snrname' + i, namesnr);
-					setHtml('arfcn'   + i, arfcnDisplay);
-					setHtml('lac'     + i, lactac);
+					setText('arfcn'   + i, arfcnDisplay);
+					setText('lac'     + i, lactac);
 
 					// Progress bars
 					if (getEl('rssi' + i)) {
