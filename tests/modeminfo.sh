@@ -186,5 +186,13 @@ new_case intel-fm350-ifs
 ok "IFS after INTEL_FM350 modem_data" "$(ifs_after_modem_data INTEL_FM350 fibocom-fm350.txt)" \
 	"$("$SH" -c 'printf "[%s]" "$IFS" | od -An -c | tr -d " \n"')"
 
+# Values of one modem must not leak into the next section's JSON.
+new_case two-modems
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
+add_modem 1 ttyUSB0 "" generic-csq0.txt
+run_modeminfo
+expect 1 "cid=ABC12F" "pci=123" "enbid=43969" "cell=47"
+expect 2 "device=--" "lac=--" "cid=" "pci=" "enbid=" "cell=" "scc=" "bwca=" "lteca=" "chiptemp=--"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
