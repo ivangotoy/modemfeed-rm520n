@@ -29,12 +29,15 @@ smscmd(){
         CMD="$(uci -q get smstools3.${s}.command)"
         # an empty command would match every message
         [ -n "$CMD" ] || continue
-        MSG="$(echo $content)"
+        # SMS text without CR and surrounding whitespace
+        MSG=$(printf '%s\n' "$content" | tr -d '\r' | awk '
+            { s = s (NR > 1 ? "\n" : "") $0 }
+            END { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); print s }')
         COMMAND_MODEM=$(uci -q get smstools3.${s}.modem)
 
-        # check recieved 
+        # the whole message must equal the command (case-sensitive)
         case $MSG in
-            *${CMD}*)
+            "$CMD")
                 # check modem
                 if [ -n "$COMMAND_MODEM" ] && [ "$COMMAND_MODEM" != "" ]; then
                     if [ "$message_modem" != "$COMMAND_MODEM" ]; then

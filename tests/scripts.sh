@@ -15,7 +15,7 @@ CASE=
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
-for t in awk cat chmod cp grep ls mkdir mktemp mv rm sed sha256sum; do
+for t in awk cat chmod cp grep ls mkdir mktemp mv rm sed sha256sum tr; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
 done
@@ -111,8 +111,9 @@ ok "AT command sent" "$(cat "$WORK/log.stdin")" 'AT*CNTI=0'
 ok "atinout arguments" "$(cat "$WORK/log")" 'atinout - /dev/ttyUSB2 -'
 
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
-# must not fire on every SMS, and the sender must equal a root phone number
-# as a string (numerically 0100200300 equals 100200300).
+# must not fire on every SMS, the sender must equal a root phone number as a
+# string (numerically 0100200300 equals 100200300), and the SMS text must
+# equal the command.
 sms_event() { # FROM BODY
 	printf 'From: %s\nModem: GSM1\nSent: 26-11-14 10:00:00\n\n%s\n' "$1" "$2" > "$WORK/sms"
 	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" \
@@ -129,8 +130,12 @@ smstools3.@command[1].command=status
 smstools3.@command[1].exec=echo ran-status
 END
 ok "plain SMS from root phone" "$(sms_event 100200300 'hello')" ""
-ok "command SMS from root phone" "$(sms_event 100200300 'status please')" "ran-status"
+ok "command SMS from root phone" "$(sms_event 100200300 'status')" "ran-status"
 ok "command SMS from 0100200300" "$(sms_event 0100200300 'status')" ""
+# The trimmed body must equal the command (case-sensitive), not contain it.
+ok "command inside other text" "$(sms_event 100200300 'status please')" ""
+ok "command with CR/LF and spaces" "$(sms_event 100200300 "$(printf '  status \r\n')")" "ran-status"
+ok "command in other case" "$(sms_event 100200300 'Status')" ""
 
 # teleproxy-config-refresh.sh: HTTP errors must not replace configs, SOCKS
 # credentials must not be on the curl command line, no temp files remain.

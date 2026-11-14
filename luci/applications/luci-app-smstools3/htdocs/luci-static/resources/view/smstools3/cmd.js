@@ -49,7 +49,7 @@ return view.extend({
 		o.default = '';
 		o.rmempty = true;
 
-		o = s.option(form.Value, 'command', _('SMS Command'));
+		o = s.option(form.Value, 'command', _('SMS Command'), _('The whole SMS text (surrounding spaces ignored) must equal this command, case-sensitive.'));
                 o = s.option(form.Value, 'exec', _('Execute'));
 		o = s.option(form.Flag, 'delay_en', _('Delay'));
 		o = s.option(form.Value, 'delay', _('Delay in sec.'));
