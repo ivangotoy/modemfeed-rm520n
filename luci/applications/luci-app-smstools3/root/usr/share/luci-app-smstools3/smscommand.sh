@@ -27,6 +27,8 @@ smscmd(){
 
     for s in $SECTIONS; do
         CMD="$(uci -q get smstools3.${s}.command)"
+        # an empty command would match every message
+        [ -n "$CMD" ] || continue
         MSG="$(echo $content)"
         COMMAND_MODEM=$(uci -q get smstools3.${s}.modem)
 
@@ -64,7 +66,7 @@ if [ "$1" == "RECEIVED" ]; then
     message_modem=`grep "Modem:" $2 | awk -F ': ' '{printf $2}'`
     # check ROOT messages
     for n in ${PHONE}; do
-        if [ "$from" -eq "$n" ]; then
+        if [ "$from" = "$n" ]; then
             PHONE=$n
             smscmd "$message_modem"
         fi

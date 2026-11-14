@@ -110,5 +110,27 @@ chmod 755 "$WORK/bin2/atinout"
 ok "AT command sent" "$(cat "$WORK/log.stdin")" 'AT*CNTI=0'
 ok "atinout arguments" "$(cat "$WORK/log")" 'atinout - /dev/ttyUSB2 -'
 
+# luci-app-smstools3 smscommand.sh: a command section with an empty command
+# must not fire on every SMS, and the sender must equal a root phone number
+# as a string (numerically 0100200300 equals 100200300).
+sms_event() { # FROM BODY
+	printf 'From: %s\nModem: GSM1\nSent: 26-11-14 10:00:00\n\n%s\n' "$1" "$2" > "$WORK/sms"
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" \
+		"$TOP/luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/smscommand.sh" \
+		RECEIVED "$WORK/sms" 2> /dev/null
+}
+new_case smscommand
+cat >> "$WORK/uci" << 'END'
+smstools3.@root_phone[0].phone=100200300
+smstools3.@command[0]=command
+smstools3.@command[0].exec=echo ran-empty-command
+smstools3.@command[1]=command
+smstools3.@command[1].command=status
+smstools3.@command[1].exec=echo ran-status
+END
+ok "plain SMS from root phone" "$(sms_event 100200300 'hello')" ""
+ok "command SMS from root phone" "$(sms_event 100200300 'status please')" "ran-status"
+ok "command SMS from 0100200300" "$(sms_event 0100200300 'status')" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
