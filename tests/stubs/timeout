@@ -1,0 +1,5 @@
+#!/bin/sh
+# Offline stand-in for timeout: logs the call, runs the command without a limit.
+echo "timeout $*" >> "$STUB_LOG"
+shift
+exec "$@"

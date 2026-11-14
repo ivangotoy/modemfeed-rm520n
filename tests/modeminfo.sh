@@ -217,5 +217,23 @@ ok "telegram plugin band line" "$(grep -c '^\*BAND:\* 3$' "$WORK/out")" 1
 ok "telegram plugin operator line" "$(grep -c '^\*Operator:\* Example Mobile' "$WORK/out")" 1
 fi
 
+# Every AT exchange runs under "timeout 10" so a hung port cannot block the
+# poll, and the run no longer kills atinout processes it did not start.
+new_case atinout-timeout
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
+run_modeminfo
+ok "atinout calls under timeout 10" "$(grep -c '^timeout 10 atinout ' "$WORK/log")" 1
+ok "global pgrep/ps kill" "$(grep -c '^pgrep\|^ps' "$WORK/log")" 0
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+
+# Without a timeout applet the plain atinout call is used.
+new_case atinout-no-timeout
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
+mv "$WORK/bin/timeout" "$WORK/timeout.off"
+run_modeminfo
+mv "$WORK/timeout.off" "$WORK/bin/timeout"
+ok "plain atinout call" "$(grep -c '^atinout ' "$WORK/log")" 1
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

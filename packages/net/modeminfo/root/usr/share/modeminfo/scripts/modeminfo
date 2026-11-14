@@ -6,6 +6,16 @@
 RES="/usr/share/modeminfo"
 #GSCRIPT="$RES/scripts/${FAMILY}.txt"
 
+# AT exchange limited to 10 s so that a hung port cannot block the poll;
+# without a timeout applet fall back to the plain call.
+function at_exchange() {
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 10 atinout "$@"
+	else
+		atinout "$@"
+	fi
+}
+
 function get_device_info() {
 	DEVPORT=$(uci -q get modeminfo.@modeminfo[${s}].device)
 	case $DEVPORT in
@@ -13,7 +23,7 @@ function get_device_info() {
 	esac
 	modem_family
 	GSCRIPT="$RES/scripts/${FAMILY}.at"
-	O=$(atinout $GSCRIPT $DEVPORT - |grep -v '^$')
+	O=$(at_exchange $GSCRIPT $DEVPORT - |grep -v '^$')
 }
 
 function get_port() {
@@ -27,7 +37,7 @@ function get_port() {
 			fi
 		done
 	DEVPORT=$(uci -q get modeminfo.@modeminfo[${s}].device)
-	O=$(atinout $GSCRIPT $DEVPORT - |grep -v '^$')
+	O=$(at_exchange $GSCRIPT $DEVPORT - |grep -v '^$')
 }
 
 function modem_family() {

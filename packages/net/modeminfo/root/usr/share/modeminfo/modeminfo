@@ -1,19 +1,12 @@
 #!/bin/sh
 
-trap 'cleanup >/dev/null 2>&1; exit 0' INT TERM
+trap 'exit 0' INT TERM
 SECTIONS=$(echo $(uci show modeminfo | awk -F [\]\[\@=] '/=modeminfo/{print $3}'))
 
 get_vars(){
 	for v in device device_qmi qmi_trap decimail qmi_mode;  do
 		eval "$v=\$(uci -q get modeminfo.@modeminfo[${s}].${v} 2>/dev/null)"
 	done
-}
-
-
-cleanup(){
-	CURRENT_PID=$$
-	ps ww | grep "/bin/sh.*modeminfo" | grep -v grep | awk '{print $1}' | grep -v "^$CURRENT_PID\$" | xargs -r kill -9 >/dev/null 2>&1
-	ps ww | grep "atinout" | grep -v grep | awk '{print $1}' | xargs -r kill -9 >/dev/null 2>&1
 }
 
 
@@ -114,7 +107,6 @@ echo "]}"
 
 DELAY=$(uci get modeminfo.@general[0].delay >/dev/null 2>&1)
 
-kill -9 $(pgrep atinout) >/dev/null 2>&1
 [ $DELAY ] || DELAY=0 && sleep $DELAY
 
 exit 0
