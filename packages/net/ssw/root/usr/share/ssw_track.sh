@@ -48,11 +48,11 @@ NODE="SW SIM"
 # Get Variables
 get_vars(){
 	for v in enable interval revert rsrp times_rsrp apn1 apn2; do
-		eval $v=$(uci -q get ssw.failover.${v} 2>/dev/null)
+		eval "$v=\$(uci -q get ssw.failover.${v} 2>/dev/null)"
 	done
 	for d in modem sim; do
 		for s in gpio value; do
-			eval "${d}_${s}=$(uci -q get ssw.${d}.${s} 2>/dev/null)"
+			eval "${d}_${s}=\$(uci -q get ssw.${d}.${s} 2>/dev/null)"
 		done
 	done
 	[ -n "$interval" ] || interval=60

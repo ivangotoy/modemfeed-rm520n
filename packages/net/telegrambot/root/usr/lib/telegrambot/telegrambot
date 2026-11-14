@@ -3,7 +3,7 @@
 PATH='/usr/bin:/usr/sbin:/bin:/sbin'
 
 for v in bot_token chat_id server timeout polling_time enabled log_file plugins; do
-	eval $v=$(uci -q get telegrambot.@telegram_bot[0].${v} 2>/dev/null)
+	eval "$v=\$(uci -q get telegrambot.@telegram_bot[0].${v} 2>/dev/null)"
 done
 
 if [ $enabled -eq 0 ]; then

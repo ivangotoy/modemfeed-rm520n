@@ -54,9 +54,24 @@ cat >> "$WORK/uci" << EOF
 telegrambot.@telegram_bot[0].bot_token=123456:example-token
 telegrambot.@telegram_bot[0].chat_id=1000
 telegrambot.@telegram_bot[0].enabled=1
+telegrambot.@telegram_bot[0].plugins=/usr/lib/telegrambot/plugins;echo injected > $WORK/injected
 EOF
 run_extract "$WORK/code" 'echo "$enabled|$chat_id|$bot_token"'
 ok "options read" "$(cat "$WORK/out")" "1|1000|123456:example-token"
+ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
+
+# ssw_track.sh get_vars
+new_case ssw-get-vars
+extract packages/net/ssw/root/usr/share/ssw_track.sh '^get_vars[(][)]' '^}' > "$WORK/code"
+cat >> "$WORK/uci" << EOF
+ssw.failover.enable=1
+ssw.failover.apn1=internet;echo injected > $WORK/injected
+ssw.modem.gpio=gpio5
+ssw.sim.value=1;echo injected > $WORK/injected
+EOF
+run_extract "$WORK/code" 'get_vars; echo "$enable|$interval|$modem_gpio|$apn1"'
+ok "options read" "$(cat "$WORK/out")" "1|60|gpio5|internet;echo injected > $WORK/injected"
+ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
