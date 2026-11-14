@@ -129,5 +129,14 @@ add_modem 0 ttyUSB0 "" generic-csq0.txt
 run_modeminfo
 expect 1 "device=--" "cops=Example Mobile" "mode=LTE" "reg=1" "csq_per=0" "csq_col=red" "rssi=-113"
 
+# uci values are data: get_vars must not run shell syntax stored in them.
+new_case uci-value-not-evaluated
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+uci_add "modeminfo.@modeminfo[0].device_qmi=/dev/cdc-wdm0;echo injected > $WORK/injected"
+uci_add "modeminfo.@modeminfo[0].qmi_trap=x;echo injected > $WORK/injected"
+run_modeminfo
+ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
