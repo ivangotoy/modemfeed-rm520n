@@ -41,15 +41,17 @@ function L(extra) {
 
 async function indicator() {
 	const shown = { innerHTML: '' };
+	const execs = [];
 	const deps = {
 		L: L(),
 		ui: { showIndicator() {}, hideIndicator() {} },
 		poll: { add() {} },
-		uci: {},
-		rpc: { declare: () => () => Promise.resolve({ values: { cfg01: { '.index': 0, index: '2' } } }) },
+		uci: { load: () => Promise.resolve(), sections: () => [ { index: '2' } ] },
 		fs: {
-			exec_direct: (cmd, args) => Promise.resolve(
-				cmd === '/usr/bin/modeminfo' ? JSON.stringify({ modem: [ MODEM ] }) : '2\n')
+			exec_direct: (cmd, args) => {
+				execs.push(cmd);
+				return Promise.resolve(cmd === '/usr/bin/modeminfo' ? JSON.stringify({ modem: [ MODEM ] }) : '2\n');
+			}
 		},
 		document: { querySelector: () => shown },
 		window: { location: { pathname: '/cgi-bin/luci/admin/status/overview' } },
@@ -60,6 +62,27 @@ async function indicator() {
 	await new Promise(r => setImmediate(r));
 	ok('modem-indicator.js: indicator rendered', shown.innerHTML.indexOf('LTE') >= 0);
 	ok('modem-indicator.js: operator name is escaped', shown.innerHTML.indexOf('<img') < 0);
+	ok('modem-indicator.js: only /usr/bin/modeminfo is executed', execs.join() === '/usr/bin/modeminfo');
+}
+
+// Every file the ACL lets the app execute must be one its views execute.
+function acl() {
+	const app = path.join(RES, '../../..');
+	const grants = JSON.parse(fs.readFileSync(path.join(app, 'root/usr/share/rpcd/acl.d/luci-app-modeminfo.json'), 'utf8'));
+	const used = new Set();
+	(function walk(dir) {
+		for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+			const p = path.join(dir, f.name);
+			if (f.isDirectory()) walk(p);
+			else if (p.endsWith('.js'))
+				for (const m of fs.readFileSync(p, 'utf8').matchAll(/fs\.exec(?:_direct)?\(\s*'([^']+)'/g)) used.add(m[1]);
+		}
+	})(path.join(app, 'htdocs'));
+	for (const [ name, acl ] of Object.entries(grants))
+		for (const mode of [ 'read', 'write' ])
+			for (const [ file, perms ] of Object.entries((acl[mode] || {}).file || {}))
+				if (perms.includes('exec'))
+					ok('ACL ' + name + ' ' + mode + ': exec grant ' + file + ' is used by a view', used.has(file));
 }
 
 function overview() {
@@ -83,6 +106,7 @@ function overview() {
 (async function() {
 	await indicator();
 	overview();
+	acl();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 })();

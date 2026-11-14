@@ -49,9 +49,10 @@ function getSignalState(percent) {
 }
 
 function isUciIndexTwo() {
-    return L.resolveDefault(fs.exec_direct('/sbin/uci', ['get', 'modeminfo.@general[0].index']), '')
-        .then(function(value) {
-            return value.trim() === '2';
+    return uci.load('modeminfo')
+        .then(function() {
+            var general = uci.sections('modeminfo', 'general');
+            return !!general[0] && general[0].index === '2';
         })
         .catch(function() {
             return false;
