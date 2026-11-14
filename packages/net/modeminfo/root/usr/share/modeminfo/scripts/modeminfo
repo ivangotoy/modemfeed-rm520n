@@ -31,7 +31,7 @@ function get_port() {
 }
 
 function modem_family() {
-    FAMILY=$(uci -q get modeminfo.@modeminfo[${s}].device | awk -F/ -v res="$RES" '
+    FAMILY=$(printf '%s' "$DEVPORT" | awk -F/ -v res="$RES" '
         function read_file(path) {
             value = ""
             if ((getline value < path) > 0) {
@@ -162,8 +162,8 @@ mmcli_name(){
         fi
 }
 
+# FAMILY is already set by get_device_info, which always runs first
 function get_data_in(){
-	modem_family
 	get_reg_data
 	get_cops
 	get_csq
