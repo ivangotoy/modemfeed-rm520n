@@ -29,17 +29,17 @@ modem_data(){
 		if (f && /lte_rsrp:/) { split($0,a,","); rsrp=sprintf("%.0f", substr(a[1],10)+0); rsrq=sprintf("%.0f", substr(a[2],6)+0)}
 		if (f && /lte_snr:/) { split($0,a,","); sinr=sprintf("%.0f", substr(a[2],10)+0) }
 		if (/^SCC[0-9]+ info:/) { lte_ca++ }
-		if (/\+$QCSQ/) { split($0,a,","); rssi=a[5] }
+		if (/^\$QCSQ:/) { split($0,a,","); rssi=a[5] }
 	}
 	mode !~ /LTE/{ # 3G mode
 		if (/\+CREG/) { gsub("\"",""); split($0,a,","); lac=a[3]; cid=a[4]}
 		if (/channel:/) {split($0,a,":"); earfcn=a[2]}
-		if (/\+$QCSQ/) { split($0,a,","); rssi=a[5] }
+		if (/^\$QCSQ:/) { split($0,a,","); rssi=a[5] }
 		if (/cell1:/) { split($0,a,","); sinr=sprintf("%.0f", substr(a[3],6)) }
 	}
 	END { print earfcn "|" lac "|" cid "|" rssi "|" sinr "|" rsrp "|" rsrq "|" pci "|" bw "|" bwc "|" lte_ca }
 	')
-	EARFCN=${1}; LAC=${2}; CID=${3}; RSSI=${4}; SINR=${5}; RSRP=${6}; RSRQ=${7}; PCI=${8}; BWDL=${9}; BWDx=${10}; LTE_CA=${11}
+	EARFCN=${1}; LAC=${2}; CID=${3}; [ -n "${4}" ] && CSQ_RSSI=${4}; SINR=${5}; RSRP=${6}; RSRQ=${7}; PCI=${8}; BWDL=${9}; BWDx=${10}; LTE_CA=${11}
 	IFS=$OIFS; unset OIFS
 	if [ "$MODE" = "LTE" ]; then
 		ENBx=$(echo $CID | sed -e 's/..$//')

@@ -321,5 +321,12 @@ expect 1 "device=Quectel RM520N-GL" "mode=5GNR" "lac=1A2B3C" "cid=12AB34C05" "ar
 	"pci=123" "bwdl=12" "rsrp=-95" "rsrq=-11" "sinr=15" "rssi=-73" "lteca=2" "scc=+28" "bwca=120" \
 	"enbid=" "cell=" "chiptemp=32"
 
+# Thales $QCSQ: <rscp>,<ecio>,<sir>,<pathloss>,<rssi> (Cinterion MV31-W AT
+# Command Reference Guide 80762ST11160A Rev 2, 13.30); RSSI comes from it.
+new_case thales-qcsq
+add_modem 0 ttyUSB2 1e2d00b7 thales-qcsq.txt
+run_modeminfo
+expect 1 "mode=LTE" "rssi=-71" "lteca=1" "scc=+7"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

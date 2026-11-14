@@ -1,0 +1,13 @@
++COPS: 0,0,"Example Mobile",7
+OK
++CSQ: 20,99
+OK
++CEREG: 2,1,"1A2B","ABC12F",7
+Example Vendor
+T99W175
+F0.1.0.0.1.GC.004
+OK
+$QCSQ: -85,-8,5,110,-71
+pcell: lte_band:3 lte_band_width:20MHz
+SCC1 info: Band is LTE_B7, Band_width is 20.0 MHz
+OK
