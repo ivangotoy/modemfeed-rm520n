@@ -6,7 +6,7 @@
 # Syntax checks: sh -n / bash -n by shebang (init.d, uci-defaults and
 # hotplug.d files and the sourced modeminfo vendor scripts count as sh),
 # node --check for .js, JSON.parse for .json, luac -p for Lua when available.
-# With node, tests/luci-modeminfo.js also runs the luci-app-modeminfo views.
+# With node, tests/luci-*.js also render luci-app-modeminfo/smstools3 views.
 # Exit status is non-zero if any check fails.
 
 set -u
@@ -101,6 +101,7 @@ if command -v node > /dev/null 2>&1; then
 	check node node --check
 	check json json_check
 	node tests/luci-modeminfo.js || fail=1
+	node tests/luci-smstools3.js || fail=1
 else
 	note "node: not available, .js and .json not checked"
 fi

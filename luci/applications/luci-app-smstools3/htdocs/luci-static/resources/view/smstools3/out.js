@@ -76,13 +76,13 @@ return view.extend({
 
             tableSMS.append(
                 E('tr', { 'class': 'cbi-rowstyle-'+s }, [
-                    E('td', { 'class': 'td left', 'data-title': tableHeaders[0] }, message.modem || ''),
-                    E('td', { 'class': 'td left', 'data-title': tableHeaders[1] }, message.sent || ''),
-                    E('td', { 'class': 'td left', 'data-title': tableHeaders[2] }, message.time || ''),
-                    E('td', { 'class': 'td left', 'data-title': tableHeaders[3] }, to),
+                    E('td', { 'class': 'td left', 'data-title': tableHeaders[0] }, [ message.modem || '' ]),
+                    E('td', { 'class': 'td left', 'data-title': tableHeaders[1] }, [ message.sent || '' ]),
+                    E('td', { 'class': 'td left', 'data-title': tableHeaders[2] }, [ message.time || '' ]),
+                    E('td', { 'class': 'td left', 'data-title': tableHeaders[3] }, [ to ]),
                     E('td', { 'class': 'td left', 'data-title': tableHeaders[4] }, E('div', { 
                         'style': 'max-height: 100px; overflow-y: auto; word-wrap: break-word;'
-                    }, content)),
+                    }, [ content ])),
                     E('td', { 'class': 'td left', 'data-title': tableHeaders[5] }, 
                         E('button', {
                             'class': 'cbi-button cbi-button-remove',
