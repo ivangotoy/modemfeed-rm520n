@@ -172,5 +172,19 @@ add_modem 0 ttyUSB2 2cb70104 fibocom-fm150-ca.txt
 run_modeminfo
 expect 1 "mode=LTE" "lteca=1"
 
+# A vendor script must restore IFS after modem_data; the caller keeps running
+# word splitting (later sections, kill $(pgrep ...)) with it.
+ifs_after_modem_data() { # FAMILY FIXTURE
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		. "$1/scripts/modeminfo"; . "$1/scripts/$2"
+		FAMILY=$2; s=0; O=$(cat "$3")
+		modem_data > /dev/null 2>&1
+		printf "[%s]" "$IFS" | od -An -c | tr -d " \n"' sh \
+		"$WORK/root/usr/share/modeminfo" "$1" "$FIX/$2"
+}
+new_case intel-fm350-ifs
+ok "IFS after INTEL_FM350 modem_data" "$(ifs_after_modem_data INTEL_FM350 fibocom-fm350.txt)" \
+	"$("$SH" -c 'printf "[%s]" "$IFS" | od -An -c | tr -d " \n"')"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

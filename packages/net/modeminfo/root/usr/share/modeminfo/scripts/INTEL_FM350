@@ -9,7 +9,7 @@ function modem_data(){
 	generic_data
 
 	# get hw and sim data
-	IFS="$IFS";IFS="|"
+	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -F [:] '
 		{ gsub(/"/, ""); sub(/^[[:space:]]+/, "", $2);sub(/[[:space:]]+$/, "", $2)
 			if (/GTPKGVER/) { fw = $2 }
@@ -29,7 +29,7 @@ function modem_data(){
 	DEVICE="$MANUF $MODEL"
 
 	# Get signal info
-	IFS="$IFS";IFS="|"
+	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v mode="$MODE" -F [,] '
 		# gawk does not convert "0x..." strings; parse hex digits explicitly
 		function hex(s,  i, n) {
@@ -88,7 +88,7 @@ function modem_data(){
 	IFS="$OIFS"; unset OIFS
 	# Calc LTE CA
 	if [ "$LTE_CA" -ge "1" ]; then
-		IFS="$IFS";IFS="|"
+		OIFS="$IFS"; IFS="|"
 		set -- $(echo "$O" | awk -v mode=$MODE -v bwcx=$BWDx -F [,] '
 			BEGIN { sum = 0 }
 			function earfcn_to_band(channel, cmd, band) {
