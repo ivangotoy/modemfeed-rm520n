@@ -12,8 +12,6 @@ set -u
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 cd "$TOP" || exit 2
 fail=0
-# Failures that exist on the base tree; listed here until fixed, still reported.
-KNOWN_BAD="luci/themes/luci-theme-routerich/htdocs/luci-static/routerich/js/jquery.min.js"
 
 note() {
 	echo "$*"
@@ -55,9 +53,6 @@ check() {
 	for f in $(awk -F '\t' -v k="$kind" '$1 == k { print $2 }' "$LIST"); do
 		n=$((n + 1))
 		if ! out=$("$@" "$f" 2>&1 < /dev/null); then
-			case " $KNOWN_BAD " in
-			*" $f "*) echo "KNOWN FAIL $kind: $f"; continue ;;
-			esac
 			bad=$((bad + 1))
 			echo "FAIL $kind: $f"
 			echo "$out" | sed 's/^/    /'
