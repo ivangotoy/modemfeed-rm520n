@@ -15,7 +15,7 @@ CASE=
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
-for t in awk cat grep mv sed; do
+for t in awk cat grep mv rm sed; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
 done
@@ -72,6 +72,19 @@ EOF
 run_extract "$WORK/code" 'get_vars; echo "$enable|$interval|$modem_gpio|$apn1"'
 ok "options read" "$(cat "$WORK/out")" "1|60|gpio5|internet;echo injected > $WORK/injected"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
+
+# luci-app-smstools3 msg_control delete: rpcd runs it as root with a file
+# name from the browser; it must stay inside the spool directories.
+new_case msg-control-delete
+sed "s#/var/spool/sms#$WORK/spool/sms#g" \
+	"$TOP/luci/applications/luci-app-smstools3/root/usr/bin/msg_control" > "$WORK/msg_control"
+mkdir -p "$WORK/spool/sms/incoming" "$WORK/spool/sms/sent"
+: > "$WORK/spool/sms/incoming/GSM1.example"
+: > "$WORK/victim"
+env -i PATH="$WORK/bin" "$SH" "$WORK/msg_control" delete ../../../victim
+ok "file outside the spool kept" "$([ -f "$WORK/victim" ] && echo kept)" kept
+env -i PATH="$WORK/bin" "$SH" "$WORK/msg_control" delete GSM1.example
+ok "message deleted" "$([ -f "$WORK/spool/sms/incoming/GSM1.example" ] || echo deleted)" deleted
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

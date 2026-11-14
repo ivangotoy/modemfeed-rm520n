@@ -64,6 +64,9 @@ case $1 in
 	rmsent) rm -rf /var/spool/sms/sent/* ;;
 	rmrecv) rm -rf /var/spool/sms/incoming/* ;;
 	delete)
+		case "$2" in
+			*/*|.|..) exit 1 ;;
+		esac
 		if [ -n "$2" ]; then
 			if [ -f "/var/spool/sms/incoming/$2" ]; then
 				rm -f "/var/spool/sms/incoming/$2"
