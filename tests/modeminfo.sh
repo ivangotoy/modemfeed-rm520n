@@ -235,5 +235,11 @@ mv "$WORK/timeout.off" "$WORK/bin/timeout"
 ok "plain atinout call" "$(grep -c '^atinout ' "$WORK/log")" 1
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
 
+# Modem strings are JSON-escaped (backslash, quote, control characters).
+new_case json-escape
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-escape.txt
+run_modeminfo
+expect 1 'cops=Example\\Mobile' 'device=Quectel RM520N-GL \"EU\"' 'firmware=RM520NGLAAR01A01M4G\tB' "enbid=43969"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

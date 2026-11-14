@@ -44,6 +44,35 @@ EOF
 
 
 
+# JSON-escape the values printed by json_status. awk only runs for a value
+# that contains a backslash, a double quote or a control character.
+json_escape_vars() {
+	for var in DEVICE COPS MODE CSQ_PER LAC CID CSQ_RSSI SINR RSRP RSRQ IMEI \
+			REGST CSQ_COL EARFCN CHIPTEMP FW BWDL LTE_CA ENBID DISTANCE \
+			CELL SCC BWCA ICCID IMSI PCI; do
+		eval "val=\${$var}"
+		case "$val" in
+		*[\\\"]*|*[[:cntrl:]]*)
+			val=$(printf '%s' "$val" | awk '
+				BEGIN { ORS = ""; for (i = 1; i < 32; i++) code[sprintf("%c", i)] = i }
+				{
+					if (NR > 1) print "\\n"
+					for (i = 1; i <= length($0); i++) {
+						c = substr($0, i, 1)
+						if (c == "\\" || c == "\"") print "\\" c
+						else if (c == "\t") print "\\t"
+						else if (c == "\r") print "\\r"
+						else if (c in code) print "\\u" sprintf("%04x", code[c])
+						else print c
+					}
+				}')
+			eval "$var=\$val"
+			;;
+		esac
+	done
+}
+
+
 function if_null() {
         for var in DEVICE COPS MODE CSQ_PER LAC CSQ_RSSI SINR RSRP \
                         RSRQ IMEI REGST EARFCN CHIPTEMP FW BWDL ICCID IMSI; do
@@ -88,6 +117,7 @@ for s in $SECTIONS; do
 			get_device_info
 			get_data_in >/dev/null 2>&1
 			if_null
+			json_escape_vars
 			json_status
 		fi
 		if [ "$ARGSLEN" = "${m}" ]; then
