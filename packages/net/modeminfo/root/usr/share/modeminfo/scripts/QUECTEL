@@ -68,21 +68,32 @@ function modem_data(){
 				}
 			}
 		}
+		# NR5G-SA: "servingcell",<state>,"NR5G-SA",<duplex_mode>,<MCC>,<MNC>,<cellID>,
+		# <PCID>,<TAC>,<ARFCN>,<band>,<NR_DL_bandwidth>,<RSRP>,<RSRQ>,<SINR>,<scs>,
+		# <srxlev> (Quectel RG520N&RG525F&RG5x0F&RM5x0N Series AT Commands Manual
+		# V1.0.0, 5.20 AT+QENG). SINR is in dB, the bandwidth is an index. The
+		# 36-bit NR cell ID has no fixed gNB ID length, so ENBID/CELL stay empty.
+		$0 ~ /^\+QENG: "servingcell",[^,]*,"NR5G-SA"/ {
+			cid=$7; pci=$8; lac=$9; earfcn=$10; bw=$12; rsrp=$13; rsrq=$14; sinr=$15; sa=1
+		}
 		/^\+QCAINFO/{lte_ca++}
-		END { print lac "|" cid "|" earfcn "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bw "|" bwc "|" pci "|" lte_ca "|" enbid "|" cell}
+		END { print lac "|" cid "|" earfcn "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bw "|" bwc "|" pci "|" lte_ca "|" enbid "|" cell "|" sa}
 	')
 	LAC=${1}; CID=${2}; EARFCN=${3}; [ "${4}" != "" ] && CSQ_RSSI=${4}; SINR=${5}; RSRP=${6} RSRQ=${7}
-	BWDL=${8}; BWDx=${9}; PCI=${10}; LTE_CA=${11}; ENBID=${12}; CELL=${13}
+	BWDL=${8}; BWDx=${9}; PCI=${10}; LTE_CA=${11}; ENBID=${12}; CELL=${13}; NR_SA=${14}
 	IFS="$OIFS"; unset OIFS
 	if [ $LTE_CA -ge 2 ]; then
 		OIFS="$IFS"; IFS="|"
 		# Older modules print "scc", RM520N-GL prints "SCC". LTE SCC bandwidth
-		# is in resource blocks; NR5G SCC uses the NR_DL_bandwidth index.
-		set -- $(echo "$O" | awk -v bwdl=$BWDL -F [,] '/^\+QCAINFO.*"[Ss][Cc][Cc]"/{
+		# is in resource blocks; NR5G SCC uses the NR_DL_bandwidth index, as does
+		# the NR5G-SA primary cell (BWDL).
+		set -- $(echo "$O" | awk -v bwdl=$BWDL -v sa="$NR_SA" -F [,] '
+		BEGIN { split("5 10 15 20 25 30 40 50 60 70 80 90 100 200 400 35 45", nrbw, " ") }
+		/^\+QCAINFO.*"[Ss][Cc][Cc]"/{
 			for(i=1;i<=NF;i++) if($i~/BAND/){band=$i; sub(/.*BAND[^0-9]*/,"",band); gsub(/[^0-9]/,"",band); scc = scc"+"band}
-			if ($0 ~ /NR5G/) { split("5 10 15 20 25 30 40 50 60 70 80 90 100", nrbw, " "); bwcx+=nrbw[$3+1] }
+			if ($0 ~ /NR5G/) bwcx+=nrbw[$3+1]
 			else bwcx+=$3/5
-			bwca=bwcx + (bwdl==1 ? 3 : bwdl*5 - 5)
+			bwca=bwcx + (sa ? nrbw[bwdl+1] : (bwdl==1 ? 3 : bwdl*5 - 5))
 		} END{print scc "|" bwca }')
 		SCC=${1}; BWCA=${2}
 		IFS="$OIFS"; unset OIFS

@@ -312,5 +312,14 @@ run_modeminfo
 ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
 expect 1 "device=Quectel RM520N-GL"
 
+# NR5G-SA servingcell line, field order from the Quectel RG520N&RG525F&RG5x0F&
+# RM5x0N Series AT Commands Manual V1.0.0 (2023-07-31), 5.20 AT+QENG.
+new_case quectel-rm520n-sa
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-sa.txt
+run_modeminfo
+expect 1 "device=Quectel RM520N-GL" "mode=5GNR" "lac=1A2B3C" "cid=12AB34C05" "arfcn=627264" \
+	"pci=123" "bwdl=12" "rsrp=-95" "rsrq=-11" "sinr=15" "rssi=-73" "lteca=2" "scc=+28" "bwca=120" \
+	"enbid=" "cell=" "chiptemp=32"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
