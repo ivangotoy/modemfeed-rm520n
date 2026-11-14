@@ -1,6 +1,8 @@
 #!/bin/sh
 # Offline stand-in for atinout: prints the fixture registered for the port.
+# With "-" as input file the commands from stdin are logged as well.
 echo "atinout $*" >> "$STUB_LOG"
+[ "$1" = "-" ] && echo "atinout-stdin $(cat)" >> "$STUB_LOG"
 port=${2##*/}
 [ -n "$port" ] && [ -r "$AT_FIXTURES/$port" ] || exit 1
 cat "$AT_FIXTURES/$port"

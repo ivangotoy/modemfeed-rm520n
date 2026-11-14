@@ -18,26 +18,27 @@ function at_exchange() {
 
 function get_device_info() {
 	DEVPORT=$(uci -q get modeminfo.@modeminfo[${s}].device)
-	case $DEVPORT in
-		!*tty*) get_port ;;
+	# probe when the device is unset, not a tty, or no longer present
+	case "$DEVPORT" in
+		*/tty*) [ -e "$DEVPORT" ] || get_port ;;
+		*) get_port ;;
 	esac
 	modem_family
 	GSCRIPT="$RES/scripts/${FAMILY}.at"
 	O=$(at_exchange $GSCRIPT $DEVPORT - |grep -v '^$')
 }
 
+# Store the first serial port that answers a plain "AT" with OK.
 function get_port() {
 	devices="$(ls /dev/ttyUSB* /dev/ttyACM* /dev/ttyHS* 2>/dev/null | sort -r)"
-		for d in $devices; do
-			DEVPORT=$d gcom -s $RES/scripts/probeport.gcom > /dev/null 2>&1
-			if [ $? = 0 ]; then
-				uci set modeminfo.@modeminfo[${s}].device="$d"
-				uci commit modeminfo
-				break
-			fi
-		done
-	DEVPORT=$(uci -q get modeminfo.@modeminfo[${s}].device)
-	O=$(at_exchange $GSCRIPT $DEVPORT - |grep -v '^$')
+	for d in $devices; do
+		if echo AT | at_exchange - "$d" - 2>/dev/null | grep -q '^OK'; then
+			uci set modeminfo.@modeminfo[${s}].device="$d"
+			uci commit modeminfo
+			DEVPORT=$d
+			break
+		fi
+	done
 }
 
 function modem_family() {

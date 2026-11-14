@@ -15,12 +15,13 @@ pass=0
 fail=0
 CASE=
 
-# Install a relocated copy of the package: absolute /usr/share/modeminfo and
-# /sys/class/tty paths point into $WORK, nothing else is changed.
+# Install a relocated copy of the package: absolute /usr/share/modeminfo,
+# /sys/class/tty and /dev/tty* paths point into $WORK, nothing else is changed.
 cp -R "$TOP/packages/net/modeminfo/root" "$WORK/root"
 for f in "$WORK/root/usr/share/modeminfo/modeminfo" "$WORK/root/usr/share/modeminfo/scripts/modeminfo"; do
 	sed -e "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
-		-e "s#/sys/class/tty/#$WORK/sys/#g" "$f" > "$WORK/relocated" && cat "$WORK/relocated" > "$f"
+		-e "s#/sys/class/tty/#$WORK/sys/#g" -e "s#/dev/tty#$WORK/devfs/tty#g" \
+		"$f" > "$WORK/relocated" && cat "$WORK/relocated" > "$f"
 done
 
 mkdir "$WORK/bin"
@@ -32,8 +33,8 @@ done
 
 new_case() {
 	CASE=$1
-	rm -rf "$WORK/sys" "$WORK/dev" "$WORK/at"
-	mkdir -p "$WORK/sys" "$WORK/dev" "$WORK/at"
+	rm -rf "$WORK/sys" "$WORK/dev" "$WORK/devfs" "$WORK/at"
+	mkdir -p "$WORK/sys" "$WORK/dev" "$WORK/devfs" "$WORK/at"
 	: > "$WORK/uci"
 	: > "$WORK/log"
 }
@@ -42,19 +43,26 @@ uci_add() {
 	echo "$1" >> "$WORK/uci"
 }
 
-# add_modem INDEX PORT VIDPID FIXTURE: VIDPID "" leaves the port without sysfs ids.
+# add_port PORT VIDPID FIXTURE: a serial port node ($WORK/devfs/PORT). VIDPID ""
+# leaves it without sysfs ids, FIXTURE "" makes it answer nothing.
+add_port() {
+	: > "$WORK/devfs/$1"
+	[ -z "$3" ] || cp "$FIX/$3" "$WORK/at/$1"
+	mkdir -p "$WORK/sys/$1" "$WORK/dev/$1/if/tty"
+	[ -n "$2" ] || return 0
+	echo "${2%????}" > "$WORK/dev/$1/idVendor"
+	echo "${2#????}" > "$WORK/dev/$1/idProduct"
+	case "$1" in
+	ttyACM*) ln -s "$WORK/dev/$1/if" "$WORK/sys/$1/device" ;;
+	*) ln -s "$WORK/dev/$1/if/tty" "$WORK/sys/$1/device" ;;
+	esac
+}
+
+# add_modem INDEX PORT VIDPID FIXTURE: uci section with device=PORT, see add_port.
 add_modem() {
 	uci_add "modeminfo.@modeminfo[$1]=modeminfo"
-	uci_add "modeminfo.@modeminfo[$1].device=/dev/$2"
-	cp "$FIX/$4" "$WORK/at/$2"
-	mkdir -p "$WORK/sys/$2" "$WORK/dev/$2/if/tty"
-	[ -n "$3" ] || return 0
-	echo "${3%????}" > "$WORK/dev/$2/idVendor"
-	echo "${3#????}" > "$WORK/dev/$2/idProduct"
-	case "$2" in
-	ttyACM*) ln -s "$WORK/dev/$2/if" "$WORK/sys/$2/device" ;;
-	*) ln -s "$WORK/dev/$2/if/tty" "$WORK/sys/$2/device" ;;
-	esac
+	uci_add "modeminfo.@modeminfo[$1].device=$WORK/devfs/$2"
+	add_port "$2" "$3" "$4"
 }
 
 run_modeminfo() {
@@ -263,6 +271,46 @@ uci_add "modeminfo.@general[0]=general"
 uci_add "modeminfo.@general[0].delay=10"
 run_modeminfo
 ok "sleep calls" "$(grep -c '^sleep' "$WORK/log")" 0
+
+# Port probing (get_port): only when the device is unset, not a tty or gone;
+# sends only "AT" and stops at the first port that answers OK.
+probes() {
+	grep -c '^atinout - ' "$WORK/log"
+}
+new_case probe-configured-port
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+add_port ttyUSB3 "" generic-csq0.txt
+run_modeminfo
+ok "probes with a configured, present port" "$(probes)" 0
+
+new_case probe-unset
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+add_port ttyUSB0 2c7c0801 quectel-rm520n-endc.txt
+add_port ttyUSB1 "" ""
+add_port ttyUSB3 "" ""
+run_modeminfo
+ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
+ok "probe commands" "$(grep '^atinout-stdin' "$WORK/log" | sort -u)" "atinout-stdin AT"
+ok "probes" "$(probes)" 3
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+
+new_case probe-first-answer
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+uci_add "modeminfo.@modeminfo[0].device=auto"
+add_port ttyUSB1 2c7c0801 quectel-rm520n-lte.txt
+add_port ttyUSB0 "" generic-csq0.txt
+run_modeminfo
+ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB1"
+ok "ttyUSB0 probed after a hit" "$(grep -c '^atinout - .*ttyUSB0' "$WORK/log")" 0
+expect 1 "device=Quectel RM520N-GL"
+
+new_case probe-missing-port
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+uci_add "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB9"
+add_port ttyUSB0 2c7c0801 quectel-rm520n-lte.txt
+run_modeminfo
+ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
+expect 1 "device=Quectel RM520N-GL"
 
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
