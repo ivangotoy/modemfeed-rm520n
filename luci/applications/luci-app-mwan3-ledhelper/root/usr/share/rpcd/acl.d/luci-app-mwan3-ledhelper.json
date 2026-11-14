@@ -3,7 +3,6 @@
 		"description": "Grant access to MWAN3 LED configuration",
 		"read": {
 			"file": {
-				"/etc/init.d/mwan3": [ "exec" ],
 				"/etc/config/mwan3": [ "read" ]
 			},
 			"cgi-io": [ "exec" ],

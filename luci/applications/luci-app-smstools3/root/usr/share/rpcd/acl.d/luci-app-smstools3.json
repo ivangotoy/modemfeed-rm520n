@@ -5,7 +5,6 @@
 			"file": {
 				"/usr/bin/send_sms": [ "exec" ],
 				"/usr/bin/msg_control": [ "exec" ],
-				"/etc/init.d/luci-sms": [ "exec" ],
 				"/usr/share/luci-app-smstools3/led.sh": [ "exec" ],
 				"/etc/smstools3.user": [ "read" ],
 				"/etc/smstools3.pb": [ "read" ]

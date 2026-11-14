@@ -2,9 +2,6 @@
 	"luci-app-ssw": {
 		"description": "Grant access to ssw configuration",
 		"read": {
-			"file": {
-				"/etc/init.d/ssw": [ "exec" ]
-			},
 			"cgi-io": [ "exec" ], 
 			"ubus": {
 				"file": [ "exec" ],

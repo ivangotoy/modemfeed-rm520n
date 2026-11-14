@@ -4,8 +4,6 @@
 		"read": {
    			"cgi-io": [ "exec" ],
     			"file": {
-				"/bin/echo": [ "exec" ],
-				"/usr/bin/atinout": [ "exec" ],
 				"/usr/bin/luci-app-atinout": [ "exec" ],
 				"/etc/atcommands.user": [ "read" ]
 			}
