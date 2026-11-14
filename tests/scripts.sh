@@ -15,7 +15,7 @@ CASE=
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
-for t in awk cat grep mv rm sed; do
+for t in awk cat chmod cp grep ls mkdir mktemp mv rm sed sha256sum; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
 done
@@ -131,6 +131,66 @@ END
 ok "plain SMS from root phone" "$(sms_event 100200300 'hello')" ""
 ok "command SMS from root phone" "$(sms_event 100200300 'status please')" "ran-status"
 ok "command SMS from 0100200300" "$(sms_event 0100200300 'status')" ""
+
+# teleproxy-config-refresh.sh: HTTP errors must not replace configs, SOCKS
+# credentials must not be on the curl command line, no temp files remain.
+# The stub curl serves "new <name>", or with CURL_MODE=http404 fails with
+# exit 22 under -f and otherwise writes an error page (as curl does).
+teleproxy_refresh() { # CURL_MODE
+	sed -e "s#/etc/teleproxy#$WORK/etc/teleproxy#g" -e "s#/tmp/#$WORK/tmp/#g" \
+		"$TOP/packages/net/teleproxy/files/teleproxy-config-refresh.sh" > "$WORK/refresh.sh"
+	env -i PATH="$WORK/bin2:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CURL_MODE="$1" \
+		"$SH" "$WORK/refresh.sh" > /dev/null 2>&1
+}
+new_case teleproxy-refresh
+mkdir -p "$WORK/bin2"
+cat > "$WORK/bin2/curl" << 'END'
+#!/bin/sh
+echo "curl $*" >> "$STUB_LOG"
+out= f= url=
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-o) out=$2; shift ;;
+	-K) cat "$2" >> "$STUB_LOG.curlrc"; shift ;;
+	-f|--fail) f=1 ;;
+	-*) case "$1" in --max-time|--connect-timeout|-x|-m) shift ;; esac ;;
+	*) url=$1 ;;
+	esac
+	shift
+done
+if [ "$CURL_MODE" = http404 ]; then
+	[ -n "$f" ] && exit 22
+	echo "404 Not Found" > "$out"
+	exit 0
+fi
+echo "new ${url##*/}" > "$out"
+END
+chmod 755 "$WORK/bin2/curl"
+mkdir -p "$WORK/etc/teleproxy" "$WORK/tmp"
+for f in cidr.txt proxy-multi.conf aes-secret; do echo "old $f" > "$WORK/etc/teleproxy/$f"; done
+cat >> "$WORK/uci" << 'END'
+teleproxy.default.socks=192.0.2.10:1080
+teleproxy.default.socks_auth=exampleuser:example-pass
+END
+teleproxy_refresh http404
+ok "configs kept after HTTP error" "$(cat "$WORK/etc/teleproxy/cidr.txt" "$WORK/etc/teleproxy/proxy-multi.conf" "$WORK/etc/teleproxy/aes-secret")" \
+	"old cidr.txt
+old proxy-multi.conf
+old aes-secret"
+ok "credentials on curl command line" "$(grep -c 'example-pass' "$WORK/log")" 0
+chmod 600 "$WORK/etc/teleproxy/aes-secret"
+rm "$WORK/etc/teleproxy/cidr.txt"
+teleproxy_refresh ok
+ok "configs updated" "$(cat "$WORK/etc/teleproxy/cidr.txt" "$WORK/etc/teleproxy/proxy-multi.conf" "$WORK/etc/teleproxy/aes-secret")" \
+	"new cidr.txt
+new getProxyConfig
+new getProxySecret"
+ok "proxy credentials passed to curl" \
+	"$(grep -q '^proxy-user = "exampleuser:example-pass"$' "$WORK/log.curlrc" 2> /dev/null && echo config)" config
+ok "mode of an existing file kept" "$(ls -l "$WORK/etc/teleproxy/aes-secret" | cut -c1-10)" "-rw-------"
+ok "mode of a new file" "$(ls -l "$WORK/etc/teleproxy/cidr.txt" | cut -c1-10)" "-rw-r--r--"
+ok "files in /etc/teleproxy" "$(ls -A "$WORK/etc/teleproxy" | tr '\n' ' ')" "aes-secret cidr.txt proxy-multi.conf "
+ok "files in /tmp" "$(ls -A "$WORK/tmp")" ""
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
