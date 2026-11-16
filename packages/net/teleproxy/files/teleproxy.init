@@ -4,6 +4,66 @@ START=95
 NAME=teleproxy
 BIN=/usr/bin/${NAME}
 PID=/var/run/${NAME}.pid
+CONF=/var/etc/${NAME}.toml
+
+# toml_str VALUE: a TOML basic string (backslash and double quote escaped)
+toml_str() {
+	printf '"%s"' "$(printf '%s' "$1" | sed 's/[\\"]/\\&/g')"
+}
+
+# write_conf: the MTProto secret and the SOCKS credentials go to a TOML file
+# for teleproxy --config instead of the command line, where every local user
+# can read them. teleproxy reads it before switching to -u daemon and again
+# on SIGHUP (as daemon), so it is 0600 and owned by daemon; written to a temp
+# file in the same directory and renamed. Prints nothing when nothing is
+# secret; returns 1 on an invalid secret option.
+write_conf() {
+	local key label limit tmp
+	if [ -n "$secret" ]; then
+		key=${secret%%:*}
+		label=
+		limit=
+		case "$secret" in
+			*:*:*) label=${secret#*:}; limit=${label#*:}; label=${label%%:*} ;;
+			*:*) label=${secret#*:} ;;
+		esac
+		case "$key" in
+			*[!0-9a-fA-F]*) key= ;;
+		esac
+		case "$label" in
+			*[!A-Za-z0-9_-]*) key= ;;
+		esac
+		case "$limit" in
+			*[!0-9]*) key= ;;
+		esac
+		[ ${#key} -eq 32 ] || {
+			echo "teleproxy: option secret must be 32 hex digits[:label[:limit]]" | logger -t teleproxy
+			return 1
+		}
+	fi
+	[ -n "$secret" ] || [ -n "$auth_socks" -a -n "$socks" -a "$direct" = "1" ] || return 0
+	case "$auth_socks" in
+		*[[:cntrl:]]*)
+			echo "teleproxy: option auth_socks contains control characters" | logger -t teleproxy
+			return 1 ;;
+	esac
+	mkdir -p "${CONF%/*}" || return 1
+	tmp=$(umask 077; mktemp "$CONF.XXXXXX") || return 1
+	{
+		if [ -n "$auth_socks" -a -n "$socks" -a "$direct" = "1" ]; then
+			echo "socks5 = $(toml_str "socks5://${auth_socks}@${socks}")"
+			[ -z "$secret" ] || echo
+		fi
+		if [ -n "$secret" ]; then
+			echo "[[secret]]"
+			echo "key = $(toml_str "$key")"
+			if [ -n "$label" ]; then echo "label = $(toml_str "$label")"; fi
+			if [ -n "$limit" ]; then echo "limit = $limit"; fi
+		fi
+	} > "$tmp" && chmod 600 "$tmp" && { chown daemon "$tmp" 2> /dev/null; :; } &&
+		mv -f "$tmp" "$CONF" || { rm -f "$tmp"; return 1; }
+	echo "$CONF"
+}
 
 load_config(){
 	for v in ipv6 address port secret direct relay aes_pwd auth_socks socks extra; do
@@ -19,12 +79,11 @@ start() {
 	[ $ipv6 ] && args="-6"
 	[ $address ] && args="$args --address $address"
 	[ $port ] && args="$args -H $port"
-	[ $secret ] && args="$args -S $secret"
+	conf=$(write_conf) || return 1
+	[ -n "$conf" ] && args="$args --config $conf"
 	[ $aes_pwd ] && args="$args --aes-pwd $aes_pwd"
 	[ $socks -a "$direct" -eq "1" ] && {
-		[ $auth_socks ] && {
-			args="$args --socks socks5://${auth_socks}@${socks}"
-		} || {
+		[ $auth_socks ] || {
                         args="$args --socks socks5://$socks"
 		}
 	}

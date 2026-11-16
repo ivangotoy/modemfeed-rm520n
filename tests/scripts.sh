@@ -418,5 +418,57 @@ sed -i.bak 's/led_enable=0/led_enable=1/' "$WORK/uci"
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '. "$0"' "$WORK/code" RECEIVED > /dev/null 2>&1
 ok "LED trigger with led_enable 1" "$(cat "$WORK/leds/example:led/trigger" 2> /dev/null)" "timer"
 
+# teleproxy.init start: the MTProto secret and the SOCKS credentials must
+# not be on the daemon's command line; they go to a 0600 TOML file (teleproxy
+# --config, read before the privilege drop and on SIGHUP), written atomically.
+# config_* are stand-ins reading the uci stub; teleproxy, setsid, logger and
+# chown are stubs; /var/etc is relocated.
+new_case teleproxy-init
+mkdir -p "$WORK/bin6" "$WORK/varetc"
+printf '#!/bin/sh\necho "teleproxy $*" >> "$STUB_LOG"\nfor a in "$@"; do case "$prev" in --config) cat "$a" > "$STUB_LOG.toml"; ls -l "$a" | sed "s/^\\(..........\\).*/\\1/" > "$STUB_LOG.mode";; esac; prev=$a; done\n' > "$WORK/bin6/teleproxy"
+printf '#!/bin/sh\nexec "$@"\n' > "$WORK/bin6/setsid"
+printf '#!/bin/sh\ncat > /dev/null\n' > "$WORK/bin6/logger"
+printf '#!/bin/sh\necho "chown $*" >> "$STUB_LOG"\n' > "$WORK/bin6/chown"
+chmod 755 "$WORK/bin6/teleproxy" "$WORK/bin6/setsid" "$WORK/bin6/logger" "$WORK/bin6/chown"
+sed -e "s#/usr/bin/\${NAME}#$WORK/bin6/teleproxy#" -e "s#/var/etc#$WORK/varetc#g" \
+	"$TOP/packages/net/teleproxy/files/teleproxy.init" > "$WORK/tpinit"
+tp_start() {
+	: > "$WORK/log"
+	rm -f "$WORK/log.toml" "$WORK/log.mode"
+	env -i PATH="$WORK/bin6:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		config_load() { :; }
+		config_foreach() { $1 default; }
+		config_get() { eval "$1=\$(uci -q get teleproxy.$2.$3)"; }
+		. "$0"; start; wait' "$WORK/tpinit" > /dev/null 2>&1
+}
+cat >> "$WORK/uci" << 'END'
+teleproxy.default.port=4843
+teleproxy.default.direct=1
+teleproxy.default.secret=0123456789abcdef0123456789abcdef:example_app:100
+teleproxy.default.socks=192.0.2.10:1080
+teleproxy.default.auth_socks=exampleuser:pa"ss#w rd\x
+END
+tp_start
+ok "daemon started" "$(grep -c '^teleproxy ' "$WORK/log")" 1
+ok "secret on the command line" "$(grep '^teleproxy ' "$WORK/log" | grep -c -e 0123456789abcdef -e exampleuser)" 0
+ok "TOML config" "$(cat "$WORK/log.toml" 2> /dev/null)" 'socks5 = "socks5://exampleuser:pa\"ss#w rd\\x@192.0.2.10:1080"
+
+[[secret]]
+key = "0123456789abcdef0123456789abcdef"
+label = "example_app"
+limit = 100'
+ok "TOML config mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
+ok "TOML config owner" "$(grep -c '^chown daemon ' "$WORK/log")" 1
+ok "files left in /var/etc" "$(ls -A "$WORK/varetc" | tr '\n' ' ')" "teleproxy.toml "
+ok "other options kept" "$(grep -c -e ' -H 4843' -e ' --direct' "$WORK/log")" 1
+sed -i.bak -e '/auth_socks=/d' -e 's/^teleproxy.default.secret=.*/teleproxy.default.secret=0123456789abcdef0123456789abcdef/' "$WORK/uci"
+tp_start
+ok "plain secret and SOCKS without auth" "$(cat "$WORK/log.toml" 2> /dev/null)" '[[secret]]
+key = "0123456789abcdef0123456789abcdef"'
+ok "SOCKS without auth on the command line" "$(grep -c -e '--socks socks5://192.0.2.10:1080' "$WORK/log")" 1
+sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret/' "$WORK/uci"
+tp_start
+ok "invalid secret: daemon not started" "$(grep -c '^teleproxy ' "$WORK/log")" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
