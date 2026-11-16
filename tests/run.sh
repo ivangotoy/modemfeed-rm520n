@@ -108,7 +108,7 @@ if command -v node > /dev/null 2>&1; then
 else
 	note "node: not available, .js and .json not checked"
 fi
-# shellcheck is not required; when present it guards against [ -n $var ]
+# Optional check: when installed, shellcheck guards against [ -n $var ]
 # (SC2070, true for an empty $var) and break/continue outside a loop
 # (SC2104, SC2105).
 if command -v shellcheck > /dev/null 2>&1; then
