@@ -58,9 +58,10 @@ function modem_data(){
 			if (mode ~ /LTE/) {
 				lac=$(11+o); cid=$(5+o); earfcn=$(7+o); rssi=$(14+o); sinr=$(15+o); rsrp=$(12+o); rsrq=$(13+o); bw=$(10+o); pci=$(6+o)
 				bwc=bw*5-5
-				# LTE <SINR> is raw: Y = X/5*10 - 20 dB, range -20 to 30
-				# (AT Commands Manual V1.0.0, 5.20); "-" stays as it is
-				if (sinr ~ /^[0-9]+$/) sinr = sinr * 2 - 20
+				# RG520N/RG525F/RG5x0F/RM5x0N: LTE <SINR> is raw, Y = X/5*10 - 20
+				# dB, range -20 to 30 (their AT Commands Manual V1.0.0, 5.20);
+				# other models keep the value as reported. "-" stays as it is
+				if (model ~ /^(RM5[0-9]0N|RG520N|RG525F|RG5[0-9]0F)/ && sinr ~ /^[0-9]+$/) sinr = sinr * 2 - 20
 				cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
 				enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 			}

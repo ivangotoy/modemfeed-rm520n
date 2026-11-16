@@ -130,6 +130,14 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte-nosinr.txt
 run_modeminfo
 expect 1 "mode=LTE" "sinr=-" "rsrp=-97" "enbid=43969"
 
+# The 2X - 20 conversion is defined for the RG520N/RG525F/RG5x0F/RM5x0N
+# family only; the EC2x/EG9x/EM05 QuecCell AT Commands Manual V1.0 gives
+# <sinr> a 0-250 range (-20 to +30 dB), so other models stay unconverted.
+new_case quectel-ec25-lte
+add_modem 0 ttyUSB2 2c7c0125 quectel-ec25-lte.txt
+run_modeminfo
+expect 1 "device=Quectel EC25" "mode=LTE" "sinr=8" "rsrp=-97"
+
 new_case quectel-rm520n-wcdma
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-wcdma.txt
 run_modeminfo
