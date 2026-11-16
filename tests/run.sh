@@ -124,6 +124,11 @@ if [ -n "$LUAC" ]; then
 else
 	note "lua: luac not available, .lua not checked"
 fi
+# Package Makefiles: "define Package.<name>/..." (dot) is not a package
+# section, so conffiles or install rules in it are silently ignored.
+bad=$(git grep -n -E '^define Package\.' -- '*Makefile' || true)
+note "Makefile package sections: $(printf '%s' "$bad" | grep -c .) misnamed"
+[ -z "$bad" ] || { echo "$bad" | sed 's/^/FAIL /'; fail=1; }
 sh tests/modeminfo.sh || fail=1
 sh tests/scripts.sh || fail=1
 exit $fail

@@ -17,7 +17,7 @@ define Package/$(PKG_NAME)/description
 	Telegram bot for router with firmware Lede/Openwrt.
 endef
 
-define Package.$(PKG_NAME)/conffiles
+define Package/$(PKG_NAME)/conffiles
 	/etc/config/telegrambot
 endef
 
