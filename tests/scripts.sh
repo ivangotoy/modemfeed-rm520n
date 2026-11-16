@@ -256,6 +256,9 @@ if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
 telegrambot_run 1000 /start
 ok "startup message sent" "$(grep -c 'TelegramBot started' "$WORK/log")" 1
 ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
+# getUpdates is a long poll: the timeout parameter must reach the API (an
+# unquoted "&" in the URL put curl in the background and dropped it).
+ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=30' "$WORK/log")" 1
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
 ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1

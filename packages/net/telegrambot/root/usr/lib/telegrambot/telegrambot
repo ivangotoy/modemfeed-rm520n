@@ -115,7 +115,7 @@ reply_to_location() {
 
 while [ true ]
 do
-	updates=$(curl -s -k -X GET ${api}/getUpdates?offset=${offset}&timeout=${timeout})
+	updates=$(curl -s -k -X GET "${api}/getUpdates?offset=${offset}&timeout=${timeout}")
 	status=$(jsonfilter -s "$updates" -e $.ok)
 	if [ $status = 'true' ]; then
 		update_ids=$(jsonfilter -s "$updates" -e $.result[*].update_id)
