@@ -554,6 +554,30 @@ ok "URL run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected
 ok "URL as one wget argument" "$(grep -c "^wget .*--output-document=- http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\$" "$WORK/log")" 1
 ok "wget output returned" "$(cat "$WORK/out")" '{"ok":true}'
 
+# deepbot curl_post: token (URL) and API key (header) not on the curl
+# command line, values with quotes stay data, temp files removed.
+new_case deepbot-curl-post
+{
+	echo "local PROXY_URL = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\""
+	echo 'local function dbg(m) io.stderr:write(m, "\n") end'
+	echo 'local function err(m) io.stderr:write(m, "\n") end'
+	# os.tmpname is /tmp/lua_XXXXXX in lua 5.1; the test keeps it in $WORK
+	echo "local tmpn = 0"
+	echo "os.tmpname = function() tmpn = tmpn + 1; local p = '$WORK/luatmp/t' .. tmpn; io.open(p, 'w'):close(); return p end"
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_cfg_str[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_post[(]' '^end' | sed "s#/tmp/#$WORK/luatmp/#g"
+	echo 'io.write(curl_post("https://api.telegram.org/bot123456:example-token/sendMessage",'
+	echo '  { ["Authorization"] = "Bearer example-key", ["Content-Type"] = "application/json" }, "{\"text\":\"hi\"}") or "nil")'
+} > "$WORK/db.lua"
+lua_run "$WORK/db.lua"
+ok "value run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+ok "secrets on the curl command line" "$(grep '^curl ' "$WORK/log" | grep -c -e example-token -e example-key)" 0
+ok "secrets in the debug log" "$(grep -c -e example-token -e example-key "$WORK/err")" 0
+ok "URL, headers and proxy in the curl config" "$(grep '^config ' "$WORK/log" | sort | tr '\n' '|')" \
+	"config header = \"Authorization: Bearer example-key\"|config header = \"Content-Type: application/json\"|config proxy = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\"|config url = \"https://api.telegram.org/bot123456:example-token/sendMessage\"|"
+ok "body sent" "$(grep '^body ' "$WORK/log")" 'body {"text":"hi"}'
+ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
+ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
 fi
 
 echo "other script tests: $pass passed, $fail failed"

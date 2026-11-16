@@ -76,42 +76,63 @@ local function err(msg)  log("ERROR", msg) end
 local function dbg(msg)  if DEBUG then log("DEBUG", msg) end end
 
 -- ===== CURL =====
+-- curl config value: double-quoted, backslash, quote and line breaks escaped
+local function curl_cfg_str(s)
+    s = tostring(s):gsub('[\\"]', '\\%0'):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t")
+    return '"' .. s .. '"'
+end
+
+-- The URL (it holds the bot token), the headers (the API key) and the proxy
+-- go to curl in a config file, not on the command line where every local
+-- user can read them, and not through the shell where a quote in a value
+-- would end the quoting. Body and config are written to os.tmpname() files
+-- (mkstemp: unique, mode 0600) and removed afterwards.
 local function curl_post(url, headers, body)
-    local header_args = ""
+    local cfg = { "url = " .. curl_cfg_str(url) }
     for k, v in pairs(headers) do
-        header_args = header_args .. string.format(" -H '%s: %s'", k, v)
+        cfg[#cfg + 1] = "header = " .. curl_cfg_str(k .. ": " .. v)
     end
-    local proxy_arg = (PROXY_URL ~= "") and (" -x '" .. PROXY_URL .. "'") or ""
+    if PROXY_URL ~= "" then
+        cfg[#cfg + 1] = "proxy = " .. curl_cfg_str(PROXY_URL)
+    end
 
-    local pid_f = io.popen("echo $$")
-    local pid   = pid_f and pid_f:read("*l") or "0"
-    if pid_f then pid_f:close() end
-    local tmpfile = string.format("/tmp/deepbot_%s_%s.json", pid, tostring(os.time()))
-
+    local ok_tmp, tmpfile = pcall(os.tmpname)
+    local ok_cfg, cfgfile = pcall(os.tmpname)
+    if not (ok_tmp and ok_cfg) then
+        if ok_tmp then os.remove(tmpfile) end
+        if ok_cfg then os.remove(cfgfile) end
+        err("curl_post: cannot create temp files")
+        return nil
+    end
     local f = io.open(tmpfile, "w")
-    if not f then
-        err("curl_post: cannot write tmpfile " .. tmpfile)
+    local c = io.open(cfgfile, "w")
+    if not (f and c) then
+        if f then f:close() end
+        if c then c:close() end
+        os.remove(tmpfile)
+        os.remove(cfgfile)
+        err("curl_post: cannot write temp files")
         return nil
     end
     f:write(body)
-    f:flush()
     f:close()
+    c:write(table.concat(cfg, "\n"), "\n")
+    c:close()
 
-    local cmd = string.format(
-        "curl -s -m 30 -X POST%s%s --data-binary @'%s' '%s'",
-        header_args, proxy_arg, tmpfile, url
-    )
+    local cmd = string.format("curl -s -m 30 -X POST -K '%s' --data-binary @'%s'", cfgfile, tmpfile)
     dbg("curl_post CMD: " .. cmd)
 
     local pipe = io.popen(cmd)
     if not pipe then
         os.remove(tmpfile)
+        os.remove(cfgfile)
         err("curl_post: popen failed")
         return nil
     end
     local resp = pipe:read("*a")
     pipe:close()
     os.remove(tmpfile)
+    os.remove(cfgfile)
 
     dbg("curl_post RESP (" .. #resp .. " bytes): " .. resp:sub(1, 300))
     return resp
