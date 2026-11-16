@@ -122,12 +122,29 @@ getaddr() {
 }
 
 
+# t2s_proxy_conf IFACE URL: write the proxy URL (it can hold a password) to a
+# YAML file for tun2socks --config instead of the command line, where every
+# local user can read it. tun2socks reads the file after its flags and lets
+# it override them (main.go:52-58), "proxy" is the only key written. Mode
+# 0600, written to a temp file in the same directory and renamed; prints the
+# file name.
+t2s_proxy_conf() {
+	local conf="/var/run/t2s-$1.yaml" tmp
+	case "$2" in
+		*[[:cntrl:]]*) return 1 ;;
+	esac
+	tmp=$(umask 077; mktemp "$conf.XXXXXX") || return 1
+	printf 'proxy: "%s"\n' "$(printf '%s' "$2" | sed 's/[\\"]/\\&/g')" > "$tmp" &&
+		mv -f "$tmp" "$conf" || { rm -f "$tmp"; return 1; }
+	echo "$conf"
+}
+
 proto_t2s_setup(){
 	local interface="$1"
 	local network ifname host proxy encrypt loglevel fwmark
 	local ip_manual base64enc socket obfs_host port mtu ssh_key ssh_passphrase
 	local username password opts sockpath $PROTO_DEFAULT_OPTIONS
-	local ipaddr ipaddrs gateway gateways a g ad m src4
+	local ipaddr ipaddrs gateway gateways a g ad m src4 conf
 	json_get_vars network ifname host proxy encrypt loglevel fwmark
 	json_get_vars ip_manual base64enc socket obfs_host port mtu ssh_key ssh_passphrase
 	json_get_vars username password opts sockpath $PROTO_DEFAULT_OPTIONS
@@ -221,6 +238,23 @@ proto_t2s_setup(){
 		proto_set_available "$interface" 0
 	}
 
+	case "$ARGS" in
+		"--proxy "*)
+			set -f
+			set -- $ARGS
+			set +f
+			shift
+			conf=$(t2s_proxy_conf "$interface" "$1") || {
+				proto_notify_error "$interface" CONFIGURE_FAILED
+				proto_set_available "$interface" 0
+				return 1
+			}
+			shift
+			ARGS="--config $conf $*"
+			ARGS=${ARGS% }
+		;;
+	esac
+
 	[ "$loglevel" ] && ARGS="$ARGS --loglevel $loglevel"
 	[ "$fwmark" ] && ARGS="$ARGS --fwmark $fwmark"
 	[ "$mtu" ] && ARGS="$ARGS --mtu $mtu"
@@ -268,6 +302,7 @@ proto_t2s_setup(){
 proto_t2s_teardown(){
 	local interface="$1"
 	proto_kill_command "$interface"
+	rm -f "/var/run/t2s-$interface.yaml"
 	ip tuntap del mode tun dev $interface
 }
 

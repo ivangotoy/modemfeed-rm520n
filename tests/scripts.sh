@@ -470,5 +470,45 @@ sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret
 tp_start
 ok "invalid secret: daemon not started" "$(grep -c '^teleproxy ' "$WORK/log")" 0
 
+# tun2socks netifd proto (t2s.sh): the proxy URL with the password must not
+# be on the tun2socks command line; it goes to a 0600 YAML file (tun2socks
+# --config, read after the flags and overriding them, main.go:52-58).
+# json_* read T2S_<option>, proto_* and ip are logged stand-ins.
+new_case tun2socks-proto
+mkdir -p "$WORK/t2srun"
+# (the netifd library includes and init_proto are dropped from the copy)
+sed -e "s#/var/run/#$WORK/t2srun/#g" -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-proto.sh/d' -e '/^init_proto /d' \
+	"$TOP/packages/net/tun2socks/root/lib/netifd/proto/t2s.sh" > "$WORK/t2s.sh"
+t2s_setup() {
+	: > "$WORK/log"
+	rm -f "$WORK/log.yaml"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host=198.51.100.7:1080 T2S_proxy="$1" \
+		T2S_username=exampleuser T2S_password="$2" T2S_encrypt=aes-128-gcm T2S_ip_manual=1 T2S_loglevel=error "$SH" -c '
+		INCLUDE_ONLY=1
+		json_get_vars() { for v; do eval "$v=\${T2S_$v-}"; done; }
+		json_get_values() { :; }
+		for f in proto_init_update proto_add_data proto_close_data proto_set_keep proto_send_update \
+			proto_add_ipv4_address proto_add_ipv4_route proto_notify_error proto_set_available proto_kill_command ip; do
+			eval "$f() { :; }"
+		done
+		proto_run_command() {
+			echo "run $*" >> "$STUB_LOG"
+			prev=
+			for a in "$@"; do
+				[ "$prev" = --config ] && { cat "$a" > "$STUB_LOG.yaml"; ls -l "$a" | sed "s/^\(..........\).*/\1/" > "$STUB_LOG.mode"; }
+				prev=$a
+			done
+		}
+		. "$0"; proto_t2s_setup t2s0' "$WORK/t2s.sh" > /dev/null 2>&1
+}
+t2s_setup socks5 'pa"ss\x'
+ok "socks5: password on the command line" "$(grep '^run ' "$WORK/log" | grep -c -e 'pa"ss' -e exampleuser)" 0
+ok "socks5: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "socks5://exampleuser:pa\"ss\\x@198.51.100.7:1080"'
+ok "socks5: YAML mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
+ok "socks5: other flags kept" "$(grep -c -e '^run t2s0 /usr/sbin/tun2socks --device t2s0 --config .* --loglevel error$' "$WORK/log")" 1
+t2s_setup ss example-pass
+ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
+ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
