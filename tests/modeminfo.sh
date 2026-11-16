@@ -108,7 +108,7 @@ new_case quectel-rm520n-endc
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
 run_modeminfo
 expect 1 "device=Quectel RM520N-GL" "cops=Example Mobile" "mode=LTE+NR" "reg=1" \
-	"csq_per=70" "csq_col=green" "rssi=-65" "sinr=12" "rsrp=-95" "rsrq=-10" \
+	"csq_per=70" "csq_col=green" "rssi=-65" "sinr=4" "rsrp=-95" "rsrq=-10" \
 	"lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "bwdl=5" "lteca=3" \
 	"enbid=43969" "cell=47" "scc=+7+78" "bwca=140" "chiptemp=31" \
 	"firmware=RM520NGLAAR01A01M4G" "iccid=89001010000000000019" \
@@ -117,9 +117,18 @@ expect 1 "device=Quectel RM520N-GL" "cops=Example Mobile" "mode=LTE+NR" "reg=1" 
 new_case quectel-rm520n-lte
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
 run_modeminfo
-expect 1 "device=Quectel RM520N-GL" "mode=LTE" "csq_per=58" "rssi=-67" "sinr=8" \
+expect 1 "device=Quectel RM520N-GL" "mode=LTE" "csq_per=58" "rssi=-67" "sinr=-4" \
 	"rsrp=-97" "rsrq=-11" "lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" \
 	"bwdl=5" "lteca=1" "enbid=43969" "cell=47" "scc=" "bwca=" "chiptemp=30"
+
+# LTE <SINR> of AT+QENG is a raw value X, SINR = X/5*10 - 20 dB (Quectel
+# RG520N&RG525F&RG5x0F&RM5x0N Series AT Commands Manual V1.0.0, 5.20,
+# range -20 to 30 dB); the endc and lte cases above give X = 12 and 8.
+# A field without a number ("-") is passed through unchanged.
+new_case quectel-rm520n-lte-nosinr
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte-nosinr.txt
+run_modeminfo
+expect 1 "mode=LTE" "sinr=-" "rsrp=-97" "enbid=43969"
 
 new_case quectel-rm520n-wcdma
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-wcdma.txt
