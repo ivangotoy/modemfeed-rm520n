@@ -279,6 +279,8 @@ ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=45' "$WORK/log
 ok "token on curl command lines" "$(grep '^curl ' "$WORK/log" | grep -c 'example-token')" 0
 # A stalled connection must not block the bot loop: every call has a
 # connect and a total timeout, the long poll one above its poll timeout.
+# TLS certificates are checked: no curl call uses -k (--insecure).
+ok "curl calls with -k" "$(grep '^curl ' "$WORK/log" | grep -c -e ' -k ' -e '--insecure')" 0
 ok "curl calls without --max-time" "$(grep '^curl ' "$WORK/log" | grep -vc -e '--connect-timeout 20 --max-time ')" 0
 ok "getUpdates --max-time" "$(grep -c '^curl .*--max-time 75 -X GET$' "$WORK/log")" 1
 # A timeout with leading zeros is decimal ("08" is not octal arithmetic).
@@ -337,6 +339,7 @@ ok "curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$
 : > "$WORK/log"
 env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
 	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/functions/get_mac.sh" 00:00:5e:00:53:01 > /dev/null 2>&1
+ok "get_mac.sh curl -k" "$(grep '^curl ' "$WORK/log" | grep -c -e ' -k ' -e '--insecure')" 0
 ok "get_mac.sh curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 fi
 

@@ -45,7 +45,7 @@ api="${server}/bot${bot_token}"
 tg_api() {
 	tg_method=$1
 	shift
-	curl -K - -k -s --connect-timeout 20 --max-time 60 "$@" << EOF
+	curl -K - -s --connect-timeout 20 --max-time 60 "$@" << EOF
 url = "${api}/${tg_method}"
 EOF
 }
