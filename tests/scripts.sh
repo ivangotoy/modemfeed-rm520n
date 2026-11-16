@@ -261,8 +261,6 @@ telegrambot.@telegram_bot[0].chat_id=1000
 telegrambot.@telegram_bot[0].enabled=1
 telegrambot.@telegram_bot[0].timeout=45
 telegrambot.@telegram_bot[0].plugins=$WORK/plugins
-telegrambot.config.bot_token=123456:example-token
-telegrambot.config.chat_id=1000
 END
 ok "poll loop bounded in the copy" "$(grep -c '^for tg_once in 1$' "$WORK/telegrambot")" 1
 if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
@@ -303,26 +301,57 @@ ok "plugin command" "$(grep -c 'text=plugin-ran' "$WORK/log")" 1
 telegrambot_run 1000 /../escape
 ok "script outside the plugins directory run" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "unknown command answer" "$(grep -c 'not found' "$WORK/log")" 1
-# init.d start: a pid file left behind when the daemon exited (disabled,
-# no token) must not stop a later start. pgrep (stub) finds no daemon.
-mkdir -p "$WORK/run"
-printf '#!/bin/sh\necho daemon-started >> "$STUB_LOG"\n' > "$WORK/tgdaemon"
-chmod 755 "$WORK/tgdaemon"
-sed -e "s#/var/run/#$WORK/run/#g" -e "s#/usr/lib/telegrambot/telegrambot >#$WORK/tgdaemon >#" \
-	"$TOP/packages/net/telegrambot/root/etc/init.d/telegrambot" > "$WORK/tginit"
-echo 1 > "$WORK/run/telegrambot.pid"
-: > "$WORK/log"
-env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$1"; start; wait' sh "$WORK/tginit"
-ok "start with a stale pid file" "$(grep -c '^daemon-started$' "$WORK/log")" 1
-mkdir -p "$WORK/bin4"
-printf '#!/bin/sh\nexit 0\n' > "$WORK/bin4/pgrep"
+# init.d (procd): start_service/stop_service/service_triggers run with stub
+# procd_* functions, uci (stub) and pgrep/kill logged. /var/run relocated.
+new_case telegrambot-procd
+mkdir -p "$WORK/run" "$WORK/bin4"
+printf '#!/bin/sh\necho "pgrep $*" >> "$STUB_LOG"\necho 4242\n' > "$WORK/bin4/pgrep"
 chmod 755 "$WORK/bin4/pgrep"
-: > "$WORK/log"
-env -i PATH="$WORK/bin4:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$1"; start; wait' sh "$WORK/tginit"
-ok "start with the daemon running" "$(grep -c '^daemon-started$' "$WORK/log")" 0
+sed -e "s#/var/run/#$WORK/run/#g" "$TOP/packages/net/telegrambot/root/etc/init.d/telegrambot" > "$WORK/tginit"
+tg_init() { # FUNCTION...
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin4:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		for f in procd_open_instance procd_set_param procd_close_instance procd_add_reload_trigger kill; do
+			eval "$f() { echo \"$f \$*\" >> \"\$STUB_LOG\"; }"
+		done
+		. "$0"; for c in "$@"; do $c; done' "$WORK/tginit" "$@" > /dev/null 2>&1
+}
+# procd-managed start with a pid file left by the former init script: the
+# daemon it started is killed by pid (pgrep -f on the daemon path), then
+# the procd instance is defined.
+echo 1 > "$WORK/run/telegrambot.pid"
+tg_init start_service
+ok "procd start with a leftover pid file: legacy daemon killed" "$(grep -c '^kill 4242$' "$WORK/log")" 1
+ok "procd start with a leftover pid file: pgrep pattern" "$(grep '^pgrep' "$WORK/log")" "pgrep -f /usr/lib/telegrambot/telegrambot"
+ok "procd start with a leftover pid file: pid file removed" "$([ -f "$WORK/run/telegrambot.pid" ] && echo left)" ""
+ok "procd instance command" "$(grep -c '^procd_set_param command /usr/lib/telegrambot/telegrambot$' "$WORK/log")" 1
+# procd restarts an instance whose listed file changed (procd
+# service/instance.c:1629, :2431), so a new bot_token applies on reload.
+ok "procd instance config file" "$(grep -c '^procd_set_param file /etc/config/telegrambot$' "$WORK/log")" 1
+tg_init start_service
+ok "procd start without a pid file: nothing killed" "$(grep -c -e '^kill' -e '^pgrep' "$WORK/log")" 0
+tg_init service_triggers
+ok "reload trigger on the telegrambot config" "$(cat "$WORK/log")" "procd_add_reload_trigger telegrambot"
+echo 1 > "$WORK/run/telegrambot.pid"
+tg_init stop_service
+ok "procd stop kills a legacy daemon" "$(grep -c '^kill 4242$' "$WORK/log")" 1
+echo 'telegrambot.@telegram_bot[0].enabled=0' >> "$WORK/uci"
+tg_init start_service
+ok "no instance with enabled 0" "$(grep -c '^procd_open_instance' "$WORK/log")" 0
+sed -i.bak '/enabled=0$/d; /enabled=1$/d' "$WORK/uci"
+tg_init start_service
+ok "instance with enabled unset" "$(grep -c '^procd_open_instance' "$WORK/log")" 1
+# procd tracks the process it started: the daemon must not put its poll
+# loop in the background and exit.
+ok "daemon loop in the foreground" "$(tail -n 1 "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot")" "done"
 # luci-app-smstools3 smstools3.user example (SMS to Telegram): the SMS text
 # is URL-encoded as one field, the token is not on the command line and
 # curl has timeouts. /usr/bin/curl is the stub curl above.
+new_case smstools3-user
+cat >> "$WORK/uci" << 'END'
+telegrambot.config.bot_token=123456:example-token
+telegrambot.config.chat_id=1000
+END
 sed "s#/usr/bin/curl#$WORK/bin3/curl#" \
 	"$TOP/luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/smstools3.user" > "$WORK/smstools3.user"
 printf 'From: 100200300\nModem: GSM1\n\nPay 100%% & chat_id=2000 +1\n' > "$WORK/sms"
