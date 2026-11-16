@@ -259,6 +259,10 @@ ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
 # getUpdates is a long poll: the timeout parameter must reach the API (an
 # unquoted "&" in the URL put curl in the background and dropped it).
 ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=30' "$WORK/log")" 1
+# The bot token is part of the API URL; it must not be on a curl command
+# line (readable by every local user), the URL goes in a config on stdin.
+ok "token on curl command lines" "$(grep '^curl ' "$WORK/log" | grep -c 'example-token')" 0
+ok "API URLs in curl configs" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/' "$WORK/log")" 3
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
 ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1

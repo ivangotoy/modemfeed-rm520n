@@ -34,6 +34,17 @@ fi
 
 api="${server}/bot${bot_token}"
 
+# tg_api METHOD CURL_ARGS...: call a Bot API method. The URL holds the bot
+# token, so it reaches curl in a config on stdin (-K -), not on the command
+# line where every local user can read it.
+tg_api() {
+	tg_method=$1
+	shift
+	curl -K - -k -s "$@" << EOF
+url = "${api}/${tg_method}"
+EOF
+}
+
 if [ ! -d "/tmp/telegrambot" ]; then
   mkdir /tmp/telegrambot
 fi
@@ -64,7 +75,7 @@ command_start="*/memory* return RAM info
 */wanip* WAN ip address
 */plugins* aviable commands"
 
-curl -k -s -X POST $api/sendMessage \
+tg_api sendMessage -X POST \
 	-d chat_id=$chat_id \
 	-d parse_mode=Markdown \
 	--data-urlencode text="$(uci -q get system.@system[0].hostname). TelegramBot started." &> $log_file
@@ -80,7 +91,7 @@ reply_to_msg () {
 	local msg_id=$1
 	local origin=$2
 	eval local text="$3"
-        curl -k -s -X POST $api/sendMessage \
+        tg_api sendMessage -X POST \
 		-d reply_to_message_id=$msg_id \
 		-d chat_id=$origin \
 		-d parse_mode=Markdown \
@@ -96,7 +107,7 @@ reply_to_location() {
         LONG=$(echo $GPS | awk '{print $3}')
         case $LAT in
                 *[0-9]*)
-                        curl -k -s -X POST $api/sendLocation \
+                        tg_api sendLocation -X POST \
                                 -d reply_to_message_id=$msg_id \
                                 -d chat_id=$origin \
                                 -d parse_mode=Markdown \
@@ -104,7 +115,7 @@ reply_to_location() {
                                 -d longitude=$LONG &>$log_file
                 ;;
                 *)
-                        curl -k -s -X POST $api/sendMessage \
+                        tg_api sendMessage -X POST \
                                 -d reply_to_message_id=$msg_id \
                                 -d chat_id=$origin \
                                 -d parse_mode=Markdown \
@@ -115,7 +126,7 @@ reply_to_location() {
 
 while [ true ]
 do
-	updates=$(curl -s -k -X GET "${api}/getUpdates?offset=${offset}&timeout=${timeout}")
+	updates=$(tg_api "getUpdates?offset=${offset}&timeout=${timeout}" -X GET)
 	status=$(jsonfilter -s "$updates" -e $.ok)
 	if [ $status = 'true' ]; then
 		update_ids=$(jsonfilter -s "$updates" -e $.result[*].update_id)
@@ -130,9 +141,9 @@ do
 			query_ans=$(jsonfilter -s "$updates" -e "$.result[@.update_id=$update_id].callback_query.id")
 			origin_ans=$(jsonfilter -s "$updates"  -e "$.result[@.update_id=$update_id].callback_query.message.chat.id")
 			if [[ "$origin" != "$chat_id" && "$origin_ans" != "$chat_id" ]];then
-				curl -k -s -X POST $api/sendMessage -d reply_to_message_id=$msg_id -d chat_id=$origin -d parse_mode=Markdown --data-urlencode \
+				tg_api sendMessage -X POST -d reply_to_message_id=$msg_id -d chat_id=$origin -d parse_mode=Markdown --data-urlencode \
 					text="This is a Private bot. If you want to implement one for you, check this out https://github.com/ixiumu/openwrt-telegram-bot" &> $log_file
-				curl -k -s -X POST $api/leaveChat -d chat_id=$origin  &> $log_file
+				tg_api leaveChat -X POST -d chat_id=$origin  &> $log_file
 			else
 				if [ -n "$(echo "$is_a_cmd" | grep "bot_command")" ]; then
 					
