@@ -154,7 +154,7 @@ ok "command in other case" "$(sms_event 100200300 'Status')" ""
 # The stub curl serves "new <name>", or with CURL_MODE=http404 fails with
 # exit 22 under -f and otherwise writes an error page (as curl does).
 teleproxy_refresh() { # CURL_MODE
-	sed -e "s#/etc/teleproxy#$WORK/etc/teleproxy#g" -e "s#/tmp/#$WORK/tmp/#g" \
+	sed -e "s#/tmp/#$WORK/tmp/#g" -e "s#/etc/teleproxy#$WORK/etc/teleproxy#g" \
 		"$TOP/packages/net/teleproxy/files/teleproxy-config-refresh.sh" > "$WORK/refresh.sh"
 	env -i PATH="$WORK/bin2:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CURL_MODE="$1" \
 		"$SH" "$WORK/refresh.sh" > /dev/null 2>&1
