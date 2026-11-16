@@ -510,6 +510,43 @@ t2s_setup ss example-pass
 ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
 ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
 
+# vless-core.init: the VLESS URI (it holds the client UUID) must not be on
+# the daemon command line; vless-core 2.0.0 reads it from a file descriptor
+# (--uri-fd, src/cli_args.c:11, src/main.c:1486-1505). The URI goes to a
+# 0600 file, the procd command opens it as fd 3. procd_* and config_* are
+# stand-ins; the recorded command is run with a stub vless-core.
+new_case vless-core-init
+mkdir -p "$WORK/bin8" "$WORK/vletc"
+printf '#!/bin/sh\necho "vless-core $*" >> "$STUB_LOG"\necho "fd3 [$(cat <&3)]" >> "$STUB_LOG"\n' > "$WORK/bin8/vless-core"
+chmod 755 "$WORK/bin8/vless-core"
+sed -e "s#/var/etc#$WORK/vletc#g" -e "s#^PROG=/usr/bin/vless-core#PROG=$WORK/bin8/vless-core#" \
+	"$TOP/packages/net/vless-core-cli/files/vless-core.init" > "$WORK/vlinit"
+cat >> "$WORK/uci" << 'END'
+vless-core.main.enabled=1
+vless-core.main.uri=vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample
+vless-core.main.listen_port=1080
+END
+: > "$WORK/log"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcmd" "$SH" -c '
+	config_load() { :; }
+	config_get() { eval "$1=\$(uci -q get vless-core.$2.$3)"; [ -n "$(eval echo \"\$$1\")" ] || eval "$1=\$4"; }
+	config_get_bool() { config_get "$@"; }
+	procd_open_instance() { :; }
+	procd_close_instance() { :; }
+	procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; :; }
+	procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+	. "$0"; start_service' "$WORK/vlinit" > /dev/null 2>&1
+ok "URI in the procd command" "$(grep -c 00000000-0000-4000 "$WORK/vlcmd" 2> /dev/null)" 0
+ok "URI file mode" "$(ls -l "$WORK/vletc/vless-core.uri" 2> /dev/null | sed 's/^\(..........\).*/\1/')" "-rw-------"
+ok "files in /var/etc" "$(ls -A "$WORK/vletc" | tr '\n' ' ')" "vless-core.uri "
+# run the recorded command line (one argument per line)
+set --
+while IFS= read -r a; do set -- "$@" "$a"; done < "$WORK/vlcmd"
+: > "$WORK/log"
+[ $# -gt 0 ] && env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$@" > /dev/null 2>&1
+ok "daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1080 --uri-fd 3"
+ok "URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample]"
+
 # Lua helpers that build shell commands (host only: needs a lua 5.1
 # interpreter; busybox mode has none). The function under test is cut out of
 # the shipped file and run by lua with PATH limited to stubs.

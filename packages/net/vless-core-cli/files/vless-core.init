@@ -6,6 +6,7 @@ STOP=10
 
 PROG=/usr/bin/vless-core
 CONF=vless-core
+URI_FILE=/var/etc/vless-core.uri
 
 start_service() {
 	local enabled uri listen_port routing tls_mode
@@ -24,8 +25,21 @@ start_service() {
 		return 1
 	}
 
+	# The URI holds the client UUID: keep it off the command line, where every
+	# local user can read it. vless-core reads it from a file descriptor
+	# (--uri-fd); the file is 0600 and written through a temp file and mv.
+	local tmp
+	mkdir -p "${URI_FILE%/*}" || return 1
+	tmp=$(umask 077; mktemp "$URI_FILE.XXXXXX") || return 1
+	printf '%s' "$uri" > "$tmp" && mv -f "$tmp" "$URI_FILE" || {
+		rm -f "$tmp"
+		logger -t vless-core "cannot write $URI_FILE"
+		return 1
+	}
+
 	procd_open_instance
-	procd_set_param command "$PROG" --uri "$uri" --listen-port "$listen_port"
+	procd_set_param command /bin/sh -c 'f=$1; shift; exec "$@" --uri-fd 3 3< "$f"' \
+		vless-core "$URI_FILE" "$PROG" --listen-port "$listen_port"
 	[ -n "$routing" ] && procd_append_param command --routing "$routing"
 	procd_set_param env VLESS_TLS_MODE="$tls_mode"
 	procd_set_param respawn
