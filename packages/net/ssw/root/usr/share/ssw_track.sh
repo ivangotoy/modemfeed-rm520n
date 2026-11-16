@@ -77,7 +77,6 @@ sw_sim(){
 			/etc/init.d/smstools3 restart
 		fi
 	fi
-	set > /tmp/apn.ssw
 }
 
 # Check interface state via mwan3
