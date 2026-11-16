@@ -5,13 +5,13 @@ LED=$(uci -q get smstools3.@sms[0].led)
 
 case $1 in
 	off) 
-		if [ $LED_EN ]; then
+		if [ "$LED_EN" = "1" ]; then
 			echo none > /sys/class/leds/${LED}/trigger 
 			/etc/init.d/led restart
 		fi
 	;;
 	RECEIVED) 
-		if [ $LED_EN ]; then
+		if [ "$LED_EN" = "1" ]; then
 			echo timer > /sys/class/leds/${LED}/trigger 
 		fi
 	;;

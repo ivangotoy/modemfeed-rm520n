@@ -362,5 +362,23 @@ ota_check ok
 ok "files after downloads" "$(ls -A "$WORK/otatmp" | tr '\n' ' ')" "changelog.txt profiles.json "
 ok "profiles.json content" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{}}'
 
+# luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
+# LED trigger; only "1" enables it. /sys/class/leds is relocated.
+new_case smstools3-led
+mkdir -p "$WORK/leds/example:led"
+{
+	extract luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/led.sh '^LED_EN=' '^esac' |
+		sed -e "s#/sys/class/leds/#$WORK/leds/#g" -e "s#/etc/init.d/led restart#:#"
+} > "$WORK/code"
+cat >> "$WORK/uci" << 'END'
+smstools3.@sms[0].led_enable=0
+smstools3.@sms[0].led=example:led
+END
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '. "$0"' "$WORK/code" RECEIVED > /dev/null 2>&1
+ok "LED trigger with led_enable 0" "$(cat "$WORK/leds/example:led/trigger" 2> /dev/null)" ""
+sed -i.bak 's/led_enable=0/led_enable=1/' "$WORK/uci"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '. "$0"' "$WORK/code" RECEIVED > /dev/null 2>&1
+ok "LED trigger with led_enable 1" "$(cat "$WORK/leds/example:led/trigger" 2> /dev/null)" "timer"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
