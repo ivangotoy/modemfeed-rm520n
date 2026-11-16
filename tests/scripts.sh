@@ -281,6 +281,23 @@ ok "plugin command" "$(grep -c 'text=plugin-ran' "$WORK/log")" 1
 telegrambot_run 1000 /../escape
 ok "script outside the plugins directory run" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "unknown command answer" "$(grep -c 'not found' "$WORK/log")" 1
+# init.d start: a pid file left behind when the daemon exited (disabled,
+# no token) must not stop a later start. pgrep (stub) finds no daemon.
+mkdir -p "$WORK/run"
+printf '#!/bin/sh\necho daemon-started >> "$STUB_LOG"\n' > "$WORK/tgdaemon"
+chmod 755 "$WORK/tgdaemon"
+sed -e "s#/var/run/#$WORK/run/#g" -e "s#/usr/lib/telegrambot/telegrambot >#$WORK/tgdaemon >#" \
+	"$TOP/packages/net/telegrambot/root/etc/init.d/telegrambot" > "$WORK/tginit"
+echo 1 > "$WORK/run/telegrambot.pid"
+: > "$WORK/log"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$1"; start; wait' sh "$WORK/tginit"
+ok "start with a stale pid file" "$(grep -c '^daemon-started$' "$WORK/log")" 1
+mkdir -p "$WORK/bin4"
+printf '#!/bin/sh\nexit 0\n' > "$WORK/bin4/pgrep"
+chmod 755 "$WORK/bin4/pgrep"
+: > "$WORK/log"
+env -i PATH="$WORK/bin4:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$1"; start; wait' sh "$WORK/tginit"
+ok "start with the daemon running" "$(grep -c '^daemon-started$' "$WORK/log")" 0
 # The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
 : > "$WORK/log"
 env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \

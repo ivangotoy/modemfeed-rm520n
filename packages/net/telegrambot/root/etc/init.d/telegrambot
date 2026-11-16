@@ -4,7 +4,9 @@
 START=99
 
 start() {
-	if [ ! -f "/var/run/telegrambot.pid" ]; then
+	# the daemon exits on its own when disabled or misconfigured, so check
+	# for its process rather than for the pid file
+	if ! pgrep -f telegrambot/telegrambot >/dev/null 2>&1; then
 		echo "1" > /var/run/telegrambot.pid
 		/usr/lib/telegrambot/telegrambot >/dev/null 2>&1 &
 	fi
