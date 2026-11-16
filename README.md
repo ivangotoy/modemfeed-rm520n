@@ -34,10 +34,14 @@ from the fork, use its clone URL in the `src-git modemfeed` line instead.
 
 `sh tests/run.sh` runs offline checks: `sh -n`/`bash -n` on shell
 scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
-(when installed), shellcheck SC2070 (when installed), and parser tests that
-feed made-up AT command responses to the modeminfo scripts.
-`sh tests/run.sh --busybox` runs the shell checks and parser tests in the
-`alpine:3.22` container (busybox ash and awk) without network access.
+(when installed), shellcheck SC2070/SC2104/SC2105 (when installed), LuCI
+view tests under node (modeminfo, smstools3, qemu-vms, telegrambot), a check
+that every LuCI ACL exec grant has a caller, parser tests that feed made-up
+AT command responses to the modeminfo scripts (`tests/modeminfo.sh`) and
+tests of other packages' scripts with stub commands (`tests/scripts.sh`).
+`sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
+and the script tests in the `alpine:3.22` container (busybox ash and awk)
+without network access.
 
 Update feeds and compile singe package
 
