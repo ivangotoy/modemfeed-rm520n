@@ -73,6 +73,18 @@ run_extract "$WORK/code" 'get_vars; echo "$enable|$interval|$modem_gpio|$apn1"'
 ok "options read" "$(cat "$WORK/out")" "1|60|gpio5|internet;echo injected > $WORK/injected"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
+# ssw_schedule.sh get_vars (cron, root): uci values are data, too.
+new_case ssw-schedule-get-vars
+extract packages/net/ssw/root/usr/share/ssw_schedule.sh '^get_vars[(][)]' '^}' > "$WORK/code"
+cat >> "$WORK/uci" << EOF
+ssw.modem.gpio=gpio5
+ssw.sim.gpio=gpio6;echo injected > $WORK/injected
+ssw.sim.value=1
+EOF
+run_extract "$WORK/code" 'get_vars; echo "$modem_gpio|$sim_gpio|$sim_value"'
+ok "options read" "$(cat "$WORK/out")" "gpio5|gpio6;echo injected > $WORK/injected|1"
+ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
+
 # luci-app-smstools3 msg_control delete: rpcd runs it as root with a file
 # name from the browser; it must stay inside the spool directories.
 new_case msg-control-delete

@@ -9,7 +9,7 @@ NODE="SW SIM SCHED"
 get_vars() {
 	for d in modem sim; do
 		for s in gpio value; do
-			eval "${d}_${s}=$(uci -q get ssw.${d}.${s} 2>/dev/null)"
+			eval "${d}_${s}=\$(uci -q get ssw.${d}.${s} 2>/dev/null)"
 		done
 	done
 }
