@@ -4,7 +4,9 @@
 START=99
 
 start() {
-	if [ ! -f "/var/run/cellled.pid" ]; then
+	# a pid file stays behind when the daemon was killed, so check for the
+	# process rather than for the file
+	if ! pgrep -f /usr/bin/cellled > /dev/null 2>&1; then
 		/usr/bin/cellled >/dev/null 2>&1 &
 		PID=$(pgrep -f /usr/bin/cellled)
 		if [ $PID ]; then

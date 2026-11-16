@@ -547,6 +547,24 @@ while IFS= read -r a; do set -- "$@" "$a"; done < "$WORK/vlcmd"
 ok "daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1080 --uri-fd 3"
 ok "URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample]"
 
+# cellled init.d start: a pid file left behind when the daemon was killed
+# must not stop a later start (pgrep stub finds no process).
+new_case cellled-init
+mkdir -p "$WORK/ccrun" "$WORK/bin9"
+printf '#!/bin/sh\necho daemon-started >> "$STUB_LOG"\n' > "$WORK/ccdaemon"
+chmod 755 "$WORK/ccdaemon"
+sed -e "s#/var/run/#$WORK/ccrun/#g" -e "s#/usr/bin/cellled >#$WORK/ccdaemon >#" \
+	"$TOP/packages/net/cellled/root/etc/init.d/cellled" > "$WORK/ccinit"
+echo 4242 > "$WORK/ccrun/cellled.pid"
+: > "$WORK/log"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$0"; start; wait' "$WORK/ccinit" > /dev/null 2>&1
+ok "start with a stale pid file" "$(grep -c '^daemon-started$' "$WORK/log")" 1
+printf '#!/bin/sh\necho 4243\n' > "$WORK/bin9/pgrep"
+chmod 755 "$WORK/bin9/pgrep"
+: > "$WORK/log"
+env -i PATH="$WORK/bin9:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$0"; start; wait' "$WORK/ccinit" > /dev/null 2>&1
+ok "start with the daemon running" "$(grep -c '^daemon-started$' "$WORK/log")" 0
+
 # Lua helpers that build shell commands (host only: needs a lua 5.1
 # interpreter; busybox mode has none). The function under test is cut out of
 # the shipped file and run by lua with PATH limited to stubs.
