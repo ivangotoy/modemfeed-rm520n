@@ -310,7 +310,7 @@ for t in cat grep kill rm; do
 	case "$p" in /*) ln -s "$p" "$WORK/binw/$t" ;; esac
 done
 printf '#!/bin/sh\necho $$ >> "$WD_PIDS"\nexec %s "$@"\n' "$REAL_SLEEP" > "$WORK/binw/sleep"
-printf '#!/bin/sh\nif [ "$AT_MODE" = hang ]; then echo $$ >> "$WD_PIDS"; exec %s 30; fi\ncat\necho "args $*"\nexit 3\n' "$REAL_SLEEP" > "$WORK/binw/atinout"
+printf '#!/bin/sh\nif [ "$AT_MODE" = hang ]; then echo $$ >> "$WD_PIDS"; exec %s 30; fi\n[ "$AT_MODE" = slow ] && %s 1\ncat\necho "args $*"\nexit 3\n' "$REAL_SLEEP" "$REAL_SLEEP" > "$WORK/binw/atinout"
 chmod 755 "$WORK/binw/sleep" "$WORK/binw/atinout"
 # wd_call MODE AT_TIMEOUT: prints "elapsed_s|rc|output|live pids"
 wd_call() {
@@ -333,6 +333,12 @@ r=$(wd_call ok 10)
 ok "normal call: rc, output, no live sleep" "${r#*|}" "3|AT
 args - /dev/ttyUSB9 -|"
 ok "normal call returns in under 2 s" "$([ "${r%%|*}" -le 1 ] && echo fast)" fast
+# atinout answering after 1 s: the watchdog's sleep has started (its pid is
+# recorded) and must be gone right after the call returns.
+r=$(wd_call slow 10)
+ok "slow call: rc, output, no live sleep" "${r#*|}" "3|AT
+args - /dev/ttyUSB9 -|"
+ok "slow call: watchdog sleep was running" "$(grep -c . "$WORK/wd.pids")" 1
 r=$(wd_call hang 1)
 ok "hung call: killed, no live atinout or sleep" "${r#*|}" "143||"
 ok "hung call returns after the 1 s limit" "$([ "${r%%|*}" -ge 1 ] && [ "${r%%|*}" -le 3 ] && echo limited)" limited
