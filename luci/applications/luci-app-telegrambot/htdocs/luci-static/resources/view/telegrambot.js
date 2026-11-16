@@ -16,6 +16,9 @@ return view.extend({
 		s.anonymous = true;
 
 		o = s.option(form.Flag, 'enabled', _('Enable'), _('Enable Bot'));
+		// the daemon runs unless enabled is '0': unset shows checked,
+		// unchecking stores '0'
+		o.default = o.enabled;
 		o.rmempty = true;
 
 		o = s.option(form.Value, 'bot_token', _('Bot Token'), _('Token ID your Telegram Bot'));
