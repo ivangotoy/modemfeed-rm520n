@@ -534,10 +534,13 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcm
 	config_get_bool() { config_get "$@"; }
 	procd_open_instance() { :; }
 	procd_close_instance() { :; }
-	procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; :; }
+	procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; [ "$1" = file ] && echo "procd file $2" >> "$STUB_LOG"; :; }
 	procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
 	. "$0"; start_service' "$WORK/vlinit" > /dev/null 2>&1
 ok "URI in the procd command" "$(grep -c 00000000-0000-4000 "$WORK/vlcmd" 2> /dev/null)" 0
+# the command line no longer changes with the URI, so procd must watch the
+# file to restart the instance after a URI change (instance.c:1629)
+ok "URI file watched by procd" "$(grep -c "^procd file $WORK/vletc/vless-core.uri\$" "$WORK/log")" 1
 ok "URI file mode" "$(ls -l "$WORK/vletc/vless-core.uri" 2> /dev/null | sed 's/^\(..........\).*/\1/')" "-rw-------"
 ok "files in /var/etc" "$(ls -A "$WORK/vletc" | tr '\n' ' ')" "vless-core.uri "
 # run the recorded command line (one argument per line)

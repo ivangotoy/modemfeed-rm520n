@@ -40,6 +40,9 @@ start_service() {
 	procd_open_instance
 	procd_set_param command /bin/sh -c 'f=$1; shift; exec "$@" --uri-fd 3 3< "$f"' \
 		vless-core "$URI_FILE" "$PROG" --listen-port "$listen_port"
+	# the command line does not change with the URI: let procd compare the
+	# file so that a reload after a URI change restarts the instance
+	procd_set_param file "$URI_FILE"
 	[ -n "$routing" ] && procd_append_param command --routing "$routing"
 	procd_set_param env VLESS_TLS_MODE="$tls_mode"
 	procd_set_param respawn
