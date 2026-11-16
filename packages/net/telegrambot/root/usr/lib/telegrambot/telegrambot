@@ -24,9 +24,9 @@ if [ -z "$server" ]; then
 	server="https://api.telegram.org"
 fi
 
-if [ -z "$timeout" ]; then
-	timeout=30
-fi
+case "$timeout" in
+	''|*[!0-9]*) timeout=30 ;;
+esac
 
 if [ -z "$polling_time" ]; then
 	polling_time=1
@@ -36,11 +36,12 @@ api="${server}/bot${bot_token}"
 
 # tg_api METHOD CURL_ARGS...: call a Bot API method. The URL holds the bot
 # token, so it reaches curl in a config on stdin (-K -), not on the command
-# line where every local user can read it.
+# line where every local user can read it. Connect and total timeouts keep a
+# stalled connection from blocking the bot loop.
 tg_api() {
 	tg_method=$1
 	shift
-	curl -K - -k -s "$@" << EOF
+	curl -K - -k -s --connect-timeout 20 --max-time 60 "$@" << EOF
 url = "${api}/${tg_method}"
 EOF
 }
@@ -126,7 +127,7 @@ reply_to_location() {
 
 while [ true ]
 do
-	updates=$(tg_api "getUpdates?offset=${offset}&timeout=${timeout}" -X GET)
+	updates=$(tg_api "getUpdates?offset=${offset}&timeout=${timeout}" --max-time $((timeout + 30)) -X GET)
 	status=$(jsonfilter -s "$updates" -e $.ok)
 	if [ $status = 'true' ]; then
 		update_ids=$(jsonfilter -s "$updates" -e $.result[*].update_id)

@@ -247,6 +247,7 @@ cat >> "$WORK/uci" << END
 telegrambot.@telegram_bot[0].bot_token=123456:example-token
 telegrambot.@telegram_bot[0].chat_id=1000
 telegrambot.@telegram_bot[0].enabled=1
+telegrambot.@telegram_bot[0].timeout=45
 telegrambot.@telegram_bot[0].plugins=$WORK/plugins
 END
 ok "poll loop bounded in the copy" "$(grep -c '^for tg_once in 1$' "$WORK/telegrambot")" 1
@@ -258,14 +259,23 @@ ok "startup message sent" "$(grep -c 'TelegramBot started' "$WORK/log")" 1
 ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
 # getUpdates is a long poll: the timeout parameter must reach the API (an
 # unquoted "&" in the URL put curl in the background and dropped it).
-ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=30' "$WORK/log")" 1
+ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=45' "$WORK/log")" 1
 # The bot token is part of the API URL; it must not be on a curl command
 # line (readable by every local user), the URL goes in a config on stdin.
 ok "token on curl command lines" "$(grep '^curl ' "$WORK/log" | grep -c 'example-token')" 0
+# A stalled connection must not block the bot loop: every call has a
+# connect and a total timeout, the long poll one above its poll timeout.
+ok "curl calls without --max-time" "$(grep '^curl ' "$WORK/log" | grep -vc -e '--connect-timeout 20 --max-time ')" 0
+ok "getUpdates --max-time" "$(grep -c '^curl .*--max-time 75 -X GET$' "$WORK/log")" 1
 ok "API URLs in curl configs" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/' "$WORK/log")" 3
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
 ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1
+# The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
+: > "$WORK/log"
+env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
+	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/functions/get_mac.sh" 00:00:5e:00:53:01 > /dev/null 2>&1
+ok "get_mac.sh curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 fi
 
 echo "other script tests: $pass passed, $fail failed"
