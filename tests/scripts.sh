@@ -271,6 +271,16 @@ ok "API URLs in curl configs" "$(grep -c '^curl-config url = "https://api.telegr
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
 ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1
+# A command runs the plugin of that name; a name with "/" must not reach
+# a script outside the plugins directory (it ran as root).
+printf '#!/bin/sh\necho plugin-ran\n' > "$WORK/plugins/example.sh"
+printf '#!/bin/sh\necho escaped > "%s/injected"\n' "$WORK" > "$WORK/escape.sh"
+chmod 755 "$WORK/plugins/example.sh" "$WORK/escape.sh"
+telegrambot_run 1000 /example
+ok "plugin command" "$(grep -c 'text=plugin-ran' "$WORK/log")" 1
+telegrambot_run 1000 /../escape
+ok "script outside the plugins directory run" "$(cat "$WORK/injected" 2> /dev/null)" ""
+ok "unknown command answer" "$(grep -c 'not found' "$WORK/log")" 1
 # The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
 : > "$WORK/log"
 env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \

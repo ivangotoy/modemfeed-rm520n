@@ -182,7 +182,8 @@ do
                                                         reply_to_location $msg_id $origin
 							;;
 						(*)
-							if [ -f "${plugins}/${cmd}.sh" ] ; then
+							# a plugin name has no "/" after the leading one
+							if [ "${cmd#/}" = "${cmd##*/}" ] && [ -f "${plugins}/${cmd}.sh" ] ; then
 								(echo "Call $cmd [$parms]" | logger -t "telegram_bot" -p daemon.info)&
 								RETURN_TEXT=$(${plugins}/${cmd}.sh ${parms})
 							else
