@@ -50,7 +50,8 @@ function modem_data(){
 			esac
 			if [ $SCC1 -ne 0 ]; then
 				LTE_CA=1
-				for a in "$SCx1 $SCx2"; do
+				for a in "$SCx1" "$SCx2"; do
+					[ -n "$a" ] || continue
 					SCH=$(echo $a | awk -F[,] '{print $3}')
 					SCC="$SCC+$SCH"
 					SBW=$(echo $a | awk -F[,] '{print $5}')

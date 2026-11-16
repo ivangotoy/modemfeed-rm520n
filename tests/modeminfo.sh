@@ -306,6 +306,19 @@ ok "GOSUN LAC|CID with decimail" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" S
 	FAMILY=GOSUN; s=0; O=$(cat "$2")
 	modem_data > /dev/null 2>&1; echo "$LAC|$CID"' sh "$WORK/root/usr/share/modeminfo" "$WORK/gosun.txt")" "6699|11256111"
 
+# DIS_SIMCOM_A7XXX (disabled upstream, not packaged): each secondary cell
+# of +ZCAINFO is added once; "$SCx1 $SCx2" in one word ran the loop once.
+simcom_a7_scc() { # ZCAINFO_LINE
+	printf '%s\n' '+COPS: 0,0,"Example Mobile",7' "$1" > "$WORK/simcom.txt"
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		. "$1/scripts/modeminfo"; . "$1/scripts/DIS_SIMCOM_A7XXX"
+		FAMILY=DIS_SIMCOM_A7XXX; s=0; O=$(cat "$2")
+		modem_data > /dev/null 2>&1; echo "$SCC|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt"
+}
+new_case simcom-a7-ca
+ok "two SCCs" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20;1,1,3350,7,10')" "+1300+3350|30"
+ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20"
+
 # The poll interval is applied by the LuCI views; the backend never sleeps.
 new_case no-backend-sleep
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
