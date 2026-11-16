@@ -367,6 +367,16 @@ run_modeminfo
 ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
 expect 1 "device=Quectel RM520N-GL"
 
+# No port answers the probe: nothing is stored and the output stays valid.
+new_case probe-no-answer
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+add_port ttyUSB0 "" ""
+add_port ttyUSB1 "" ""
+run_modeminfo
+ok "stored port" "$(grep -c '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" 0
+ok "probes" "$(probes)" 2
+expect 1 "device=--" "mode=--"
+
 # NR5G-SA servingcell line, field order from the Quectel RG520N&RG525F&RG5x0F&
 # RM5x0N Series AT Commands Manual V1.0.0 (2023-07-31), 5.20 AT+QENG.
 new_case quectel-rm520n-sa
