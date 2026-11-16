@@ -294,6 +294,18 @@ for c in "QUECTEL quectel-rm520n-endc.txt" "QUALCOMM qualcomm-ca.txt" \
 	ok "stderr of modem_data" "$(modem_data_stderr ${c% *} ${c#* })" ""
 done
 
+# GOSUN (not packaged) reads "Show decimal" from the general section like
+# every other vendor script.
+new_case gosun-decimal
+uci_add "modeminfo.@general[0]=general"
+uci_add "modeminfo.@general[0].decimail=1"
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' \
+	'+EEMLTESVC: 1,2,3,6699,123,1300,7,8,5,50,20,40,13,14,15,16,17,18,19,20,11256111' > "$WORK/gosun.txt"
+ok "GOSUN LAC|CID with decimail" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+	. "$1/scripts/modeminfo"; . "$1/scripts/GOSUN"
+	FAMILY=GOSUN; s=0; O=$(cat "$2")
+	modem_data > /dev/null 2>&1; echo "$LAC|$CID"' sh "$WORK/root/usr/share/modeminfo" "$WORK/gosun.txt")" "6699|11256111"
+
 # The poll interval is applied by the LuCI views; the backend never sleeps.
 new_case no-backend-sleep
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt

@@ -46,7 +46,7 @@ function modem_data(){
 			
 		;;
 	esac
-	if [ "$(uci -q get modeminfo.@generic[0].decimail)" = "1" ]; then
+	if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
                 LAC=$(printf %d 0x$LAC)
                 CID=$(printf %d 0x$CID)
         fi	
