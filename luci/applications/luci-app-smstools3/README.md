@@ -9,6 +9,11 @@ phone number (written without "+") consists of exactly the configured command
 text. Case matters; spaces and line breaks around the text are ignored. A
 command entry with an empty command never runs.
 
+User script (/etc/smstools3.user, edited on the "User Script" page): the
+package creates it empty and never changes it. The example that forwards
+received SMS to Telegram is /usr/share/luci-app-smstools3/smstools3.user;
+if you copied it, copy it again after a package update to get its fixes.
+
 <details>
    <summary>Screenshots</summary>
    
