@@ -204,5 +204,62 @@ ok "mode of a new aes-secret" "$(ls -l "$WORK/etc/teleproxy/aes-secret" | cut -c
 ok "files in /etc/teleproxy" "$(ls -A "$WORK/etc/teleproxy" | tr '\n' ' ')" "aes-secret cidr.txt proxy-multi.conf "
 ok "files in /tmp" "$(ls -A "$WORK/tmp")" ""
 
+# telegrambot daemon: a copy without the PATH reset, /tmp relocated and the
+# background poll loop run once in the foreground. The Bot API is a stub
+# curl that logs its arguments and a config read from stdin (-K -);
+# jsonfilter answers one update from chat TG_FROM with text TG_TEXT.
+mkdir -p "$WORK/bin3" "$WORK/tmp" "$WORK/plugins"
+cat > "$WORK/bin3/curl" << 'END'
+#!/bin/sh
+echo "curl $*" >> "$STUB_LOG"
+k=
+for a in "$@"; do
+	[ "$k" = 1 ] && [ "$a" = - ] && sed 's/^/curl-config /' >> "$STUB_LOG"
+	k=
+	[ "$a" = -K ] && k=1
+done
+echo '{"ok":true}'
+END
+cat > "$WORK/bin3/jsonfilter" << 'END'
+#!/bin/sh
+e=
+while [ $# -gt 0 ]; do [ "$1" = -e ] && e=$2; shift; done
+case "$e" in
+'$.ok') echo true ;;
+'$.result[*].update_id') echo 5 ;;
+*message.chat.id) echo "$TG_FROM" ;;
+*message.message_id) echo 7 ;;
+*message.text) echo "$TG_TEXT" ;;
+*entities*) echo bot_command ;;
+esac
+END
+printf '#!/bin/sh\ncat > /dev/null\n' > "$WORK/bin3/logger"
+chmod 755 "$WORK/bin3/curl" "$WORK/bin3/jsonfilter" "$WORK/bin3/logger"
+sed -e '/^PATH=/d' -e "s#/tmp/#$WORK/tmp/#g" -e 's/^while \[ true \]$/for tg_once in 1/' -e 's/^done&$/done/' \
+	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot" > "$WORK/telegrambot"
+telegrambot_run() { # TG_FROM TG_TEXT
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" TG_FROM="$1" TG_TEXT="$2" \
+		"$SH" "$WORK/telegrambot" > /dev/null 2> "$WORK/err"
+}
+new_case telegrambot-daemon
+cat >> "$WORK/uci" << END
+telegrambot.@telegram_bot[0].bot_token=123456:example-token
+telegrambot.@telegram_bot[0].chat_id=1000
+telegrambot.@telegram_bot[0].enabled=1
+telegrambot.@telegram_bot[0].plugins=$WORK/plugins
+END
+ok "poll loop bounded in the copy" "$(grep -c '^for tg_once in 1$' "$WORK/telegrambot")" 1
+if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
+# Without a log_file option the replies must still be sent (an empty
+# redirection target made ash skip every curl call).
+telegrambot_run 1000 /start
+ok "startup message sent" "$(grep -c 'TelegramBot started' "$WORK/log")" 1
+ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
+# A message from another chat is answered and the bot leaves that chat.
+telegrambot_run 2000 /start
+ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1
+fi
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

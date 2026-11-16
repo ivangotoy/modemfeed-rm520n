@@ -42,7 +42,7 @@ if [ "x$plugins" = "x" ]; then
 fi
 #telegram_log_file=/tmp/telegram-bot/telegram.log
 if [ "x$log_file" = "x" ]; then
-	logfile=/dev/null
+	log_file=/dev/null
 else
 	log_file=${log_file}
 fi
@@ -132,7 +132,7 @@ do
 			if [[ "$origin" != "$chat_id" && "$origin_ans" != "$chat_id" ]];then
 				curl -k -s -X POST $api/sendMessage -d reply_to_message_id=$msg_id -d chat_id=$origin -d parse_mode=Markdown --data-urlencode \
 					text="This is a Private bot. If you want to implement one for you, check this out https://github.com/ixiumu/openwrt-telegram-bot" &> $log_file
-				curl -k -s -X POST $api/leaveChat -d chat_id=$origin  &> $telegram_log_file
+				curl -k -s -X POST $api/leaveChat -d chat_id=$origin  &> $log_file
 			else
 				if [ -n "$(echo "$is_a_cmd" | grep "bot_command")" ]; then
 					
