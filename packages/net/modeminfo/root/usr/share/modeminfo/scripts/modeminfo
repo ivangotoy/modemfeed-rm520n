@@ -6,14 +6,35 @@
 RES="/usr/share/modeminfo"
 #GSCRIPT="$RES/scripts/${FAMILY}.txt"
 
-# AT exchange limited to 10 s so that a hung port cannot block the poll;
-# without a timeout applet fall back to the plain call.
+# AT exchange limited to AT_TIMEOUT (10) seconds so that a hung port cannot
+# block the poll. Without a timeout applet a shell watchdog does the same:
+# atinout runs in the background with the caller's stdin (fd 3, a background
+# command would get /dev/null) and stdout; a watchdog subshell, detached from
+# the caller's stdio so that $(...) does not wait for it, runs sleep and
+# kills only atinout's pid when the sleep ends. When atinout returns first
+# the watchdog is killed; its TERM trap kills and reaps its sleep, so no
+# sleep process is left behind. Returns atinout's exit status.
+AT_TIMEOUT=10
 function at_exchange() {
 	if command -v timeout >/dev/null 2>&1; then
-		timeout 10 atinout "$@"
-	else
-		atinout "$@"
+		timeout "$AT_TIMEOUT" atinout "$@"
+		return
 	fi
+	{ atinout "$@" <&3 3<&- & } 3<&0
+	at_pid=$!
+	(
+		# $! is this dummy until sleep starts, so an early TERM kills nothing
+		true &
+		trap 'kill $! 2> /dev/null; wait $! 2> /dev/null; exit 0' TERM
+		sleep "$AT_TIMEOUT" &
+		wait $! && kill "$at_pid" 2> /dev/null
+	) < /dev/null > /dev/null 2>&1 &
+	wd_pid=$!
+	wait "$at_pid"
+	at_rc=$?
+	kill "$wd_pid" 2> /dev/null
+	wait "$wd_pid" 2> /dev/null
+	return $at_rc
 }
 
 function get_device_info() {

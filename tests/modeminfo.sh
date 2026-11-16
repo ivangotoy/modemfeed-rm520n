@@ -273,13 +273,69 @@ ok "global pgrep/ps kill" "$(grep -c '^pgrep\|^ps' "$WORK/log")" 0
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
 
 # Without a timeout applet the plain atinout call is used.
+# Without a timeout applet the watchdog path is used; it runs the real sleep
+# (the sleep stub returns at once and would fire the watchdog). The port
+# probe still sends "AT" on stdin to the backgrounded atinout.
+no_timeout_run() {
+	mv "$WORK/bin/timeout" "$WORK/timeout.off"
+	mv "$WORK/bin/sleep" "$WORK/sleep.stub"
+	ln -s "$(command -v sleep)" "$WORK/bin/sleep"
+	run_modeminfo
+	rm "$WORK/bin/sleep"
+	mv "$WORK/sleep.stub" "$WORK/bin/sleep"
+	mv "$WORK/timeout.off" "$WORK/bin/timeout"
+}
 new_case atinout-no-timeout
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
-mv "$WORK/bin/timeout" "$WORK/timeout.off"
-run_modeminfo
-mv "$WORK/timeout.off" "$WORK/bin/timeout"
+no_timeout_run
 ok "plain atinout call" "$(grep -c '^atinout ' "$WORK/log")" 1
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+new_case probe-no-timeout
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+add_port ttyUSB0 2c7c0801 quectel-rm520n-endc.txt
+no_timeout_run
+ok "probe command on stdin" "$(grep '^atinout-stdin' "$WORK/log" | sort -u)" "atinout-stdin AT"
+ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
+
+# Without a timeout applet (busybox builds without one) at_exchange runs
+# atinout under a shell watchdog. The wrapper is called the way the scripts
+# call it, inside $(...). $WORK/binw has no timeout, a sleep stand-in that
+# records its pid and runs the real sleep, and an atinout stand-in:
+# AT_MODE=hang records its pid and sleeps 30 s, otherwise it echoes its
+# input and arguments and exits 3.
+REAL_SLEEP=$(command -v sleep)
+mkdir -p "$WORK/binw"
+for t in cat grep kill rm; do
+	p=$(command -v "$t") || continue
+	case "$p" in /*) ln -s "$p" "$WORK/binw/$t" ;; esac
+done
+printf '#!/bin/sh\necho $$ >> "$WD_PIDS"\nexec %s "$@"\n' "$REAL_SLEEP" > "$WORK/binw/sleep"
+printf '#!/bin/sh\nif [ "$AT_MODE" = hang ]; then echo $$ >> "$WD_PIDS"; exec %s 30; fi\ncat\necho "args $*"\nexit 3\n' "$REAL_SLEEP" > "$WORK/binw/atinout"
+chmod 755 "$WORK/binw/sleep" "$WORK/binw/atinout"
+# wd_call MODE AT_TIMEOUT: prints "elapsed_s|rc|output|live pids"
+wd_call() {
+	: > "$WORK/wd.pids"
+	env -i PATH="$WORK/binw" WD_PIDS="$WORK/wd.pids" AT_MODE="$1" "$SH" -c '
+		. "$1"
+		[ "$2" = 10 ] || AT_TIMEOUT=$2
+		command -v timeout > /dev/null && echo "timeout present"
+		s=$(date +%s 2> /dev/null || echo 0)
+		out=$(echo AT | at_exchange - /dev/ttyUSB9 -)
+		rc=$?
+		e=$(date +%s 2> /dev/null || echo 0)
+		live=
+		for p in $(cat "$WD_PIDS"); do kill -0 "$p" 2> /dev/null && live="$live $p"; done
+		echo "$((e - s))|$rc|$out|$live"' sh "$WORK/root/usr/share/modeminfo/scripts/modeminfo" "$2"
+}
+ln -s "$(command -v date)" "$WORK/binw/date"
+new_case atinout-watchdog
+r=$(wd_call ok 10)
+ok "normal call: rc, output, no live sleep" "${r#*|}" "3|AT
+args - /dev/ttyUSB9 -|"
+ok "normal call returns in under 2 s" "$([ "${r%%|*}" -le 1 ] && echo fast)" fast
+r=$(wd_call hang 1)
+ok "hung call: killed, no live atinout or sleep" "${r#*|}" "143||"
+ok "hung call returns after the 1 s limit" "$([ "${r%%|*}" -ge 1 ] && [ "${r%%|*}" -le 3 ] && echo limited)" limited
 
 # Modem strings are JSON-escaped (backslash, quote, control characters).
 new_case json-escape
