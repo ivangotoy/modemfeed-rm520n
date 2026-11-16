@@ -16,8 +16,12 @@ $content
 From $from
 EOF
 )
-	# resent incoming messages to telegram
+	# resent incoming messages to telegram; the text is URL-encoded, the
+	# URL (it holds the token) goes to curl in a config on stdin
 	if [ x$chat_id != x ] && [ x$token != x ]; then
-		/usr/bin/curl -d "chat_id=$chat_id&text=$text" -X POST https://api.telegram.org/bot"$token"/sendMessage
+		/usr/bin/curl -K - --connect-timeout 20 --max-time 60 -X POST \
+			-d "chat_id=$chat_id" --data-urlencode "text=$text" << EOF_URL
+url = "https://api.telegram.org/bot$token/sendMessage"
+EOF_URL
 	fi
 fi

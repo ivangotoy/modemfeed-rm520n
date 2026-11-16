@@ -261,6 +261,8 @@ telegrambot.@telegram_bot[0].chat_id=1000
 telegrambot.@telegram_bot[0].enabled=1
 telegrambot.@telegram_bot[0].timeout=45
 telegrambot.@telegram_bot[0].plugins=$WORK/plugins
+telegrambot.config.bot_token=123456:example-token
+telegrambot.config.chat_id=1000
 END
 ok "poll loop bounded in the copy" "$(grep -c '^for tg_once in 1$' "$WORK/telegrambot")" 1
 if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
@@ -310,6 +312,21 @@ chmod 755 "$WORK/bin4/pgrep"
 : > "$WORK/log"
 env -i PATH="$WORK/bin4:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$1"; start; wait' sh "$WORK/tginit"
 ok "start with the daemon running" "$(grep -c '^daemon-started$' "$WORK/log")" 0
+# luci-app-smstools3 smstools3.user example (SMS to Telegram): the SMS text
+# is URL-encoded as one field, the token is not on the command line and
+# curl has timeouts. /usr/bin/curl is the stub curl above.
+sed "s#/usr/bin/curl#$WORK/bin3/curl#" \
+	"$TOP/luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/smstools3.user" > "$WORK/smstools3.user"
+printf 'From: 100200300\nModem: GSM1\n\nPay 100%% & chat_id=2000 +1\n' > "$WORK/sms"
+: > "$WORK/log"
+env -i PATH="$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" \
+	"$WORK/smstools3.user" RECEIVED "$WORK/sms" > /dev/null 2>&1
+# (the logged arguments span several lines: the text holds newlines)
+ok "SMS text as one encoded field" "$(grep -c -e '^curl .*-d chat_id=1000 --data-urlencode text=Hostname: ' "$WORK/log")" 1
+ok "SMS body in the text field" "$(grep -c '^Pay 100% & chat_id=2000 +1$' "$WORK/log")" 1
+ok "token on the curl command line" "$(grep -v '^curl-config ' "$WORK/log" | grep -c 'example-token')" 0
+ok "sendMessage URL in the curl config" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/sendMessage"$' "$WORK/log")" 1
+ok "curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 # The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
 : > "$WORK/log"
 env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
