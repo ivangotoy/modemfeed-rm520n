@@ -334,5 +334,33 @@ env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
 ok "get_mac.sh curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 fi
 
+# luci-app-ota ota.sh "check": a failed or cut-off download must not stay
+# in /tmp as profiles.json/changelog.txt (a later check only downloads when
+# the file is missing). The check block runs with /tmp relocated and a
+# stub wget that writes part of the file, then fails (WGET_MODE=fail).
+new_case ota-check-download
+mkdir -p "$WORK/bin5" "$WORK/otatmp"
+cat > "$WORK/bin5/wget" << 'END'
+#!/bin/sh
+out=
+while [ $# -gt 0 ]; do [ "$1" = -O ] && out=$2; shift; done
+if [ "$WGET_MODE" = fail ]; then printf '{"profi' > "$out"; exit 1; fi
+echo '{"profiles":{}}' > "$out"
+END
+chmod 755 "$WORK/bin5/wget"
+{
+	echo 'URL_BASE=https://example.com/latest DISTRIB_TARGET=ramips/mt7621'
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^fetch[(][)]' '^}'
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^case [$]1 in' '^esac' | sed "s#/tmp/#$WORK/otatmp/#g"
+} > "$WORK/code"
+ota_check() { # WGET_MODE
+	env -i PATH="$WORK/bin5:$WORK/bin" WGET_MODE="$1" "$SH" -c '. "$0"' "$WORK/code" check > /dev/null 2>&1
+}
+ota_check fail
+ok "files left after failed downloads" "$(ls -A "$WORK/otatmp")" ""
+ota_check ok
+ok "files after downloads" "$(ls -A "$WORK/otatmp" | tr '\n' ' ')" "changelog.txt profiles.json "
+ok "profiles.json content" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{}}'
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -67,6 +67,15 @@ fi
 # Get board info
 BOARD=$(jsonfilter -s "$(cat /etc/board.json)" -e '@["model"]["id"]')
 
+# fetch URL FILE: download to FILE.part and rename it on success, so a failed
+# or interrupted download never stays in place as FILE
+fetch(){
+	wget "$1" -O "$2.part" > /dev/null 2>&1 && mv -f "$2.part" "$2"
+	rc=$?
+	rm -f "$2.part"
+	return $rc
+}
+
 # Remove update files
 remove_files(){
 	for f in firmware.bin changelog.txt; do
@@ -81,7 +90,7 @@ case $1 in
 		fi
 
 		! [ -f /tmp/profiles.json ] && {
-			wget ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json -O /tmp/profiles.json > /dev/null 2>&1
+			fetch ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json /tmp/profiles.json
 		}
 
 		! [ -f /tmp/profiles.json ] && {
@@ -91,7 +100,7 @@ case $1 in
 
 		[ -f /tmp/profiles.json ] && {
 			[ ! -f /tmp/changelog.txt ] && {
-				wget ${URL_BASE}/changelog.txt -O /tmp/changelog.txt > /dev/null 2>&1
+				fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt
 			} || {
 				:
 			}
