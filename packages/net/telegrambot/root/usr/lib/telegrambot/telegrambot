@@ -27,6 +27,10 @@ fi
 case "$timeout" in
 	''|*[!0-9]*) timeout=30 ;;
 esac
+# leading zeros would make $((timeout + 30)) octal ("08" fails)
+while [ "$timeout" != "${timeout#0}" ] && [ "$timeout" != 0 ]; do
+	timeout=${timeout#0}
+done
 
 if [ -z "$polling_time" ]; then
 	polling_time=1

@@ -281,6 +281,12 @@ ok "token on curl command lines" "$(grep '^curl ' "$WORK/log" | grep -c 'example
 # connect and a total timeout, the long poll one above its poll timeout.
 ok "curl calls without --max-time" "$(grep '^curl ' "$WORK/log" | grep -vc -e '--connect-timeout 20 --max-time ')" 0
 ok "getUpdates --max-time" "$(grep -c '^curl .*--max-time 75 -X GET$' "$WORK/log")" 1
+# A timeout with leading zeros is decimal ("08" is not octal arithmetic).
+sed -i.bak 's/^telegrambot.@telegram_bot\[0\].timeout=45$/telegrambot.@telegram_bot[0].timeout=08/' "$WORK/uci"
+telegrambot_run 1000 /start
+ok "getUpdates with timeout 08" "$(grep -c 'getUpdates?offset=[0-9]*&timeout=8"' "$WORK/log")|$(grep -c '^curl .*--max-time 38 -X GET$' "$WORK/log")" "1|1"
+sed -i.bak 's/^telegrambot.@telegram_bot\[0\].timeout=08$/telegrambot.@telegram_bot[0].timeout=45/' "$WORK/uci"
+telegrambot_run 1000 /start
 ok "API URLs in curl configs" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/' "$WORK/log")" 3
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
