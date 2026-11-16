@@ -365,6 +365,7 @@ ok "token on the curl command line" "$(grep -v '^curl-config ' "$WORK/log" | gre
 ok "sendMessage URL in the curl config" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/sendMessage"$' "$WORK/log")" 1
 ok "curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 # The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
+new_case telegrambot-get-mac
 : > "$WORK/log"
 env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
 	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/functions/get_mac.sh" 00:00:5e:00:53:01 > /dev/null 2>&1
