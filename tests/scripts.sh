@@ -510,5 +510,51 @@ t2s_setup ss example-pass
 ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
 ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
 
+# Lua helpers that build shell commands (host only: needs a lua 5.1
+# interpreter; busybox mode has none). The function under test is cut out of
+# the shipped file and run by lua with PATH limited to stubs.
+LUA=$(command -v lua5.1 || command -v lua || true)
+if [ -z "$LUA" ]; then
+	echo "SKIP lua-shell-commands: no lua interpreter"
+else
+mkdir -p "$WORK/bin7"
+cat > "$WORK/bin7/stub-net" << 'END'
+#!/bin/sh
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+prev=
+for a in "$@"; do
+	[ "$prev" = -K ] && sed 's/^/config /' "$a" >> "$STUB_LOG"
+	case "$a" in @*) sed 's/^/body /' "${a#@}" >> "$STUB_LOG" ;; esac
+	prev=$a
+done
+echo '{"ok":true}'
+END
+chmod 755 "$WORK/bin7/stub-net"
+ln -s stub-net "$WORK/bin7/curl"
+ln -s stub-net "$WORK/bin7/wget"
+for t in sh sed basename; do ln -s "$(command -v $t)" "$WORK/bin7/$t"; done
+lua_run() { # SCRIPT
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin7" STUB_LOG="$WORK/log" TMPDIR="$WORK/luatmp" "$LUA" "$1" > "$WORK/out" 2> "$WORK/err"
+}
+mkdir -p "$WORK/luatmp"
+
+# luci-app-rtorrent common.lua wget(url): the URL (typed on the Add Torrent
+# page, or an RSS feed) must reach wget as one argument, not as shell code.
+new_case rtorrent-wget
+{
+	echo "COOKIES_FILE = '$WORK/cookies.txt'"
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/common.lua '^local function shell_quote[(]' '^end'
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/common.lua '^function wget[(]url[)]' '^end' |
+		sed 's#/usr/bin/wget#wget#'
+	echo "io.write(wget(\"http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\"))"
+} > "$WORK/rt.lua"
+lua_run "$WORK/rt.lua"
+ok "URL run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+ok "URL as one wget argument" "$(grep -c "^wget .*--output-document=- http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\$" "$WORK/log")" 1
+ok "wget output returned" "$(cat "$WORK/out")" '{"ok":true}'
+
+fi
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

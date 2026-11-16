@@ -62,14 +62,20 @@ function div(body, ...)
 	end
 end
 
+-- shell single-quoted word: the URL comes from the Add Torrent form or an
+-- RSS feed and must reach wget as data, not as shell code
+local function shell_quote(s)
+	return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
+
 function wget(url)
 	local file = assert(io.popen("/usr/bin/wget "
 		.. "--quiet "
 		.. "--user-agent=unknown "
 		.. "--referer=http://www.google.com "
-		.. "--load-cookies=" .. COOKIES_FILE .. " "
+		.. "--load-cookies=" .. shell_quote(COOKIES_FILE) .. " "
 		.. "--output-document=- "
-		.. url, "r"))
+		.. shell_quote(url), "r"))
 	local response = file:read("*all")
 	file:close()
 	return response
