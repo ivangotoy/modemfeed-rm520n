@@ -69,9 +69,16 @@ add_modem() {
 	add_port "$2" "$3" "$4"
 }
 
+# run_modeminfo: with STDIN_CLOSED=1 the script runs with fd 0 closed (as
+# cgi-io leaves it when /dev/null cannot be opened, main.c:853-855)
 run_modeminfo() {
-	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
-		"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > "$WORK/out" 2> "$WORK/err"
+	if [ "${STDIN_CLOSED:-}" = 1 ]; then
+		env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+			"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > "$WORK/out" 2> "$WORK/err" <&-
+	else
+		env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+			"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > "$WORK/out" 2> "$WORK/err"
+	fi
 	rc=$?
 	ok "exit status" "$rc" 0
 	if command -v node > /dev/null 2>&1; then
@@ -290,6 +297,15 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
 no_timeout_run
 ok "plain atinout call" "$(grep -c '^atinout ' "$WORK/log")" 1
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+new_case no-timeout-stdin-closed
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
+STDIN_CLOSED=1 no_timeout_run
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+new_case probe-no-timeout-stdin-closed
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+add_port ttyUSB0 2c7c0801 quectel-rm520n-endc.txt
+STDIN_CLOSED=1 no_timeout_run
+ok "stored port" "$(grep '^modeminfo.@modeminfo\[0\].device=' "$WORK/uci")" "modeminfo.@modeminfo[0].device=$WORK/devfs/ttyUSB0"
 new_case probe-no-timeout
 uci_add "modeminfo.@modeminfo[0]=modeminfo"
 add_port ttyUSB0 2c7c0801 quectel-rm520n-endc.txt

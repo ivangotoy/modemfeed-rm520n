@@ -8,8 +8,10 @@ RES="/usr/share/modeminfo"
 
 # AT exchange limited to AT_TIMEOUT (10) seconds so that a hung port cannot
 # block the poll. Without a timeout applet a shell watchdog does the same:
-# atinout runs in the background with the caller's stdin (fd 3, a background
-# command would get /dev/null) and stdout; a watchdog subshell, detached from
+# atinout runs in the background with stdout to the caller; it gets the
+# caller's stdin (through fd 3, a background command would get /dev/null)
+# only when it reads commands from "-", otherwise /dev/null, so a caller with
+# fd 0 closed still works. A watchdog subshell, detached from
 # the caller's stdio so that $(...) does not wait for it, runs sleep and
 # kills only atinout's pid when the sleep ends. When atinout returns first
 # the watchdog is killed; its TERM trap kills and reaps its sleep, so no
@@ -20,7 +22,11 @@ function at_exchange() {
 		timeout "$AT_TIMEOUT" atinout "$@"
 		return
 	fi
-	{ atinout "$@" <&3 3<&- & } 3<&0
+	if [ "$1" = - ]; then
+		{ atinout "$@" <&3 3<&- & } 3<&0 || return 1
+	else
+		atinout "$@" < /dev/null &
+	fi
 	at_pid=$!
 	(
 		# $! is this dummy until sleep starts, so an early TERM kills nothing
