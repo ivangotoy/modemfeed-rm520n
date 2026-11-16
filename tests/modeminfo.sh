@@ -16,16 +16,20 @@ fail=0
 CASE=
 
 # Install a relocated copy of the package: absolute /usr/share/modeminfo,
-# /sys/class/tty and /dev/tty* paths point into $WORK, nothing else is changed.
+# /sys/class/tty and /dev/tty* paths point into $WORK, /usr/bin/qminfo is a
+# stub that logs its call; nothing else is changed.
 cp -R "$TOP/packages/net/modeminfo/root" "$WORK/root"
 for f in "$WORK/root/usr/share/modeminfo/modeminfo" "$WORK/root/usr/share/modeminfo/scripts/modeminfo"; do
 	sed -e "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
 		-e "s#/sys/class/tty/#$WORK/sys/#g" -e "s#/dev/tty#$WORK/devfs/tty#g" \
+		-e "s#/usr/bin/qminfo#$WORK/bin/qminfo#g" \
 		"$f" > "$WORK/relocated" && cat "$WORK/relocated" > "$f"
 done
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
+printf '#!/bin/sh\necho "qminfo $*" >> "$STUB_LOG"\n' > "$WORK/bin/qminfo"
+chmod 755 "$WORK/bin/qminfo"
 for t in awk cat cut grep head ls mv od rm sed sort tail tr wc xargs; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
@@ -145,6 +149,23 @@ uci_add "modeminfo.@modeminfo[0].qmi_trap=x;echo injected > $WORK/injected"
 run_modeminfo
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+
+# qmi_mode '0' (QMI off, as the setup page's flag means it) reads the modem
+# over the serial port; only "1" selects qminfo.
+new_case qmi-mode-0
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
+uci_add "modeminfo.@modeminfo[0].qmi_mode=0"
+run_modeminfo
+ok "qminfo calls" "$(grep -c '^qminfo' "$WORK/log")" 0
+expect 1 "device=Quectel RM520N-GL" "enbid=43969"
+new_case qmi-mode-1
+uci_add "modeminfo.@modeminfo[0]=modeminfo"
+uci_add "modeminfo.@modeminfo[0].qmi_mode=1"
+uci_add "modeminfo.@modeminfo[0].device_qmi=/dev/cdc-wdm0"
+uci_add "modeminfo.@modeminfo[0].qmi_trap=qmi"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" \
+	"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > /dev/null 2>&1
+ok "qminfo call" "$(grep '^qminfo' "$WORK/log")" "qminfo /dev/cdc-wdm0 --json --qmi"
 
 # Hex cell IDs must be converted without relying on awk reading "0x..."
 # strings: gawk (the router's awk) turns sprintf("%d", "0x2F") into 0.

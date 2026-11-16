@@ -104,7 +104,7 @@ echo "{ \"modem\" : ["
 for s in $SECTIONS; do
 	m=$((${s} + 1))
 	get_vars
-	if [ $qmi_mode ]; then
+	if [ "$qmi_mode" = "1" ]; then
 		if [ "$s" ]; then
 			/usr/bin/qminfo $device_qmi --json --${qmi_trap} 
 		fi
