@@ -26,7 +26,8 @@ get_data(){
 }
 
 for s in ${SECTIONS}; do
-	eval $(echo "$(get_data)" | sed -e 's/export//g')
+	# jsonfilter prints shell-quoted "export VAR='value'" assignments
+	eval "$(get_data)"
 	ch_to_band $CH
 	echo -ne "*Modem $(($s+1))*\n"
 	echo -ne "*Device:* $DEVICE\n*Operator:* $COPS 📶${PERS}% $MODE\n"

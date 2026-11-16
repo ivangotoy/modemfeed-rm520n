@@ -259,7 +259,7 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
 sed "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
 	"$WORK/root/usr/lib/telegrambot/plugins/modeminfo.sh" > "$WORK/telegram.sh"
 cat > "$WORK/jsonfilter.out" << 'END'
-export MODE='LTE'; export DEVICE='Quectel RM520N-GL'; export CH='1300'; export COPS='Example Mobile';
+export MODE='LTE'; export DEVICE='Quectel RM520N-GL'; export CH='1300'; export COPS='Example  Exporter *';
 export PERS='58'; export CA='0'; export RSSI='-67'; export RSRP='-97'; export RSRQ='-11'; export SINR='8';
 export ENBID='43969'; export PCI='123'; export CELL='47'; export DIST=''; export SB='';
 END
@@ -267,7 +267,9 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WOR
 	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
 ok "telegram plugin exit status" "$?" 0
 ok "telegram plugin band line" "$(grep -c '^\*BAND:\* 3$' "$WORK/out")" 1
-ok "telegram plugin operator line" "$(grep -c '^\*Operator:\* Example Mobile' "$WORK/out")" 1
+# values reach the message as jsonfilter quoted them: no word splitting,
+# globbing or removal of the text "export"
+ok "telegram plugin operator line" "$(grep -c '^\*Operator:\* Example  Exporter \* ' "$WORK/out")" 1
 fi
 
 # Every AT exchange runs under "timeout 10" so a hung port cannot block the
