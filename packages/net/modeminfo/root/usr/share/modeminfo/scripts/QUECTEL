@@ -60,8 +60,11 @@ function modem_data(){
 				bwc=bw*5-5
 				# RG520N/RG525F/RG5x0F/RM5x0N: LTE <SINR> is raw, Y = X/5*10 - 20
 				# dB, range -20 to 30 (their AT Commands Manual V1.0.0, 5.20);
-				# other models keep the value as reported. "-" stays as it is
+				# EC200U/EG912U/EG915U: raw, Y = X/2 - 23.5 dB (EC200U&EG91xU
+				# Series QuecCell Application Note V1.3, 2.3.1); other models
+				# keep the value as reported. "-" stays as it is
 				if (model ~ /^(RM5[0-9]0N|RG520N|RG525F|RG5[0-9]0F)/ && sinr ~ /^[0-9]+$/) sinr = sinr * 2 - 20
+				if (model ~ /^(EC200U|EG912U|EG915U)/ && sinr ~ /^[0-9]+$/) sinr = sinr / 2 - 23.5
 				cell = sprintf("%d", hex(substr(cid, length(cid) - 1, 2)))
 				enbid = sprintf("%d", hex(substr(cid, 1, length(cid) - 2)))
 			}
