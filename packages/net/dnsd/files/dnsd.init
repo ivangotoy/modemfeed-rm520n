@@ -35,7 +35,7 @@ dnsd_instance() {
 	procd_set_param command "$PROG" --url "$url" --listen "$listen" --port "$port"
 
 	# bootstrap servers are only used to resolve the host name of the url
-	[ -n "$bootstrap" ] && procd_append_param command --bootstrap "$(echo $bootstrap | tr ' ' ',')"
+	[ -n "$bootstrap" ] && procd_append_param command --bootstrap "$(printf '%s' "$bootstrap" | tr ' ' ',')"
 	# the proxy URL may hold user:password: keep it off the command line,
 	# which every local user can read; libcurl reads all_proxy from the
 	# environment when --proxy is not given

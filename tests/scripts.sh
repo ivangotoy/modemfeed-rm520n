@@ -205,6 +205,11 @@ ok "daemon arguments" "$(tr '\n' ' ' < "$WORK/dncmd")" \
 sed -i '/^dnsd.main.proxy=/d' "$WORK/uci"
 dnsd_start
 ok "no proxy: no environment" "$(grep -c '^env ' "$WORK/log")" 0
+# bootstrap list values are data: "*" is not expanded against the cwd
+echo "dnsd.main.bootstrap=192.0.2.53 *" >> "$WORK/uci"
+sed -i '/^dnsd.main.bootstrap=192.0.2.53 \[/d' "$WORK/uci"
+dnsd_start
+ok "bootstrap with a glob character" "$(grep -A1 -x -e '--bootstrap' "$WORK/dncmd" | sed -n 2p)" "192.0.2.53,*"
 
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
