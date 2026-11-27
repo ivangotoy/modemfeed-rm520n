@@ -145,7 +145,7 @@ function selectInput(obj, key, choices, cb) {
 			if (cb) cb();
 		}
 	}, choices.map(function(c) {
-		return E('option', c[0] === obj[key] ? { value: c[0], selected: 'selected' } : { value: c[0] }, c[1]);
+		return E('option', c[0] === obj[key] ? { value: c[0], selected: 'selected' } : { value: c[0] }, [ c[1] ]);
 	}));
 }
 
@@ -1074,13 +1074,13 @@ return baseclass.extend({
 			tasks.push(L.resolveDefault(setFlags({ done: '1' }), null));
 
 			return callHooks(hookState()).catch(function(e) {
-				ui.addNotification(null, E('p', _('Hooks could not be started: %s').format(e.message)), 'warning');
+				ui.addNotification(null, E('p', {}, [ _('Hooks could not be started: %s').format(e.message) ]), 'warning');
 
 				return [];
 			}).then(function(results) {
 				results.filter(function(r) { return r.code !== 0; }).forEach(function(r) {
-					ui.addNotification(null, E('p', _('Hook %s failed (exit code %d): %s')
-						.format(r.name, r.code, r.output || '-')), 'warning');
+					ui.addNotification(null, E('p', {}, [ _('Hook %s failed (exit code %d): %s')
+						.format(r.name, r.code, r.output || '-') ]), 'warning');
 				});
 
 				return Promise.all(tasks);
@@ -1088,7 +1088,7 @@ return baseclass.extend({
 				.then(function() { return uci.save(); })
 				.then(function() { return ui.changes.apply(true); })
 				.catch(function(e) {
-					ui.addNotification(null, E('p', e.message), 'danger');
+					ui.addNotification(null, E('p', {}, [ e.message ]), 'danger');
 				});
 		}
 
@@ -1109,7 +1109,7 @@ return baseclass.extend({
 
 			ui.showModal(_('Apply configuration'), [
 				E('p', _('These changes will be applied. The router rolls back automatically when the web interface becomes unreachable.')),
-				E('pre', { 'class': 'wz-pre' }, previewLines().join('\n') || _('No changes')),
+				E('pre', { 'class': 'wz-pre' }, [ previewLines().join('\n') || _('No changes') ]),
 				E('div', { 'class': 'right' }, [
 					E('button', {
 						'class': 'btn cbi-button cbi-button-neutral',

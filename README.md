@@ -35,7 +35,8 @@ from the fork, use its clone URL in the `src-git modemfeed` line instead.
 `sh tests/run.sh` runs offline checks: `sh -n`/`bash -n` on shell
 scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
 (when installed), shellcheck SC2070/SC2104/SC2105 (when installed), LuCI
-view tests under node (modeminfo, smstools3, qemu-vms, telegrambot), a check
+view tests under node (modeminfo, smstools3, qemu-vms, telegrambot,
+wizzard), a check
 that every LuCI ACL exec grant has a caller, parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`;
