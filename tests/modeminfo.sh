@@ -155,6 +155,10 @@ new_case quectel-eg915u-lte
 add_modem 0 ttyUSB2 2c7c0901 quectel-eg915u-lte.txt
 run_modeminfo
 expect 1 "device=Quectel EG915U" "mode=LTE" "sinr=6.5" "rsrp=-97"
+new_case quectel-eg912u-lte
+add_modem 0 ttyUSB2 2c7c0901 quectel-eg912u-lte.txt
+run_modeminfo
+expect 1 "device=Quectel EG912U" "mode=LTE" "sinr=12" "rsrp=-97"
 
 new_case quectel-rm520n-wcdma
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-wcdma.txt
