@@ -5,7 +5,8 @@
 // must be passed as an array child. selectInput is cut out of the module and
 // rendered with the E() stand-in of tests/lib/luci-dom.js; the notification
 // and apply-preview sinks sit inside a closure and are checked by source
-// shape only.
+// shape only. The Wi-Fi step's checks (wifiError) are run against the limits
+// of OpenWrt's wifi scripts.
 // Usage: node tests/luci-wizzard.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -31,6 +32,33 @@ if (m) {
 	const out = html(selectInput({ modem: '/sys/devices/x' }, 'modem', [ [ '/sys/devices/x', label ] ]));
 	ok('modem label markup in the option', /<img/.test(out), false);
 	ok('modem label shown as text', out.includes('Example &#60;img src=x onerror=alert(1)&#62; &#38; Co (#0)'), true);
+}
+
+// The Wi-Fi step must refuse what OpenWrt's wifi scripts reject: an SSID of
+// more than 32 bytes (hostapd config_file.c "invalid SSID") and a key that is
+// neither 8-63 characters nor 64 hex digits (hostapd.sh INVALID_WPA_PSK,
+// wifi ap.uc key_kind), counted in UTF-8 bytes; 64 hex digits are a raw
+// PSK only WPA2 can use. wifiError is cut out of the module.
+const w = src.match(/^function utf8Length\([\s\S]*?^}\n\nfunction wifiError\([\s\S]*?^}\n/m);
+ok('wifiError found', !!w, true);
+if (w) {
+	const wifiError = new Function('_', w[0] + '\nreturn wifiError;')(s => s);
+	const err = (ssid, enc, key) => !!wifiError({ ssid, enc, key });
+	ok('ASCII SSID of 32 bytes accepted', err('a'.repeat(32), 'psk2', 'password1'), false);
+	ok('SSID of 20 Cyrillic letters (40 bytes) refused', err('\u0441'.repeat(20), 'psk2', 'password1'), true);
+	ok('empty SSID refused', err('', 'psk2', 'password1'), true);
+	ok('key of 7 characters refused', err('ex', 'psk2', 'k'.repeat(7)), true);
+	ok('key of 63 characters accepted', err('ex', 'psk2', 'k'.repeat(63)), false);
+	ok('key of 64 hex digits accepted', err('ex', 'psk2', 'a1'.repeat(32)), false);
+	ok('key of 64 other characters refused', err('ex', 'psk2', 'k'.repeat(64)), true);
+	ok('key of 70 characters refused', err('ex', 'sae', 'k'.repeat(70)), true);
+	ok('key of 40 Cyrillic letters (80 bytes) refused', err('ex', 'psk2', '\u0441'.repeat(40)), true);
+	ok('key of 31 Cyrillic letters (62 bytes) accepted', err('ex', 'psk2', '\u0441'.repeat(31)), false);
+	ok('64 hex digits refused for SAE', err('ex', 'sae', 'a1'.repeat(32)), true);
+	ok('64 hex digits refused for WPA2/WPA3', err('ex', 'sae-mixed', 'a1'.repeat(32)), true);
+	// shape: the Wi-Fi step uses it
+	ok('shape: Wi-Fi step validate calls wifiError', /var e = wifiError\(r\);\s*if \(e\) return e;/.test(src), true);
+	ok('open network needs no key', err('ex', 'none', ''), false);
 }
 
 // shape: these children carry hook output, error messages and the user's

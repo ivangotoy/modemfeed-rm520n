@@ -265,6 +265,31 @@ function isIPv4(v) {
 		v.split('.').every(function(o) { return +o <= 255; });
 }
 
+/*
+ * Wi-Fi values the wifi scripts would reject after apply, leaving the AP down:
+ * hostapd takes 1-32 bytes of SSID and a passphrase of 8-63 bytes (UTF-8);
+ * 64 hex digits are a raw PSK, which WPA2 accepts but SAE cannot use
+ * (hostapd config_file.c, wifi-scripts hostapd.sh and ap.uc key_kind).
+ */
+function utf8Length(str) {
+	return new TextEncoder().encode(str).length;
+}
+
+function wifiError(r) {
+	if (!r.ssid)
+		return _('Enter the network name.');
+	if (utf8Length(r.ssid) > 32)
+		return _('The network name must not be longer than 32 bytes (letters outside Latin take 2-4 bytes).');
+	if (r.enc === 'none')
+		return;
+	if (r.key.length < 8)
+		return _('Wi-Fi password must have at least 8 characters.');
+	if (r.enc === 'psk2' && /^[0-9a-fA-F]{64}$/.test(r.key))
+		return;
+	if (utf8Length(r.key) > 63)
+		return _('Wi-Fi password must not be longer than 63 bytes (letters outside Latin take 2-4 bytes).');
+}
+
 function isTunnel(u) {
 	return u.type === 'wired' && (u.proto === 'pptp' || u.proto === 'l2tp');
 }
@@ -778,9 +803,10 @@ return baseclass.extend({
 						var r = list[i];
 
 						if (!r.on && !s.wifiSame) continue;
-						if (!r.ssid) return _('Enter the network name.');
-						if (r.enc !== 'none' && r.key.length < 8)
-							return _('Wi-Fi password must have at least 8 characters.');
+
+						var e = wifiError(r);
+
+						if (e) return e;
 					}
 				}
 			},
