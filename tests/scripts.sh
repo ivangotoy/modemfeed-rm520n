@@ -211,6 +211,20 @@ sed -i '/^dnsd.main.bootstrap=192.0.2.53 \[/d' "$WORK/uci"
 dnsd_start
 ok "bootstrap with a glob character" "$(grep -A1 -x -e '--bootstrap' "$WORK/dncmd" | sed -n 2p)" "192.0.2.53,*"
 
+
+# microdns (source shape check, the C code is not compiled here): a thread
+# runs on musl's default 128 KiB stack (musl src/internal/pthread_impl.h
+# DEFAULT_STACK_SIZE), so a pthread start routine (static void *f(void *))
+# must not keep two DNS_MAX (64 KiB) arrays in automatic storage.
+new_case microdns-thread-stack
+ok "pthread routines with two or more automatic DNS_MAX arrays" "$(awk '
+	/^static void \*$/ { want = 1; next }
+	want && /^[a-z_]+\(void \*[a-z]*\)$/ { fn = $0; sub(/\(.*/, "", fn); infn = 1; n = 0; want = 0; next }
+	{ want = 0 }
+	infn && /^    [a-z].*\[DNS_MAX\];/ && !/static/ { n++ }
+	infn && /^}/ { if (n >= 2) printf "%s ", fn; infn = 0 }
+' "$TOP/packages/net/microdns/src/microdns.c")" ""
+
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
 # string (numerically 0100200300 equals 100200300), and the SMS text must

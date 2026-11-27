@@ -315,10 +315,19 @@ tcp_worker(void *arg)
 {
     int client = *(int *)arg;
     unsigned char hdr[2];
-    unsigned char query[DNS_MAX];
-    unsigned char answer[DNS_MAX];
+    /* two DNS_MAX buffers do not fit the 128 KiB default thread stack of
+     * musl: keep them on the heap */
+    unsigned char *query = malloc(DNS_MAX);
+    unsigned char *answer = malloc(DNS_MAX);
 
     free(arg);
+
+    if (!query || !answer) {
+        free(query);
+        free(answer);
+        close(client);
+        return NULL;
+    }
 
     for (;;) {
         size_t qlen, alen = 0;
@@ -348,6 +357,8 @@ tcp_worker(void *arg)
             break;
     }
 
+    free(query);
+    free(answer);
     close(client);
     return NULL;
 }
