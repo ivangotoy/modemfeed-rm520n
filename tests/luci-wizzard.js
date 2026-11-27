@@ -61,6 +61,24 @@ if (w) {
 	ok('open network needs no key', err('ex', 'none', ''), false);
 }
 
+// Static uplink DNS servers: netifd silently drops every entry inet_pton
+// rejects (netifd interface-ip.c interface_add_dns_server), so the wizard
+// must refuse them. dnsError is cut out of the module with isIPv4.
+const d = src.match(/^function isIPv4\([\s\S]*?^}\n/m);
+const de = src.match(/^function dnsError\([\s\S]*?^}\n/m);
+ok('dnsError found', !!(d && de), true);
+if (d && de) {
+	// LuCI's String.prototype.format stand-in: the message names the entries
+	const fmt = s => ({ format: (...a) => s.replace('%s', a.join(' ')) });
+	const dnsError = new Function('_', d[0] + de[0] + '\nreturn dnsError;')(fmt);
+	ok('no DNS servers accepted', !!dnsError(''), false);
+	ok('IPv4 and IPv6 servers accepted', !!dnsError('192.0.2.53, 2001:db8::53'), false);
+	ok('host name refused', !!dnsError('192.0.2.53 dns.example.com'), true);
+	ok('mistyped address refused', !!dnsError('192.0.2.300'), true);
+	ok('message names the bad entry', dnsError('192.0.2.53 dns.example.com'), 'DNS servers must be IPv4 or IPv6 addresses: dns.example.com');
+}
+ok('shape: static uplink validate calls dnsError', /base === 'static' && dnsError\(u\.dns\)/.test(src), true);
+
 // shape: these children carry hook output, error messages and the user's
 // values; each must be an array, not a bare string
 const shapes = [

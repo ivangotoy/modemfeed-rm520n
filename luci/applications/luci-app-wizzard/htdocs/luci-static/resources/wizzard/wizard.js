@@ -290,6 +290,19 @@ function wifiError(r) {
 		return _('Wi-Fi password must not be longer than 63 bytes (letters outside Latin take 2-4 bytes).');
 }
 
+/*
+ * DNS servers of a static uplink, separated by spaces or commas: netifd drops
+ * every entry that is not an IPv4 or IPv6 address without telling anyone.
+ */
+function dnsError(dns) {
+	var bad = (dns || '').split(/[\s,]+/).filter(function(a) {
+		return a && !isIPv4(a) && !(a.indexOf(':') >= 0 && /^[0-9A-Fa-f:.]+$/.test(a) && a.split('::').length <= 2);
+	});
+
+	if (bad.length)
+		return _('DNS servers must be IPv4 or IPv6 addresses: %s').format(bad.join(' '));
+}
+
 function isTunnel(u) {
 	return u.type === 'wired' && (u.proto === 'pptp' || u.proto === 'l2tp');
 }
@@ -749,6 +762,8 @@ return baseclass.extend({
 							if (base === 'static' &&
 							    (!isIPv4(u.ipaddr) || !isIPv4(u.netmask) || !isIPv4(u.gateway)))
 								return _('Static address, netmask and gateway must be valid IPv4 addresses.');
+							if (base === 'static' && dnsError(u.dns))
+								return dnsError(u.dns);
 						}
 						else {
 							if (!u.modem) return _('Choose a modem.');
