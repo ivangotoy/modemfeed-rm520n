@@ -1,14 +1,14 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=vless-core-cli
-PKG_VERSION:=2.0.0
+PKG_VERSION:=2.0.2
 PKG_RELEASE:=3
 PKG_GIT_DIR:=$(dir $(firstword $(MAKEFILE_LIST)))
 PKG_GIT_COMMIT:=$(shell git -C $(PKG_GIT_DIR) rev-parse --short HEAD 2>/dev/null || echo unknown)
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/notfence/vless-core-cli/tar.gz/v$(PKG_VERSION)?
-PKG_HASH:=d9212ce3955f7824fa9113c34df14570f52a6ad62f47e7e2a7d1a5dbd13cada4
+PKG_HASH:=eefe309bb50034c74eed589242db72a80c5f0cc6dacf03c6bad2da392e7f7e8e
 
 PKG_MAINTAINER:=Konstantine Shevlakov <kosnt.shell@gmail.com>
 PKG_LICENSE_FILES:=THIRD_PARTY_LICENSES.txt
@@ -23,7 +23,12 @@ define Package/vless-core-cli
   SUBMENU:=Web Servers/Proxies
   TITLE:=Standalone C proxy client (VLESS/Trojan/VMess/SS) with local SOCKS5
   URL:=https://github.com/notfence/vless-core-cli
-  DEPENDS:=+libopenssl
+  DEPENDS:=\
+	+libopenssl \
+	+zlib \
+	+libbrotli \
+	+libzstd \
+	+(arm||armeb||mips||mipsel||powerpc):libatomic
 endef
 
 define Package/vless-core-cli/description
@@ -41,7 +46,7 @@ define Build/Compile
 		-I$(PKG_BUILD_DIR)/include $(PKG_BUILD_DIR)/src/*.c \
 		-DVLESS_CORE_COMMIT='"git~$(PKG_GIT_COMMIT)"'\
 		-o $(PKG_BUILD_DIR)/vless-core \
-		$(TARGET_LDFLAGS) -lssl -lcrypto -lpthread
+		$(TARGET_LDFLAGS) -lssl -lcrypto -lpthread -lz -lbrotlidec -lzstd
 endef
 
 define Package/vless-core-cli/install
