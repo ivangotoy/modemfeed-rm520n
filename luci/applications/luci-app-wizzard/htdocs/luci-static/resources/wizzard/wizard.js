@@ -1205,7 +1205,7 @@ return baseclass.extend({
 
 			dom.content(root, [
 				E('div', { 'class': 'wz-steps' }, dots),
-				s.error ? E('div', { 'class': 'wz-error' }, s.error) : '',
+				s.error ? E('div', { 'class': 'wz-error' }, [ s.error ]) : '',
 				E('div', { 'class': 'wz-body' }, E('div', { 'class': 'wz-card' }, [ E('h3', st.title) ].concat(st.body()))),
 				E('div', { 'class': 'wz-skip' }, checkbox(s, 'hide', _('Do not show this wizard automatically next time'), function() {
 					L.resolveDefault(setFlags({ hide: s.hide ? '1' : '0' }), null);

@@ -8,7 +8,7 @@
 # node --check for .js, JSON.parse for .json, luac -p for Lua when available.
 # With node, tests/luci-*.js also render luci-app-modeminfo/smstools3/qemu-vms views,
 # the luci-app-telegrambot enable flag, luci-app-wizzard device strings and
-# Wi-Fi checks,
+# Wi-Fi/DNS checks,
 # and check that every LuCI ACL exec grant has a caller.
 # Exit status is non-zero if any check fails.
 

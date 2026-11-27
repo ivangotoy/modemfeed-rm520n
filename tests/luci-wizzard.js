@@ -5,8 +5,8 @@
 // must be passed as an array child. selectInput is cut out of the module and
 // rendered with the E() stand-in of tests/lib/luci-dom.js; the notification
 // and apply-preview sinks sit inside a closure and are checked by source
-// shape only. The Wi-Fi step's checks (wifiError) are run against the limits
-// of OpenWrt's wifi scripts.
+// shape only, as is the step error box. The Wi-Fi and DNS checks (wifiError,
+// dnsError) are run against the limits of the wifi scripts and netifd.
 // Usage: node tests/luci-wizzard.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -86,6 +86,7 @@ if (d && de) {
 	ok('IPv6 with an IPv4 tail accepted', !!dnsError('::ffff:192.0.2.53'), false);
 	ok('"::1" accepted', !!dnsError('::1'), false);
 	ok('message names the bad entry', dnsError('192.0.2.53 dns.example.com'), 'DNS servers must be IPv4 or IPv6 addresses: dns.example.com');
+	ok('message carries the typed entry verbatim', dnsError('<img/src=x/onerror=alert(1)>'), 'DNS servers must be IPv4 or IPv6 addresses: <img/src=x/onerror=alert(1)>');
 }
 ok('shape: static uplink validate calls dnsError', /base === 'static' && dnsError\(u\.dns\)/.test(src), true);
 
@@ -95,6 +96,8 @@ const shapes = [
 	[ 'hook start error notification', /E\('p', \{\}, \[ _\('Hooks could not be started: %s'\)\.format\(e\.message\) \]\)/ ],
 	[ 'hook failure notification', /E\('p', \{\}, \[ _\('Hook %s failed \(exit code %d\): %s'\)\s*\.format\(r\.name, r\.code, r\.output \|\| '-'\) \]\)/ ],
 	[ 'apply error notification', /E\('p', \{\}, \[ e\.message \]\)/ ],
+	// the step error can carry typed text (dnsError names the bad entries)
+	[ 'step error box', /s\.error \? E\('div', \{ 'class': 'wz-error' \}, \[ s\.error \]\) : ''/ ],
 	[ 'apply preview', /E\('pre', \{ 'class': 'wz-pre' \}, \[ previewLines\(\)\.join\('\\n'\) \|\| _\('No changes'\) \]\)/ ]
 ];
 for (const [ name, re ] of shapes)
