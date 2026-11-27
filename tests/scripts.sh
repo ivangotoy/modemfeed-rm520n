@@ -113,7 +113,7 @@ if [ -n "$JQ" ]; then
 	printf 'To: 491700000002\nModem: GSM1\nSent: 26-11-14 11:00:00\nSending_time: 1\n\nline one "q" a\\b\nline two [x]\n' > "$WORK/spool/sms/sent/GSM1.out1"
 	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" recv > "$WORK/recv.json" 2> /dev/null
 	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" sent > "$WORK/sent.json" 2> /dev/null
-	ok "inbox message" "$("$JQ" -r '.recv[0].content' "$WORK/recv.json" 2>&1)" 'say "hi" a\b [x] Moscow ^<br />'
+	ok "inbox message" "$("$JQ" -r '.recv[0].content' "$WORK/recv.json" 2>&1)" 'say "hi" a\b [x] Moscow ^'
 	ok "outbox message" "$("$JQ" -r '.sent[0].content' "$WORK/sent.json" 2>&1)" 'line one "q" a\b
 line two [x]'
 	# header fields come from the header block only: body lines such as
@@ -126,6 +126,10 @@ line two [x]'
 	ok "outbox list is valid JSON" "$("$JQ" -e . "$WORK/sent.json" > /dev/null 2>&1 && echo valid)" valid
 	ok "outbox header fields" "$("$JQ" -r '.sent[] | select(.filename == "GSM1.out2") | .modem + "|" + .to + "|" + .sent + "|" + .time' "$WORK/sent.json" 2>&1)" 'GSM1|4917"02|26-11-14 12:00:00|2'
 	ok "inbox list is valid JSON" "$("$JQ" -e . "$WORK/recv.json" > /dev/null 2>&1 && echo valid)" valid
+	ok "inbox message over several lines" "$("$JQ" -r '.recv[] | select(.filename == "GSM1.in2") | .content' "$WORK/recv.json" 2>&1)" 'From: Alice
+Modem: GSM9
+Sent: x
+Received: y'
 	ok "inbox header fields" "$("$JQ" -r '.recv[] | select(.filename == "GSM1.in2") | .modem + "|" + .from + "|" + .srecv + "|" + .drecv' "$WORK/recv.json" 2>&1)" 'GSM1|491700000003|26-11-14 12:00:00|26-11-14 12:00:05'
 else
 	echo "SKIP msg-control-json: no jq"

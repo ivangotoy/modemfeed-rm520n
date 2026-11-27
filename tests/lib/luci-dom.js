@@ -2,6 +2,7 @@
 // E() stand-in that follows LuCI's dom.append() (luci-base luci.js): array
 // items become text nodes, a bare string is assigned to innerHTML. html()
 // serializes a tree so tests can check what reached the page as markup.
+// Nodes keep their attributes in .attrs (html() leaves them out).
 
 const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const isNode = x => x && typeof x === 'object' && Array.isArray(x.kids);
@@ -20,7 +21,7 @@ function E(tag, attrs, children) {
 		children = attrs;
 		attrs = {};
 	}
-	const node = { tag, kids: [], append(c) { add(this, isNode(c) ? c : [ c ]); } };
+	const node = { tag, attrs, kids: [], append(c) { add(this, isNode(c) ? c : [ c ]); } };
 	add(node, children);
 	return node;
 }

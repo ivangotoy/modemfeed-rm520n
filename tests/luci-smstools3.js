@@ -30,18 +30,33 @@ function render(file, data) {
 	const names = Object.keys(deps);
 	const src = fs.readFileSync(path.join(VIEWS, file), 'utf8');
 	const view = new Function(...names, src)(...names.map(n => deps[n]));
-	return html(view.render(JSON.stringify(data)));
+	return view.render(JSON.stringify(data));
 }
 
-const inbox = render('in.js', { recv: [ { filename: 'GSM1.example', modem: 'GSM1',
-	srecv: '26-11-14 10:00:00', drecv: '26-11-14 10:00:05', from: EVIL, content: EVIL } ] });
+// the element whose text child equals TEXT
+function holder(n, text) {
+	if (!n || !n.kids) return null;
+	if (n.kids.some(k => k.text === text)) return n;
+	for (const k of n.kids) { const h = holder(k, text); if (h) return h; }
+	return null;
+}
+
+const inbox = html(render('in.js', { recv: [ { filename: 'GSM1.example', modem: 'GSM1',
+	srecv: '26-11-14 10:00:00', drecv: '26-11-14 10:00:05', from: EVIL, content: EVIL } ] }));
 ok('in.js: message rendered', inbox.indexOf('GSM1') >= 0);
 ok('in.js: sender and text are escaped', inbox.indexOf('<img') < 0);
 
-const outbox = render('out.js', { sent: [ { filename: 'GSM1.example', modem: 'GSM1',
-	sent: '26-11-14 10:00:00', time: '5', to: EVIL, content: EVIL } ] });
+const outbox = html(render('out.js', { sent: [ { filename: 'GSM1.example', modem: 'GSM1',
+	sent: '26-11-14 10:00:00', time: '5', to: EVIL, content: EVIL } ] }));
 ok('out.js: message rendered', outbox.indexOf('GSM1') >= 0);
 ok('out.js: recipient and text are escaped', outbox.indexOf('<img') < 0);
+
+// msg_control gives the inbox text with line breaks; the cell keeps them
+const lines = 'line one\nline two';
+const cell = holder(render('in.js', { recv: [ { filename: 'GSM1.example', modem: 'GSM1',
+	srecv: '26-11-14 10:00:00', drecv: '26-11-14 10:00:05', from: '491700000001', content: lines } ] }), lines);
+ok('in.js: line breaks of the message kept (white-space: pre-wrap)',
+	!!cell && /white-space:\s*pre-wrap/.test((cell.attrs || {}).style || ''));
 
 console.log('luci-app-smstools3 view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

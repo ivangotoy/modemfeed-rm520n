@@ -32,7 +32,7 @@ function recv_msg(){
 	from=$(printf '%s\n' "$head" | awk '/^From:/{print $2; exit}')
 	srecv=$(printf '%s\n' "$head" | awk '/^Sent:/{sub(/^Sent: */, ""); print; exit}')
 	drecv=$(printf '%s\n' "$head" | awk '/^Received:/{sub(/^Received: */, ""); print; exit}')
-	msg=$(echo "$1" | sed -e '1,/^$/ d' | tr -d '\r' | awk '{printf "%s<br />",$0} END {print ""}')
+	msg=$(echo "$1" | sed -e '1,/^$/ d' | tr -d '\r')
 
 	# jq processing
 	modem_json=$(jq -Rn --arg str "$modem" '$str')

@@ -73,7 +73,8 @@ return view.extend({
 					E('td', { 'class': 'td left', 'data-title': tableHeaders[1], 'width': '10%' }, [ obj.recv[i].srecv ]),
 					E('td', { 'class': 'td left', 'data-title': tableHeaders[2], 'width': '10%' }, [ obj.recv[i].drecv ]),
 					E('td', { 'class': 'td left', 'data-title': tableHeaders[3], 'width': '20%' }, [ from ]),
-					E('td', { 'class': 'td left', 'data-title': tableHeaders[4], 'width': '45%' }, [ obj.recv[i].content ]),
+					E('td', { 'class': 'td left', 'data-title': tableHeaders[4], 'width': '45%' },
+						E('div', { 'style': 'white-space: pre-wrap; word-wrap: break-word;' }, [ obj.recv[i].content ])),
 					E('td', { 'class': 'td left', 'data-title': tableHeaders[5], 'width': '5%' }, 
 						E('button', {
 							'class': 'cbi-button cbi-button-remove',
