@@ -244,6 +244,27 @@ done
 ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
 	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|"
 
+
+# telegrambot wll_list.sh: the DHCP host name in /tmp/dhcp.leases is chosen
+# by the LAN client; it must not run as shell code in awk system() nor act
+# as a printf format. iw is a stub, /tmp relocated.
+new_case telegrambot-wll-list
+mkdir -p "$WORK/binw2" "$WORK/tmpw"
+printf '#!/bin/sh\n[ "$2" = wlan0 ] && echo "Station 02:00:00:00:00:01 (on wlan0)"\n:\n' > "$WORK/binw2/iw"
+chmod 755 "$WORK/binw2/iw"
+sed "s#/tmp/#$WORK/tmpw/#g" "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/wll_list.sh" > "$WORK/wll.sh"
+wll() { # HOSTNAME
+	printf '%s\n' "1700000000 02:00:00:00:00:01 192.0.2.21 $1 *" > "$WORK/tmpw/dhcp.leases"
+	(cd "$WORK/tmpw" && env -i PATH="$WORK/binw2:$WORK/bin" "$SH" "$WORK/wll.sh" > "$WORK/out" 2> /dev/null)
+}
+wll "x;:>$WORK/injected"
+ok "lease host name run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+ok "lease host name shown" "$(grep -c "^Device: x;:>$WORK/injected\$" "$WORK/out")" 1
+wll "x';:>$WORK/injected;'"
+ok "lease host name with quotes run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+wll "ex%s%dample"
+ok "lease host name as a printf format" "$(grep -c '^Device: ex%s%dample$' "$WORK/out")" 1
+
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
 # string (numerically 0100200300 equals 100200300), and the SMS text must

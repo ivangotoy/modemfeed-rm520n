@@ -12,7 +12,9 @@ do
 	do
 		line=$(cat /tmp/dhcp.leases | grep ${lease})
 		if [ $? == 0 ]; then
-			echo "${line}" | awk '{gsub( "*","\\*" ); gsub( "_","\\_" ); printf "Device: " $4 "\nIP: " $3 "\nMac: " toupper($2) "\nState: ";system("./functions/get_ping.sh "$4" 1");printf "\n"}'
+			# the host name is chosen by the DHCP client: print it with %s and
+			# pass it to the shell in single quotes
+			echo "${line}" | awk '{gsub( "\\*","\\*" ); gsub( "_","\\_" ); n = split($4, p, "\047"); h = p[1]; for (i = 2; i <= n; i++) h = h "\047\\\047\047" p[i]; printf "Device: %s\nIP: %s\nMac: %s\nState: ", $4, $3, toupper($2);system("./functions/get_ping.sh \047" h "\047 1");printf "\n"}'
 		else
 			cat /proc/net/arp | grep ${lease} | awk '{gsub( "_","\\_" ); printf "IP: " $1 "\nMac: " toupper($4) "\nState: ";system("./functions/get_ping.sh "$1" 1");printf "\n"}'
 		fi
