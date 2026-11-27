@@ -40,7 +40,8 @@ wizzard), a check
 that every LuCI ACL exec grant has a caller, parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`;
-its Lua cases need a lua interpreter and are skipped without one; it also
+its Lua cases need a lua interpreter and its msg_control JSON case needs
+jq, they are skipped without them; it also
 checks that no microdns thread keeps two 64 KiB buffers on its stack, by
 reading the C source, which is not compiled) and a check that no Makefile
 defines a misnamed `Package.<name>` section.

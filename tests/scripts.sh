@@ -99,6 +99,27 @@ ok "file outside the spool kept" "$([ -f "$WORK/victim" ] && echo kept)" kept
 env -i PATH="$WORK/bin" "$SH" "$WORK/msg_control" delete GSM1.example
 ok "message deleted" "$([ -f "$WORK/spool/sms/incoming/GSM1.example" ] || echo deleted)" deleted
 
+# msg_control recv/sent: the inbox and outbox lists are JSON built with jq;
+# quotes, backslashes and line breaks in a message must give valid JSON
+# that holds the text as typed (needs jq; skipped without it).
+new_case msg-control-json
+JQ=$(command -v jq || true)
+if [ -n "$JQ" ]; then
+	mkdir -p "$WORK/binm"
+	for t in jq find sort basename sed awk cat tr; do
+		p=$(command -v "$t") && ln -s "$p" "$WORK/binm/$t"
+	done
+	printf 'From: 491700000001\nModem: GSM1\nSent: 26-11-14 10:00:00\nReceived: 26-11-14 10:00:05\n\nsay "hi" a\\b [x] Moscow ^\r\n' > "$WORK/spool/sms/incoming/GSM1.in1"
+	printf 'To: 491700000002\nModem: GSM1\nSent: 26-11-14 11:00:00\nSending_time: 1\n\nline one "q" a\\b\nline two [x]\n' > "$WORK/spool/sms/sent/GSM1.out1"
+	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" recv > "$WORK/recv.json" 2> /dev/null
+	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" sent > "$WORK/sent.json" 2> /dev/null
+	ok "inbox message" "$("$JQ" -r '.recv[0].content' "$WORK/recv.json" 2>&1)" 'say "hi" a\b [x] Moscow ^<br />'
+	ok "outbox message" "$("$JQ" -r '.sent[0].content' "$WORK/sent.json" 2>&1)" 'line one "q" a\b
+line two [x]'
+else
+	echo "SKIP msg-control-json: no jq"
+fi
+
 # telegrambot: a message whose entities list several bot_command lines must
 # still be recognised as a command (unquoted [ $(...) != "" ] broke on it).
 new_case telegrambot-command-check
