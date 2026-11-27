@@ -278,11 +278,13 @@ wll() { # HOSTNAME
 	printf '%s\n' "1700000000 02:00:00:00:00:01 192.0.2.21 $1 *" > "$WORK/tmpw/dhcp.leases"
 	(cd "$WORK/tmpw" && env -i PATH="$WORK/binw2:$WORK/bin" "$SH" "$WORK/wll.sh" > "$WORK/out" 2> /dev/null)
 }
-wll "x;:>$WORK/injected"
-ok "lease host name run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
-ok "lease host name shown" "$(grep -c "^Device: x;:>$WORK/injected\$" "$WORK/out")" 1
-wll "x';:>$WORK/injected;'"
-ok "lease host name with quotes run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+# the targets are relative (the cwd is $WORK/tmpw): the plugin rewrites "_"
+# in the lease line, so the name must not depend on the scratch path
+wll "x;:>injected"
+ok "lease host name run as shell code" "$(cat "$WORK/tmpw/injected" 2> /dev/null && echo injected)" ""
+ok "lease host name shown" "$(grep -c '^Device: x;:>injected$' "$WORK/out")" 1
+wll "x';:>injected;'"
+ok "lease host name with quotes run as shell code" "$(cat "$WORK/tmpw/injected" 2> /dev/null && echo injected)" ""
 wll "ex%s%dample"
 ok "lease host name as a printf format" "$(grep -c '^Device: ex%s%dample$' "$WORK/out")" 1
 
