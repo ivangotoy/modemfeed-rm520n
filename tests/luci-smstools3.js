@@ -58,5 +58,10 @@ const cell = holder(render('in.js', { recv: [ { filename: 'GSM1.example', modem:
 ok('in.js: line breaks of the message kept (white-space: pre-wrap)',
 	!!cell && /white-space:\s*pre-wrap/.test((cell.attrs || {}).style || ''));
 
+const sentCell = holder(render('out.js', { sent: [ { filename: 'GSM1.example', modem: 'GSM1',
+	sent: '26-11-14 10:00:00', time: '5', to: '491700000002', content: lines } ] }), lines);
+ok('out.js: line breaks of the message kept (white-space: pre-wrap)',
+	!!sentCell && /white-space:\s*pre-wrap/.test((sentCell.attrs || {}).style || ''));
+
 console.log('luci-app-smstools3 view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
