@@ -2,29 +2,36 @@
 
 IFS=$'\n'
 
+# header block of a message file (up to the first empty line): header
+# fields are read from it only, never from the message text
+header() {
+	printf '%s\n' "$1" | sed '/^$/q'
+}
+
 function send_msg(){
 	local filename=$(basename "$2")
-	modem=$(echo "$1" | awk '/Modem:/{print $2}')
-	to=$(echo "$1" | awk '/To:/{print $2}')
-	sent=$(echo "$1" | awk '/Sent:/{gsub("Sent: ","");print $0}')
-	time=$(echo "$1" | awk '/Sending_time:/{print $2}')
+	local head=$(header "$1")
+	modem=$(printf '%s\n' "$head" | awk '/^Modem:/{print $2; exit}')
+	to=$(printf '%s\n' "$head" | awk '/^To:/{print $2; exit}')
+	sent=$(printf '%s\n' "$head" | awk '/^Sent:/{sub(/^Sent: */, ""); print; exit}')
+	time=$(printf '%s\n' "$head" | awk '/^Sending_time:/{print $2; exit}')
 	msg=$(echo "$1" | sed -e '1,/^$/ d')
 
-	# jq processing
-	modem_json=$(jq -Rn --arg str "$modem" '$str')
-	msg_json=$(jq -Rn --arg str "$msg" '$str')
-
-	string="{ \"filename\": \"$filename\", \"modem\": $modem_json, \"to\": \"$to\", \"sent\": \"$sent\", \"time\": \"$time\", \"content\": $msg_json },"
+	# jq builds the object, so every value is escaped
+	string="$(jq -cn --arg filename "$filename" --arg modem "$modem" --arg to "$to" \
+		--arg sent "$sent" --arg time "$time" --arg content "$msg" \
+		'{ filename: $filename, modem: $modem, to: $to, sent: $sent, time: $time, content: $content }'),"
 }
 
 
 function recv_msg(){
 	local filename=$(basename "$2")
 	local modem from srecv drecv msg
-	modem=$(echo "$1" | awk '/Modem:/{print $2}')
-	from=$(echo "$1" | awk '/From:/{print $2}')
-	srecv=$(echo "$1" | awk '/Sent:/{gsub("Sent: ","");print $0}')
-	drecv=$(echo "$1" | awk '/Received:/{gsub("Received: ","");print $0}')
+	local head=$(header "$1")
+	modem=$(printf '%s\n' "$head" | awk '/^Modem:/{print $2; exit}')
+	from=$(printf '%s\n' "$head" | awk '/^From:/{print $2; exit}')
+	srecv=$(printf '%s\n' "$head" | awk '/^Sent:/{sub(/^Sent: */, ""); print; exit}')
+	drecv=$(printf '%s\n' "$head" | awk '/^Received:/{sub(/^Received: */, ""); print; exit}')
 	msg=$(echo "$1" | sed -e '1,/^$/ d' | tr -d '\r' | awk '{printf "%s<br />",$0} END {print ""}')
 
 	# jq processing
@@ -34,7 +41,7 @@ function recv_msg(){
 	drecv_json=$(jq -Rn --arg str "$drecv" '$str')
 	msg_json=$(jq -Rn --arg str "$msg" '$str')
 
-	string="{ \"filename\": \"$filename\", \"modem\": $modem_json, \"from\": $from_json, \"srecv\": $srecv_json, \"drecv\": $drecv_json, \"content\": $msg_json },"
+	string="{ \"filename\": $(jq -Rn --arg str "$filename" '$str'), \"modem\": $modem_json, \"from\": $from_json, \"srecv\": $srecv_json, \"drecv\": $drecv_json, \"content\": $msg_json },"
 }
 
 
