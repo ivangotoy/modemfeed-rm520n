@@ -63,8 +63,9 @@ if (w) {
 
 // Static uplink DNS servers: netifd silently drops every entry inet_pton
 // rejects (netifd interface-ip.c interface_add_dns_server), so the wizard
-// must refuse them. dnsError is cut out of the module with isIPv4.
-const d = src.match(/^function isIPv4\([\s\S]*?^}\n/m);
+// must refuse them. dnsError is cut out of the module with isIPv4/isIPv6.
+const d = src.match(/^function isIPv4\([\s\S]*?^function isIPv6\([\s\S]*?^}\n/m) ||
+	src.match(/^function isIPv4\([\s\S]*?^}\n/m);
 const de = src.match(/^function dnsError\([\s\S]*?^}\n/m);
 ok('dnsError found', !!(d && de), true);
 if (d && de) {
@@ -75,6 +76,15 @@ if (d && de) {
 	ok('IPv4 and IPv6 servers accepted', !!dnsError('192.0.2.53, 2001:db8::53'), false);
 	ok('host name refused', !!dnsError('192.0.2.53 dns.example.com'), true);
 	ok('mistyped address refused', !!dnsError('192.0.2.300'), true);
+	// netifd parses with inet_pton (musl src/network/inet_pton.c): no
+	// leading zeros in IPv4 octets, eight IPv6 groups or one "::"
+	ok('IPv4 with a leading zero refused', !!dnsError('192.0.2.053'), true);
+	ok('IPv6 of two groups refused', !!dnsError('1:2'), true);
+	ok('IPv6 with two "::" refused', !!dnsError('2001:db8::1::2'), true);
+	ok('IPv6 group of five digits refused', !!dnsError('2001:db8::12345'), true);
+	ok('full IPv6 accepted', !!dnsError('2001:db8:0:0:0:0:0:53'), false);
+	ok('IPv6 with an IPv4 tail accepted', !!dnsError('::ffff:192.0.2.53'), false);
+	ok('"::1" accepted', !!dnsError('::1'), false);
 	ok('message names the bad entry', dnsError('192.0.2.53 dns.example.com'), 'DNS servers must be IPv4 or IPv6 addresses: dns.example.com');
 }
 ok('shape: static uplink validate calls dnsError', /base === 'static' && dnsError\(u\.dns\)/.test(src), true);

@@ -260,9 +260,34 @@ function wallToEpoch(str, zone) {
 	return Math.floor(e / 1000);
 }
 
+/* as inet_pton parses them (netifd): no leading zeros, octets up to 255 */
 function isIPv4(v) {
-	return /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(v) &&
-		v.split('.').every(function(o) { return +o <= 255; });
+	return /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(v);
+}
+
+/* eight groups of 1-4 hex digits, or fewer around one "::"; an IPv4 tail
+ * counts as two groups */
+function isIPv6(v) {
+	var halves = String(v).split('::');
+
+	if (halves.length > 2)
+		return false;
+
+	var groups = [].concat.apply([], halves.map(function(h) { return h === '' ? [] : h.split(':'); }));
+	var last = groups[groups.length - 1];
+	var v4 = last !== undefined && last.indexOf('.') >= 0;
+
+	if (v4 && (!isIPv4(last) || (halves.length === 2 && halves[1] === '')))
+		return false;
+
+	var hex = v4 ? groups.slice(0, -1) : groups;
+
+	if (!hex.every(function(g) { return /^[0-9A-Fa-f]{1,4}$/.test(g); }))
+		return false;
+
+	var n = hex.length + (v4 ? 2 : 0);
+
+	return halves.length === 2 ? n <= 7 : n === 8;
 }
 
 /*
@@ -296,7 +321,7 @@ function wifiError(r) {
  */
 function dnsError(dns) {
 	var bad = (dns || '').split(/[\s,]+/).filter(function(a) {
-		return a && !isIPv4(a) && !(a.indexOf(':') >= 0 && /^[0-9A-Fa-f:.]+$/.test(a) && a.split('::').length <= 2);
+		return a && !isIPv4(a) && !isIPv6(a);
 	});
 
 	if (bad.length)
