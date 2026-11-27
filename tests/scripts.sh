@@ -156,6 +156,56 @@ ok "atinout left running after rpcd's SIGKILL" "$alive" ""
 [ -n "$apid" ] && kill -9 "$apid" 2> /dev/null
 ok "hanging call got the command" "$(cat "$WORK/log.hang" 2> /dev/null)" "AT+COPS=?"
 
+
+# dnsd init.d: the proxy URL (it may hold user:password) is not on the
+# daemon command line, which every local user can read in /proc; libcurl
+# takes it from all_proxy in the instance environment instead. procd_*,
+# config_* and uci_validate_section are stand-ins.
+dnsd_start() {
+	: > "$WORK/log"; : > "$WORK/dncmd"
+	(cd "$WORK/dncwd" && env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/dncmd" "$SH" -c '
+		config_load() { :; }
+		config_foreach() { "$1" main; }
+		uci_validate_section() {
+			local sec=$3 spec n d
+			shift 3
+			for spec in "$@"; do
+				n=${spec%%:*}; d=${spec##*:}
+				case "$spec" in *:*:*) ;; *) d= ;; esac
+				eval "$n=\$(uci -q get dnsd.$sec.$n)"
+				[ -n "$(eval echo \"\$$n\")" ] || eval "$n=\$d"
+			done
+		}
+		logger() { echo "logger $*" >> "$STUB_LOG"; }
+		procd_open_instance() { :; }
+		procd_close_instance() { :; }
+		procd_set_param() {
+			case "$1" in
+			command) shift; printf "%s\n" "$@" > "$CMDF" ;;
+			env) shift; echo "env $*" >> "$STUB_LOG" ;;
+			esac
+		}
+		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+		. "$0"; start_service' "$TOP/packages/net/dnsd/files/dnsd.init" > /dev/null 2>&1)
+}
+new_case dnsd-init
+mkdir -p "$WORK/dncwd"
+: > "$WORK/dncwd/example-file"
+cat >> "$WORK/uci" << 'END'
+dnsd.main.enabled=1
+dnsd.main.url=https://doh.example.com/dns-query
+dnsd.main.bootstrap=192.0.2.53 [2001:db8::53]:53
+dnsd.main.proxy=socks5h://user:example-secret@192.0.2.10:1080
+END
+dnsd_start
+ok "proxy credentials on the command line" "$(grep -c example-secret "$WORK/dncmd")" 0
+ok "proxy in the instance environment" "$(grep '^env ' "$WORK/log")" "env all_proxy=socks5h://user:example-secret@192.0.2.10:1080"
+ok "daemon arguments" "$(tr '\n' ' ' < "$WORK/dncmd")" \
+	"/usr/sbin/dnsd --url https://doh.example.com/dns-query --listen 127.0.0.1 --port 5053 --bootstrap 192.0.2.53,[2001:db8::53]:53 --foreground "
+sed -i '/^dnsd.main.proxy=/d' "$WORK/uci"
+dnsd_start
+ok "no proxy: no environment" "$(grep -c '^env ' "$WORK/log")" 0
+
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
 # string (numerically 0100200300 equals 100200300), and the SMS text must
