@@ -226,6 +226,24 @@ ok "pthread routines with two or more automatic DNS_MAX arrays" "$(awk '
 	infn && /^}/ { if (n >= 2) printf "%s ", fn; infn = 0 }
 ' "$TOP/packages/net/microdns/src/microdns.c")" ""
 
+
+# telegrambot plugins: parameters typed in the chat are data; a "*" is not
+# expanded against the working directory (stub opkg, uci and ping log their
+# arguments; the test passes the words with pathname expansion off).
+new_case telegrambot-plugin-params
+TGP=$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins
+mkdir -p "$WORK/bintp" "$WORK/tpcwd"
+: > "$WORK/tpcwd/example-file"
+for c in opkg uci ping; do
+	printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$c" > "$WORK/bintp/$c"
+	chmod 755 "$WORK/bintp/$c"
+done
+for c in "opkg.sh list kmod-*" "opkg.sh install *" "uci.sh show *" "ping.sh *" "functions/ping.sh *"; do
+	(set -f; cd "$WORK/tpcwd" && env -i PATH="$WORK/bintp:$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TGP/${c%% *}" ${c#* } > /dev/null 2>&1)
+done
+ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
+	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|"
+
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
 # string (numerically 0100200300 equals 100200300), and the SMS text must

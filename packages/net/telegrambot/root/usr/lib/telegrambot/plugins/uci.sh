@@ -1,4 +1,6 @@
 #!/bin/sh
+# parameters typed in the chat are data: no pathname expansion
+set -f
 
 ACTION=$1
 VARIABLE=$2

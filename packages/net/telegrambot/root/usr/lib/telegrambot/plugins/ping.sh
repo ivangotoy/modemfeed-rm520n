@@ -1,4 +1,6 @@
 #!/bin/sh
+# parameters typed in the chat are data: no pathname expansion
+set -f
 
 DEVICE="$1"
 NL="$2"
