@@ -2,6 +2,7 @@
 # Tests for shell code of other packages in this feed. The code under test is
 # cut out of the shipped scripts (a function or a block between two marker
 # lines) and run with PATH limited to tests/stubs plus a few text tools.
+# The microdns C source is not compiled here; one case checks its shape.
 # Usage: sh tests/scripts.sh   (exit status 1 on any failure)
 
 set -u

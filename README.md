@@ -40,8 +40,10 @@ wizzard), a check
 that every LuCI ACL exec grant has a caller, parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`;
-its Lua cases need a lua interpreter and are skipped without one) and a
-check that no Makefile defines a misnamed `Package.<name>` section.
+its Lua cases need a lua interpreter and are skipped without one; it also
+checks that no microdns thread keeps two 64 KiB buffers on its stack, by
+reading the C source, which is not compiled) and a check that no Makefile
+defines a misnamed `Package.<name>` section.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
