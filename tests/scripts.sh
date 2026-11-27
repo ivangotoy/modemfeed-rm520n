@@ -405,6 +405,24 @@ ok "plugin command" "$(grep -c 'text=plugin-ran' "$WORK/log")" 1
 telegrambot_run 1000 /../escape
 ok "script outside the plugins directory run" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "unknown command answer" "$(grep -c 'not found' "$WORK/log")" 1
+# Message text is data: a "*" in it is not expanded against the daemon's
+# working directory, neither when the command and its parameters are split
+# nor when the parameters are passed to a plugin. The parameters are still
+# split into words, and a message over several lines still reads as one.
+mkdir -p "$WORK/tgcwd"
+: > "$WORK/tgcwd/example-file"
+printf '#!/bin/sh\necho "wol-args:$#:$*"\n' > "$WORK/plugins/wol.sh"
+printf '#!/bin/sh\necho "args:$#:$*"\n' > "$WORK/plugins/argsplug.sh"
+chmod 755 "$WORK/plugins/wol.sh" "$WORK/plugins/argsplug.sh"
+(cd "$WORK/tgcwd" && telegrambot_run 1000 '/wol *')
+ok "wol parameter with a glob character" "$(grep -c 'text=wol-args:1:\*$' "$WORK/log")" 1
+(cd "$WORK/tgcwd" && telegrambot_run 1000 '/argsplug * 00:11:22')
+ok "plugin parameters with a glob character" "$(grep -c 'text=args:2:\* 00:11:22$' "$WORK/log")" 1
+(cd "$WORK/tgcwd" && telegrambot_run 1000 '* /start')
+ok "glob character as the command" "$(grep -c 'text=Command \*\*\*' "$WORK/log")" 1
+(cd "$WORK/tgcwd" && telegrambot_run 1000 '/argsplug a
+b')
+ok "message over two lines" "$(grep -c 'text=args:2:a b$' "$WORK/log")" 1
 # init.d (procd): start_service/stop_service/service_triggers run with stub
 # procd_* functions, uci (stub) and pgrep/kill logged. /var/run relocated.
 new_case telegrambot-procd

@@ -152,8 +152,11 @@ do
 			else
 				if [ -n "$(echo "$is_a_cmd" | grep "bot_command")" ]; then
 					
-					cmd=$(echo $command | awk '{print $1}')
-					prms=$(echo $command | awk '{$1="";print $0}' | sed 's/^[ \t]*//g')
+					# the message text is data: no pathname expansion; a
+					# message over several lines reads as one line
+					flat=$(printf '%s\n' "$command" | tr '\n' ' ')
+					cmd=$(printf '%s\n' "$flat" | awk '{print $1}')
+					prms=$(printf '%s\n' "$flat" | awk '{$1="";print $0}' | sed 's/^[ \t]*//g')
 					parms=${prms//[\"\&\;\\\>\<\|]/}
 					DATE=`date +%Y-%m-%d_%H:%M:%S`
 					RETURN_TEXT=""
@@ -179,7 +182,8 @@ do
 							;;
 						("/wol")
 							(echo "Call $cmd [$parms]" | logger -t "telegram_bot" -p daemon.info)&
-							RETURN_TEXT="$(${plugins}/wol.sh ${parms})"
+							# parms is split into words, not glob-expanded
+							RETURN_TEXT="$(set -f; ${plugins}/wol.sh ${parms})"
 							reply_to_msg $msg_id $origin "\${RETURN_TEXT}"
                                                         ;;
 						("/loc")
@@ -189,7 +193,7 @@ do
 							# a plugin name has no "/" after the leading one
 							if [ "${cmd#/}" = "${cmd##*/}" ] && [ -f "${plugins}/${cmd}.sh" ] ; then
 								(echo "Call $cmd [$parms]" | logger -t "telegram_bot" -p daemon.info)&
-								RETURN_TEXT=$(${plugins}/${cmd}.sh ${parms})
+								RETURN_TEXT=$(set -f; ${plugins}/${cmd}.sh ${parms})
 							else
                                     		        	RETURN_TEXT="Command *${cmd}* not found!"
 							fi
