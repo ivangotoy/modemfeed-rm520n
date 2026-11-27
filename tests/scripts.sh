@@ -121,8 +121,12 @@ line two [x]'
 	# header value must not break the list
 	printf 'To: 4917"02\nModem: GSM1\nSent: 26-11-14 12:00:00\nSending_time: 2\n\nReply To: Bob\nSent: by me\nModem: GSM9\nSending_time: 9\n' > "$WORK/spool/sms/sent/GSM1.out2"
 	printf 'From: 491700000003\nModem: GSM1\nSent: 26-11-14 12:00:00\nReceived: 26-11-14 12:00:05\n\nFrom: Alice\nModem: GSM9\nSent: x\nReceived: y\n' > "$WORK/spool/sms/incoming/GSM1.in2"
+	# a spool file name is data, too
+	printf 'From: 491700000004\nModem: GSM1\n\nhi\n' > "$WORK/spool/sms/incoming/GSM1.q\"1"
+	printf 'To: 491700000004\nModem: GSM1\n\nhi\n' > "$WORK/spool/sms/sent/GSM1.q\"1"
 	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" recv > "$WORK/recv.json" 2> /dev/null
 	env -i PATH="$WORK/binm" "$SH" "$WORK/msg_control" sent > "$WORK/sent.json" 2> /dev/null
+	ok "file names with a quote" "$("$JQ" -r '[(.recv // .sent)[] | select(.filename == "GSM1.q\"1")] | length' "$WORK/recv.json" "$WORK/sent.json" 2>&1 | tr '\n' ' ')" "1 1 "
 	ok "outbox list is valid JSON" "$("$JQ" -e . "$WORK/sent.json" > /dev/null 2>&1 && echo valid)" valid
 	ok "outbox header fields" "$("$JQ" -r '.sent[] | select(.filename == "GSM1.out2") | .modem + "|" + .to + "|" + .sent + "|" + .time' "$WORK/sent.json" 2>&1)" 'GSM1|4917"02|26-11-14 12:00:00|2'
 	ok "inbox list is valid JSON" "$("$JQ" -e . "$WORK/recv.json" > /dev/null 2>&1 && echo valid)" valid
