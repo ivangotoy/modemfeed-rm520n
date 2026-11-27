@@ -121,6 +121,40 @@ chmod 755 "$WORK/bin2/atinout"
 	"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" 'AT*CNTI=0' /dev/ttyUSB2)
 ok "AT command sent" "$(cat "$WORK/log.stdin")" 'AT*CNTI=0'
 ok "atinout arguments" "$(cat "$WORK/log")" 'atinout - /dev/ttyUSB2 -'
+# "-n" and backslashes reach atinout as typed (no echo option or escape
+# handling).
+for c in '-n' 'AT+X="a\tb\\c"'; do
+	: > "$WORK/log.stdin"
+	env -i PATH="$WORK/bin2:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
+		"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" "$c" /dev/ttyUSB2
+	ok "AT command $c sent" "$(cat "$WORK/log.stdin")" "$c"
+done
+# rpcd kills the helper pid with SIGKILL when its exec timeout expires
+# (rpcd file.c rpc_file_exec_timeout_cb): atinout must be that pid and die
+# with it, not a pipeline child left holding the port.
+new_case atinout-helper-killed
+REAL_SLEEP=$(command -v sleep)
+mkdir -p "$WORK/binh"
+ln -s "$(command -v cat)" "$WORK/binh/cat"
+printf '#!/bin/sh\necho "$$" > "$STUB_LOG.pid"\ncat > "$STUB_LOG.hang"\nexec %s 30\n' "$REAL_SLEEP" > "$WORK/binh/atinout"
+chmod 755 "$WORK/binh/atinout"
+env -i PATH="$WORK/binh" STUB_LOG="$WORK/log" "$SH" \
+	"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" 'AT+COPS=?' /dev/ttyUSB2 > /dev/null 2>&1 &
+hpid=$!
+n=0
+while [ ! -s "$WORK/log.pid" ] || [ ! -s "$WORK/log.hang" ]; do
+	n=$((n + 1)); [ "$n" -gt 100 ] && break
+	"$REAL_SLEEP" 0.1
+done
+apid=$(cat "$WORK/log.pid" 2> /dev/null)
+kill -9 "$hpid" 2> /dev/null
+wait "$hpid" 2> /dev/null
+"$REAL_SLEEP" 0.2
+alive=
+[ -n "$apid" ] && kill -0 "$apid" 2> /dev/null && alive=yes
+ok "atinout left running after rpcd's SIGKILL" "$alive" ""
+[ -n "$apid" ] && kill -9 "$apid" 2> /dev/null
+ok "hanging call got the command" "$(cat "$WORK/log.hang" 2> /dev/null)" "AT+COPS=?"
 
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
