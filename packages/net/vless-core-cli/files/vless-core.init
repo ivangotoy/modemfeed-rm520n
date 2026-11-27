@@ -19,6 +19,15 @@ start_service() {
 	config_get listen_port main listen_port 1080
 	config_get routing main routing
 	config_get tls_mode main tls_mode strict
+	config_get loglevel main loglevel
+	# vless-core refuses to start with any other --log-level value
+	case "$loglevel" in
+	""|debug|info|warning|warn|error) ;;
+	*)
+		logger -t vless-core "invalid loglevel, using the default"
+		loglevel=
+		;;
+	esac
 
 	[ -n "$uri" ] || {
 		logger -t vless-core "uri is not set"

@@ -584,6 +584,31 @@ while IFS= read -r a; do set -- "$@" "$a"; done < "$WORK/vlcmd"
 [ $# -gt 0 ] && env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$@" > /dev/null 2>&1
 ok "daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1080 --uri-fd 3"
 ok "URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample]"
+# The shipped loglevel option reaches the daemon as --log-level; a value the
+# daemon rejects (it would refuse to start under respawn) is logged and left
+# out.
+vl_start() {
+	: > "$WORK/log"; : > "$WORK/vlcmd"
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcmd" "$SH" -c '
+		config_load() { :; }
+		config_get() { eval "$1=\$(uci -q get vless-core.$2.$3)"; [ -n "$(eval echo \"\$$1\")" ] || eval "$1=\$4"; }
+		config_get_bool() { config_get "$@"; }
+		logger() { echo "logger $*" >> "$STUB_LOG"; }
+		procd_open_instance() { :; }
+		procd_close_instance() { :; }
+		procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; :; }
+		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+		. "$0"; start_service' "$WORK/vlinit" > /dev/null 2>&1
+}
+echo "vless-core.main.loglevel=error" >> "$WORK/uci"
+vl_start
+ok "loglevel error passed" "$(tr '\n' ' ' < "$WORK/vlcmd" | grep -c -- '--log-level error $')" 1
+sed -i '/^vless-core.main.loglevel=/d' "$WORK/uci"
+echo "vless-core.main.loglevel=loud" >> "$WORK/uci"
+vl_start
+ok "invalid loglevel not passed" "$(grep -c -e '--log-level' -e '^loud$' "$WORK/vlcmd")" 0
+ok "invalid loglevel logged" "$(grep -c '^logger -t vless-core .*loglevel' "$WORK/log")" 1
+ok "instance still started" "$(grep -c -- '--listen-port' "$WORK/vlcmd")" 1
 
 # cellled init.d start: a pid file left behind when the daemon was killed
 # must not stop a later start (pgrep stub finds no process).
