@@ -266,15 +266,15 @@ new_case telegrambot-plugin-params
 TGP=$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins
 mkdir -p "$WORK/bintp" "$WORK/tpcwd"
 : > "$WORK/tpcwd/example-file"
-for c in opkg uci ping; do
+for c in opkg uci ping ifconfig; do
 	printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$c" > "$WORK/bintp/$c"
 	chmod 755 "$WORK/bintp/$c"
 done
-for c in "opkg.sh list kmod-*" "opkg.sh install *" "uci.sh show *" "ping.sh *" "functions/ping.sh *"; do
+for c in "opkg.sh list kmod-*" "opkg.sh install *" "uci.sh show *" "ping.sh *" "functions/ping.sh *" "ifconfig.sh *"; do
 	(set -f; cd "$WORK/tpcwd" && env -i PATH="$WORK/bintp:$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TGP/${c%% *}" ${c#* } > /dev/null 2>&1)
 done
 ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
-	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|"
+	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|ifconfig *|"
 
 
 # telegrambot wll_list.sh: the DHCP host name in /tmp/dhcp.leases is chosen

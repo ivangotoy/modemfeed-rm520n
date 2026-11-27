@@ -1,4 +1,6 @@
 #!/bin/sh
+# parameters typed in the chat are data: no pathname expansion
+set -f
 
 INTERFACE="$1"
 
