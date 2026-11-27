@@ -282,12 +282,22 @@ ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/lo
 # as a printf format. iw is a stub, /tmp relocated.
 new_case telegrambot-wll-list
 mkdir -p "$WORK/binw2" "$WORK/tmpw"
-printf '#!/bin/sh\n[ "$2" = wlan0 ] && echo "Station 02:00:00:00:00:01 (on wlan0)"\n:\n' > "$WORK/binw2/iw"
-chmod 755 "$WORK/binw2/iw"
-sed "s#/tmp/#$WORK/tmpw/#g" "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/wll_list.sh" > "$WORK/wll.sh"
+printf '#!/bin/sh\n[ "$2" = wlan0 ] && printf "Station 02:00:00:00:00:01 (on wlan0)\\nStation 02:00:00:00:00:02 (on wlan0)\\n"\n:\n' > "$WORK/binw2/iw"
+# stub ping: 192.0.2.21 answers, every other address does not
+printf '#!/bin/sh\necho "ping $*" >> "$STUB_LOG"\n[ "$1" = 192.0.2.21 ]\n' > "$WORK/binw2/ping"
+chmod 755 "$WORK/binw2/iw" "$WORK/binw2/ping"
+ln -s "$SH" "$WORK/binw2/sh"
+ln -s "$(command -v dirname)" "$WORK/binw2/dirname"
+# 02:..:02 has no lease: its line comes from the ARP table
+printf 'IP address HW type Flags HW address Mask Device\n192.0.2.22 0x1 0x2 02:00:00:00:00:02 * br-lan\n' > "$WORK/tmpw/arp"
+mkdir -p "$WORK/functions"
+cp "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/functions/ping.sh" "$WORK/functions/ping.sh"
+sed -e "s#/tmp/#$WORK/tmpw/#g" -e "s#/proc/net/arp#$WORK/tmpw/arp#g" \
+	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/wll_list.sh" > "$WORK/wll.sh"
 wll() { # HOSTNAME
 	printf '%s\n' "1700000000 02:00:00:00:00:01 192.0.2.21 $1 *" > "$WORK/tmpw/dhcp.leases"
-	(cd "$WORK/tmpw" && env -i PATH="$WORK/binw2:$WORK/bin" "$SH" "$WORK/wll.sh" > "$WORK/out" 2> /dev/null)
+	: > "$WORK/log"
+	(cd "$WORK/tmpw" && env -i PATH="$WORK/binw2:$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/wll.sh" > "$WORK/out" 2> /dev/null)
 }
 # the targets are relative (the cwd is $WORK/tmpw): the plugin rewrites "_"
 # in the lease line, so the name must not depend on the scratch path
@@ -298,6 +308,11 @@ wll "x';:>injected;'"
 ok "lease host name with quotes run as shell code" "$(cat "$WORK/tmpw/injected" 2> /dev/null && echo injected)" ""
 wll "ex%s%dample"
 ok "lease host name as a printf format" "$(grep -c '^Device: ex%s%dample$' "$WORK/out")" 1
+# State is a local ping of the IP through functions/ping.sh: of the lease
+# (Up) and of the ARP entry (Down)
+ok "State of the leased client" "$(grep -A3 '^Device: ex%s%dample$' "$WORK/out" | grep '^State: ')" "State: Up"
+ok "State of the ARP-only client" "$(grep -A2 '^IP: 192.0.2.22$' "$WORK/out" | grep '^State: ')" "State: Down"
+ok "ping calls" "$(tr '\n' '|' < "$WORK/log")" "ping 192.0.2.21 -w 1 -q|ping 192.0.2.22 -w 1 -q|"
 
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
