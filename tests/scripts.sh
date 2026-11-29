@@ -84,6 +84,11 @@ ok "failed cleared once, right before the last return" "$(grep -c 'sc->failed = 
 ok "lines turning a mode off" "$(grep -c -E 'sc->(mitm|cli|serv)( = [a-z>-]+)* = 0' "$WORK/fopen")" 0
 ok "refused before the state is made" "$(awk '/->failed\)/ { f = NR } /calloc\(/ { c = NR } END { print (f && c > f) }' "$WORK/fclient")|$(grep -c 'return REJECT;' "$WORK/fclient")" "1|3"
 ok "failed field" "$(grep -c '^+    int failed;' "$TOP/$P3")" 1
+# an unseeded DRBG gives a predictable stream: ssl_init records the seed,
+# ssl_filter_open refuses TLS (returns while "failed" is set) without it
+new_case 3proxy-mbedtls-rng
+ok "seed recorded" "$(awk '/^\+[ \t]*ret = mbedtls_ctr_drbg_seed/ { on = 1 } on && /ssl_rng_seeded = 1;/ { print "set"; exit }' "$TOP/$P3")" set
+ok "unseeded refused" "$(awk '/sc->failed = 1;/ { f = NR } /^  if \(!ssl_rng_seeded\) \{$/ && f { r = NR } r && NR <= r + 3 && /^    return sc;$/ { print NR - f; exit }' "$WORK/fopen")" 3
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
