@@ -111,6 +111,14 @@ new_case gost-signature-mac-dup
 patch_file $PG/0004-Add-keymgmt-for-secret-keys-and-MAC-with-sign-provid.patch gost_prov_signature_mac.c > "$WORK/sigmac.c"
 fn_body "$WORK/sigmac.c" sig_mac_dupctx > "$WORK/sigdup"
 ok "key copied in dupctx" "$(grep -c 'memcpy(dst->key, src->key, sizeof(dst->key));' "$WORK/sigdup")" 1
+# Re-keying a keyed context (one-shot sign, a second sign init) cleans it
+# up first: SET_KEY alone runs the OMAC init, which drops the CMAC context
+# pointer without freeing it. SET_KEY is sent from sig_mac_rekey only.
+new_case gost-signature-mac-rekey
+fn_body "$WORK/sigmac.c" sig_mac_rekey > "$WORK/rekey"
+ok "rekey: cleanup, init, SET_KEY" "$(grep -o -e 'GOST_digest_ctx_cleanup' -e 'GOST_digest_ctx_init' -e 'EVP_MD_CTRL_SET_KEY' "$WORK/rekey" | tr '\n' ' ')" "GOST_digest_ctx_cleanup GOST_digest_ctx_init EVP_MD_CTRL_SET_KEY "
+ok "SET_KEY sent outside sig_mac_rekey" "$(grep -c 'EVP_MD_CTRL_SET_KEY' "$WORK/sigmac.c")" 1
+ok "sign init and one-shot sign re-key" "$(fn_body "$WORK/sigmac.c" sig_mac_digest_sign_init | grep -c 'sig_mac_rekey(sigctx)')|$(fn_body "$WORK/sigmac.c" sig_mac_digest_sign | grep -c 'sig_mac_rekey(sigctx)')" "1|1"
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
