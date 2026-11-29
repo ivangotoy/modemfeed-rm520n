@@ -119,6 +119,12 @@ fn_body "$WORK/sigmac.c" sig_mac_rekey > "$WORK/rekey"
 ok "rekey: cleanup, init, SET_KEY" "$(grep -o -e 'GOST_digest_ctx_cleanup' -e 'GOST_digest_ctx_init' -e 'EVP_MD_CTRL_SET_KEY' "$WORK/rekey" | tr '\n' ' ')" "GOST_digest_ctx_cleanup GOST_digest_ctx_init EVP_MD_CTRL_SET_KEY "
 ok "SET_KEY sent outside sig_mac_rekey" "$(grep -c 'EVP_MD_CTRL_SET_KEY' "$WORK/sigmac.c")" 1
 ok "sign init and one-shot sign re-key" "$(fn_body "$WORK/sigmac.c" sig_mac_digest_sign_init | grep -c 'sig_mac_rekey(sigctx)')|$(fn_body "$WORK/sigmac.c" sig_mac_digest_sign | grep -c 'sig_mac_rekey(sigctx)')" "1|1"
+# The "tlstree" md-param is an 8-byte sequence number (the TLSTREE ctrl
+# reads 8 bytes, gost_tls12_additional_tlstree.c): a NULL or shorter one
+# is refused before the ctrl.
+new_case gost-signature-mac-tlstree
+fn_body "$WORK/sigmac.c" sig_mac_set_ctx_md_params > "$WORK/mdp"
+ok "tlstree length checked before the ctrl" "$(awk '/tlstree == NULL \|\| tlstree_len != 8\)/ { c = NR } /EVP_MD_CTRL_TLSTREE/ { t = NR } END { print (c && t > c) }' "$WORK/mdp")" 1
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
