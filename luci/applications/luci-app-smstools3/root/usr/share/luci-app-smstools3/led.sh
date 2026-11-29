@@ -44,10 +44,16 @@ case $1 in
 	;;
 	SENT)
 		if sed -e '/^$/ q' < "$2" | grep "^Alphabet: UCS" > /dev/null; then
-			TMPFILE=`mktemp /tmp/smsd_XXXXXX`
-			sed -e '/^$/ q' < "$2" | sed -e 's/Alphabet: UCS/Alphabet: UTF-8/g' > $TMPFILE
-			sed -e '1,/^$/ d' < $2 | iconv -f UNICODEBIG -t UTF-8 >> $TMPFILE
-			mv -f $TMPFILE $2
+			# the record is replaced only by a complete conversion, and the
+			# temporary file (it holds the text) never stays behind
+			TMPFILE=`mktemp /tmp/smsd_XXXXXX` || exit 0
+			if sed -e '/^$/ q' < "$2" | sed -e 's/Alphabet: UCS/Alphabet: UTF-8/g' > "$TMPFILE" &&
+				sed -e '1,/^$/ d' < "$2" | iconv -f UNICODEBIG -t UTF-8 >> "$TMPFILE" &&
+				mv -f "$TMPFILE" "$2"; then
+				:
+			else
+				rm -f "$TMPFILE"
+			fi
 		fi
 	;;
 esac

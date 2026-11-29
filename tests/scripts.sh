@@ -675,6 +675,26 @@ ok "LED trigger with led_enable 0" "$(cat "$WORK/leds/example:led/trigger" 2> /d
 sed -i.bak 's/led_enable=0/led_enable=1/' "$WORK/uci"
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '. "$0"' "$WORK/code" RECEIVED > /dev/null 2>&1
 ok "LED trigger with led_enable 1" "$(cat "$WORK/leds/example:led/trigger" 2> /dev/null)" "timer"
+# led.sh SENT: a UCS record is converted to UTF-8 through a temporary file;
+# a failed conversion keeps the record as it was and no temporary file
+# stays (no iconv on the PATH), a working one replaces it (stub iconv: cat).
+new_case smstools3-led-sent
+mkdir -p "$WORK/ledtmp" "$WORK/binled"
+printf '#!/bin/sh\nexec cat\n' > "$WORK/binled/iconv"
+chmod 755 "$WORK/binled/iconv"
+{
+	echo 'case $1 in'
+	extract luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/led.sh '^	SENT[)]' '^	;;'
+	echo 'esac'
+} | sed "s#/tmp/#$WORK/ledtmp/#g" > "$WORK/code"
+printf 'To: 491700000001\nAlphabet: UCS\n\nexample text\n' > "$WORK/sent1"
+cp "$WORK/sent1" "$WORK/sent1.orig"
+env -i PATH="$WORK/bin" "$SH" -c '. "$0"' "$WORK/code" SENT "$WORK/sent1" > /dev/null 2>&1
+ok "failed conversion: record kept" "$(cmp -s "$WORK/sent1" "$WORK/sent1.orig" && echo kept)" kept
+ok "failed conversion: temporary files left" "$(ls "$WORK/ledtmp" | wc -l | tr -d ' ')" 0
+env -i PATH="$WORK/binled:$WORK/bin" "$SH" -c '. "$0"' "$WORK/code" SENT "$WORK/sent1" > /dev/null 2>&1
+ok "conversion: record" "$(tr '\n' '|' < "$WORK/sent1")" "To: 491700000001|Alphabet: UTF-8||example text|"
+ok "conversion: temporary files left" "$(ls "$WORK/ledtmp" | wc -l | tr -d ' ')" 0
 
 # luci-app-smstools3 send_sms (rpcd runs it as root with the phone number
 # and text from the browser): a message that cannot be queued gives exit
