@@ -5,12 +5,12 @@ Subject: [PATCH 4/4] Add OSSL_CIPHER_PARAM_TLS_MAC handler for ciphers
 
 We need cut MAC during decryption for TLS 1.2
 ---
- gost_prov_cipher.c | 54 +++++++++++++++++++++++++++++--
+ gost_prov_cipher.c | 64 +++++++++++++++++++++++++++++++++++--
  test_ciphers.c     | 80 ++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 132 insertions(+), 2 deletions(-)
+ 2 files changed, 142 insertions(+), 2 deletions(-)
 
 diff --git a/gost_prov_cipher.c b/gost_prov_cipher.c
-index 7a0a02d..0a7472c 100644
+index 7a0a02d..e9ad66d 100644
 --- a/gost_prov_cipher.c
 +++ b/gost_prov_cipher.c
 @@ -118,6 +118,13 @@ struct gost_prov_crypt_ctx_st {
@@ -35,7 +35,24 @@ index 7a0a02d..0a7472c 100644
      OPENSSL_free(gctx);
  }
  
-@@ -314,6 +322,14 @@ static int cipher_get_ctx_params(void *vgctx, OSSL_PARAM params[])
+@@ -174,6 +182,16 @@ static void *cipher_dupctx(void *vsrc)
+         cipher_freectx(dst);
+         dst = NULL;
+     }
++    /* the copy cuts the TLS MAC off the records as the original does */
++    if (dst != NULL && src->tls_mac_size > 0) {
++        dst->tls_mac = OPENSSL_malloc(src->tls_mac_size);
++        if (dst->tls_mac == NULL) {
++            cipher_freectx(dst);
++            return NULL;
++        }
++        memcpy(dst->tls_mac, src->tls_mac, src->tls_mac_size);
++        dst->tls_mac_size = src->tls_mac_size;
++    }
+     return dst;
+ }
+ 
+@@ -314,6 +332,14 @@ static int cipher_get_ctx_params(void *vgctx, OSSL_PARAM params[])
          if (!OSSL_PARAM_set_int(p, nid))
              return 0;
      }
@@ -50,7 +67,7 @@ index 7a0a02d..0a7472c 100644
      return 1;
  }
  
-@@ -383,6 +399,22 @@ static int cipher_set_ctx_params(void *vgctx, const OSSL_PARAM params[])
+@@ -383,6 +409,22 @@ static int cipher_set_ctx_params(void *vgctx, const OSSL_PARAM params[])
                                      (int)arg, (void *)val) <= 0)
              return 0;
      }
@@ -73,7 +90,7 @@ index 7a0a02d..0a7472c 100644
      return 1;
  }
  
-@@ -422,8 +454,26 @@ static int cipher_update(void *vgctx,
+@@ -422,8 +464,26 @@ static int cipher_update(void *vgctx,
      int int_outl = outl != NULL ? *outl : 0;
      int res = GOST_CipherUpdate(gctx->cctx, out, &int_outl, in, (int)inl);
  

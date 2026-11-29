@@ -137,6 +137,13 @@ new_case gost-signature-mac-tlstree
 fn_body "$WORK/sigmac.c" sig_mac_set_ctx_md_params > "$WORK/mdp"
 ok "tlstree length checked before the ctrl" "$(awk '/tlstree == NULL \|\| tlstree_len != 8\)/ { c = NR } /EVP_MD_CTRL_TLSTREE/ { t = NR } END { print (c && t > c) }' "$WORK/mdp")" 1
 
+# 0005 TLS MAC cut: a copied cipher context keeps tls-mac-size and gets a
+# buffer of its own (gost_prov_cipher.c is patched, not new: the "+" lines
+# of its hunks are checked).
+new_case gost-cipher-dup-tls-mac
+awk '/^\+\+\+ b\/gost_prov_cipher.c$/ { on = 1; next } on && /^diff --git / { exit } on && /^[+]/' "$TOP/$PG/0005-Add-OSSL_CIPHER_PARAM_TLS_MAC-handler-for-ciphers.patch" > "$WORK/cipher-added"
+ok "own buffer and size in the copy" "$(grep -c -e 'dst->tls_mac = OPENSSL_malloc(src->tls_mac_size);' -e 'memcpy(dst->tls_mac, src->tls_mac, src->tls_mac_size);' -e 'dst->tls_mac_size = src->tls_mac_size;' "$WORK/cipher-added")|$(grep -c 'dst->tls_mac = src->tls_mac;' "$WORK/cipher-added")" "3|0"
+
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
 extract packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot '^for v in bot_token' '^done' > "$WORK/code"
