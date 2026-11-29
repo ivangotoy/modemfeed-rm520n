@@ -94,6 +94,17 @@ new_case 3proxy-mbedtls-rng
 ok "seed recorded" "$(awk '/^\+[ \t]*ret = mbedtls_ctr_drbg_seed/ { on = 1 } on && /ssl_rng_seeded = 1;/ { print "set"; exit }' "$TOP/$P3")" set
 ok "unseeded refused" "$(awk '/sc->failed = 1;/ { f = NR } /^  if \(!ssl_rng_seeded\) \{$/ && f { r = NR } r && NR <= r + 3 && /^    return sc;$/ { print NR - f; exit }' "$WORK/fopen")" 3
 
+# libopenssl-gost provider patches (not compiled here). 0003 asym cipher
+# set_ctx_params: d2i_X509_ALGOR advances the pointer it is given, so it
+# parses through a copy and the buffer from OSSL_PARAM_get_octet_string is
+# freed through the original pointer.
+new_case gost-asym-cipher-aid
+PG=packages/libs/libopenssl-gost/patches
+patch_file $PG/0003-Add-transport-keys-for-provider.patch gost_prov_asym_cipher.c > "$WORK/asym.c"
+fn_body "$WORK/asym.c" gost_asym_cipher_set_ctx_params > "$WORK/setp"
+ok "d2i on the allocated pointer" "$(grep -c 'd2i_X509_ALGOR(NULL, [^,]*&aid,' "$WORK/setp")" 0
+ok "parsed through a copy, original freed" "$(grep -c -e '^ *der = aid;$' -e 'd2i_X509_ALGOR(NULL, &der,' -e '^ *OPENSSL_free(aid);$' "$WORK/setp")" 3
+
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
 extract packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot '^for v in bot_token' '^done' > "$WORK/code"

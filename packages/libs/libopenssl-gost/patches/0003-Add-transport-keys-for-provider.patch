@@ -9,9 +9,9 @@ Subject: [PATCH 2/4] Add transport keys for provider
  gost_lcl.h              |    4 +
  gost_prov.c             |    2 +
  gost_prov.h             |    1 +
- gost_prov_asym_cipher.c | 1020 +++++++++++++++++++++++++++++++++++++++
+ gost_prov_asym_cipher.c | 1023 +++++++++++++++++++++++++++++++++++++++
  test/04-pkey.t          |   48 +-
- 7 files changed, 1084 insertions(+), 2 deletions(-)
+ 7 files changed, 1087 insertions(+), 2 deletions(-)
  create mode 100644 gost_prov_asym_cipher.c
 
 diff --git a/cmake/provider.cmake b/cmake/provider.cmake
@@ -103,10 +103,10 @@ index 861eac7..069fed7 100644
 +extern const OSSL_ALGORITHM GOST_prov_asym_cipher[];
 diff --git a/gost_prov_asym_cipher.c b/gost_prov_asym_cipher.c
 new file mode 100644
-index 0000000..27891d2
+index 0000000..fdafc66
 --- /dev/null
 +++ b/gost_prov_asym_cipher.c
-@@ -0,0 +1,1020 @@
+@@ -0,0 +1,1023 @@
 +/**********************************************************************
 + *                     gost_prov_asym_cipher.c                        *
 + *                                                                    *
@@ -1035,6 +1035,7 @@ index 0000000..27891d2
 +    if ((p = OSSL_PARAM_locate_const(params,
 +                                     OSSL_ASYM_CIPHER_PARAM_KEY_ENC_ALGORITHM_ID)) != NULL) {
 +        unsigned char *aid = NULL;
++        const unsigned char *der;
 +        size_t aid_len;
 +        X509_ALGOR *alg = NULL;
 +        int ret = 0;
@@ -1042,7 +1043,9 @@ index 0000000..27891d2
 +        if (!OSSL_PARAM_get_octet_string(p, (void **)&aid, 0, &aid_len))
 +            return 0;
 +
-+        alg = d2i_X509_ALGOR(NULL, (const unsigned char **)&aid, aid_len);
++        /* d2i advances its pointer: parse through a copy, free the original */
++        der = aid;
++        alg = d2i_X509_ALGOR(NULL, &der, (long)aid_len);
 +        if (alg == NULL)
 +            goto out;
 +
