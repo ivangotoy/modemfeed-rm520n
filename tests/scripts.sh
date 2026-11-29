@@ -2,7 +2,7 @@
 # Tests for shell code of other packages in this feed. The code under test is
 # cut out of the shipped scripts (a function or a block between two marker
 # lines) and run with PATH limited to tests/stubs plus a few text tools.
-# The microdns C source is not compiled here; one case checks its shape.
+# The microdns C source is not compiled here; two cases check its shape.
 # Usage: sh tests/scripts.sh   (exit status 1 on any failure)
 
 set -u
@@ -265,6 +265,41 @@ ok "pthread routines with two or more automatic DNS_MAX arrays" "$(awk '
 	infn && /^    [a-z].*\[DNS_MAX\];/ && !/static/ { n++ }
 	infn && /^}/ { if (n >= 2) printf "%s ", fn; infn = 0 }
 ' "$TOP/packages/net/microdns/src/microdns.c")" ""
+
+# microdns worker cap (source shape check): at most MAX_WORKERS (64) threads
+# at a time. The main loop takes a slot before each pthread_create and
+# gives it back when the thread is not started; every return of a worker
+# gives it back; a dropped UDP query is still read (recvfrom runs before
+# the slot check) and a dropped TCP client is closed.
+new_case microdns-worker-cap
+MDNS=$TOP/packages/net/microdns/src/microdns.c
+ok "cap" "$(sed -n 's/^#define MAX_WORKERS *//p' "$MDNS")|$(grep -c 'ok = workers < MAX_WORKERS;' "$MDNS")" "64|1"
+ok "worker returns without worker_put" "$(awk '
+	/^(udp|tcp)_worker\(void \*arg\)$/ { fn = $0; sub(/\(.*/, "", fn); next }
+	fn && /^}/ { fn = "" }
+	fn && /return NULL;/ && prev !~ /^ *worker_put\(\);$/ { printf "%s:%d ", fn, NR }
+	fn && NF { prev = $0 }
+' "$MDNS")" ""
+ok "tcp_worker frees both buffers on both exits" "$(awk '
+	/^tcp_worker\(void \*arg\)$/ { on = 1 }
+	on && /^}/ { on = 0 }
+	on && /^ *free\(query\);$/ { q++ }
+	on && /^ *free\(answer\);$/ { a++ }
+	END { print q + 0 "|" a + 0 }
+' "$MDNS")" "2|2"
+ok "main: slot taken, worker started, slot given back on failure" "$(awk '
+	/^main\(/ { on = 1 }
+	on && /worker_get\(\)/ { printf "get " }
+	on && /pthread_create\(/ { printf "create " }
+	on && /worker_put\(\);/ { printf "put " }
+' "$MDNS")" "get create put get put create put "
+ok "main: query read before the slot check, TCP client closed when dropped" "$(awk '
+	/^main\(/ { on = 1 }
+	on && /recvfrom\(/ { r = NR }
+	on && /if \(n >= 12 && worker_get\(\)\) \{/ && r { printf "udp " }
+	on && /if \(!worker_get\(\)\) \{/ { t = NR }
+	on && t && NR == t + 1 && /^ *close\(client\);$/ { printf "tcp" }
+' "$MDNS")" "udp tcp"
 
 
 # telegrambot plugins: parameters typed in the chat are data; a "*" is not

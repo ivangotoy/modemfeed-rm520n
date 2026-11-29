@@ -23,6 +23,7 @@
 #define DEFAULT_TIMEOUT 3
 #define MAX_UPSTREAMS   16
 #define DNS_MAX         65535
+#define MAX_WORKERS     64
 
 struct upstream {
     struct sockaddr_storage addr;
@@ -45,6 +46,41 @@ static int timeout_sec = DEFAULT_TIMEOUT;
 
 static pthread_mutex_t rr_mutex = PTHREAD_MUTEX_INITIALIZER;
 static unsigned int rr_counter;
+
+/* One thread per UDP query or TCP client, at most MAX_WORKERS at a time. */
+static pthread_mutex_t workers_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int workers;
+static unsigned long dropped;
+
+/* Take a worker slot. With every slot busy, count the query as dropped. */
+static int
+worker_get(void)
+{
+    int ok;
+    unsigned long d = 0;
+
+    pthread_mutex_lock(&workers_mutex);
+    ok = workers < MAX_WORKERS;
+    if (ok)
+        workers++;
+    else
+        d = ++dropped;
+    pthread_mutex_unlock(&workers_mutex);
+
+    if (!ok && (d == 1 || d % 1024 == 0))
+        fprintf(stderr, "microdns: %d workers busy, %lu queries dropped\n",
+                MAX_WORKERS, d);
+
+    return ok;
+}
+
+static void
+worker_put(void)
+{
+    pthread_mutex_lock(&workers_mutex);
+    workers--;
+    pthread_mutex_unlock(&workers_mutex);
+}
 
 /* Read nameservers from resolv.conf. */
 static int
@@ -307,6 +343,7 @@ udp_worker(void *arg)
     }
 
     free(job);
+    worker_put();
     return NULL;
 }
 
@@ -326,6 +363,7 @@ tcp_worker(void *arg)
         free(query);
         free(answer);
         close(client);
+        worker_put();
         return NULL;
     }
 
@@ -360,6 +398,7 @@ tcp_worker(void *arg)
     free(query);
     free(answer);
     close(client);
+    worker_put();
     return NULL;
 }
 
@@ -481,14 +520,16 @@ main(int argc, char **argv)
                                      (struct sockaddr *)&job->client,
                                      &job->client_len);
 
-                if (n >= 12) {
+                if (n >= 12 && worker_get()) {
                     pthread_t tid;
                     job->len = (size_t)n;
 
                     if (pthread_create(&tid, NULL, udp_worker, job) == 0)
                         pthread_detach(tid);
-                    else
+                    else {
                         free(job);
+                        worker_put();
+                    }
                 } else {
                     free(job);
                 }
@@ -499,11 +540,18 @@ main(int argc, char **argv)
             int client = accept(tcp_fd, NULL, NULL);
 
             if (client >= 0) {
-                int *arg = malloc(sizeof(*arg));
+                int *arg;
                 pthread_t tid;
 
+                if (!worker_get()) {
+                    close(client);
+                    continue;
+                }
+
+                arg = malloc(sizeof(*arg));
                 if (!arg) {
                     close(client);
+                    worker_put();
                     continue;
                 }
 
@@ -514,6 +562,7 @@ main(int argc, char **argv)
                 else {
                     close(client);
                     free(arg);
+                    worker_put();
                 }
             }
         }
