@@ -159,6 +159,20 @@ new_case quectel-eg912u-lte
 add_modem 0 ttyUSB2 2c7c0901 quectel-eg912u-lte.txt
 run_modeminfo
 expect 1 "device=Quectel EG912U" "mode=LTE" "sinr=12" "rsrp=-97"
+# EP06/EG06/EM06 report it raw in 1/5 dB, Y = X/5 - 20 (EP06&EG06&EM06 AT
+# Commands Manual V1.0, 6.11); EM060K is another model and stays unconverted.
+new_case quectel-ep06-lte
+add_modem 0 ttyUSB2 2c7c0306 quectel-ep06-lte.txt
+run_modeminfo
+expect 1 "device=Quectel EP06" "mode=LTE" "sinr=5" "rsrp=-97"
+new_case quectel-em06-lte
+add_modem 0 ttyUSB2 2c7c0306 quectel-em06-lte.txt
+run_modeminfo
+expect 1 "device=Quectel EM06-E" "mode=LTE" "sinr=30" "rsrp=-97"
+new_case quectel-em060k-lte
+add_modem 0 ttyUSB2 2c7c0306 quectel-em060k-lte.txt
+run_modeminfo
+expect 1 "device=Quectel EM060K" "mode=LTE" "sinr=12" "rsrp=-97"
 
 new_case quectel-rm520n-wcdma
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-wcdma.txt
