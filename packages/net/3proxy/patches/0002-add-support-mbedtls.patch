@@ -18,9 +18,9 @@ certificate copy". Use the length of the NUL terminated PEM.
 ---
  Makefile.Linux    |   17 +
  src/ssl.h         |   59 ++
- src/ssl_mbedtls.c | 1365 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  248 +++++++-
- 4 files changed, 1687 insertions(+), 2 deletions(-)
+ src/ssl_mbedtls.c | 1350 +++++++++++++++++++++++++++++++++++++++++++++
+ src/ssllib.c      |  246 ++++++++-
+ 4 files changed, 1670 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
 diff --git a/Makefile.Linux b/Makefile.Linux
@@ -170,10 +170,10 @@ index a824190..106b519 100644
  // Built-in SSL installation (called from 3proxy.c)
 diff --git a/src/ssl_mbedtls.c b/src/ssl_mbedtls.c
 new file mode 100644
-index 0000000..f2d2166
+index 0000000..0e24f5e
 --- /dev/null
 +++ b/src/ssl_mbedtls.c
-@@ -0,0 +1,1365 @@
+@@ -0,0 +1,1350 @@
 +/*
 +   mbedTLS SSL/TLS backend for 3proxy 1.0.3
 +   (c) 2007-2026 by Vladimir Dubrovin <vlad@3proxy.org>
@@ -183,21 +183,14 @@ index 0000000..f2d2166
 +*/
 +
 +#include "structures.h"
-+#include <ctype.h>
 +#include <errno.h>
 +#include <stdio.h>
 +#include <stdlib.h>
 +#include <string.h>
-+#ifndef _WIN32
-+#include <dirent.h>
-+#include <sys/file.h>
-+#endif
 +
 +#include <mbedtls/error.h>
 +#include <mbedtls/net_sockets.h>
-+#include <mbedtls/oid.h>
 +#include <mbedtls/pk.h>
-+#include <mbedtls/sha256.h>
 +#include <mbedtls/ssl.h>
 +#include <mbedtls/x509.h>
 +#include <mbedtls/x509_crt.h>
@@ -207,10 +200,6 @@ index 0000000..f2d2166
 +
 +#ifndef _WIN32
 +#define WINAPI
-+#endif
-+
-+#ifndef isnumber
-+#define isnumber(i_n_arg) ((i_n_arg >= '0') && (i_n_arg <= '9'))
 +#endif
 +
 +PROXYFUNC tcppmfunc, proxyfunc, smtppfunc, ftpprfunc;
@@ -338,7 +327,7 @@ index 0000000..f2d2166
 +  return (fds[0].revents & (POLLIN | POLLOUT)) != 0;
 +}
 +
-+static int do_handshake(ssl_conn *conn, int server, char **errSSL) {
++static int do_handshake(ssl_conn *conn, char **errSSL) {
 +  int ret;
 +  *errSSL = NULL;
 +  do {
@@ -461,11 +450,8 @@ index 0000000..f2d2166
 +
 +static int set_versions(mbedtls_ssl_config *ctx, int minv, int maxv) {
 +  /* mbedTLS 3.x supports TLS 1.2 and TLS 1.3. */
-+  int min = minv ? minv : 0, max = maxv ? maxv : 0;
-+  if (min && min < 0x0303)
-+    return MBEDTLS_ERR_SSL_BAD_INPUT_DATA;
-+  if (max && max < 0x0303)
-+    return MBEDTLS_ERR_SSL_BAD_INPUT_DATA;
++  /* string_to_version() gives 0 (not set), 0x0303 or 0x0304 */
++  int min = minv, max = maxv;
 +  if (min == 0x0303)
 +    mbedtls_ssl_conf_min_tls_version(ctx, MBEDTLS_SSL_VERSION_TLS1_2);
 +  else if (min == 0x0304)
@@ -680,9 +666,8 @@ index 0000000..f2d2166
 +
 +/* conn->ctx stays NULL: ssl_conn_free() frees it, so the caller sets it
 +   only for a configuration the connection owns */
-+static SSL_CONN ssl_new_conn(SOCKET s, SSL_CONFIG *config, int endpoint,
-+                             mbedtls_ssl_config *ctx, char *hostname,
-+                             char **errSSL) {
++static SSL_CONN ssl_new_conn(SOCKET s, int endpoint, mbedtls_ssl_config *ctx,
++                             char *hostname, char **errSSL) {
 +  ssl_conn *conn = calloc(1, sizeof(*conn));
 +  int ret;
 +  if (!conn)
@@ -709,7 +694,7 @@ index 0000000..f2d2166
 +      return NULL;
 +    }
 +  }
-+  ret = do_handshake(conn, endpoint == MBEDTLS_SSL_IS_SERVER, errSSL);
++  ret = do_handshake(conn, errSSL);
 +  if (ret) {
 +    ssl_conn_free(conn);
 +    return NULL;
@@ -720,8 +705,8 @@ index 0000000..f2d2166
 +SSL_CONN ssl_handshake_to_server(SOCKET s, char *hostname, SSL_CONFIG *config,
 +                                 SSL_CERT *server_cert, char **errSSL) {
 +  ssl_conn *conn;
-+  conn = (ssl_conn *)ssl_new_conn(s, config, MBEDTLS_SSL_IS_CLIENT,
-+                                  config->srv_ctx, hostname, errSSL);
++  conn = (ssl_conn *)ssl_new_conn(s, MBEDTLS_SSL_IS_CLIENT, config->srv_ctx,
++                                  hostname, errSSL);
 +  if (!conn)
 +    return NULL;
 +  if (server_cert) {
@@ -756,7 +741,7 @@ index 0000000..f2d2166
 +    if (!tmp)
 +      return NULL;
 +  }
-+  conn = ssl_new_conn(s, config, MBEDTLS_SSL_IS_SERVER,
++  conn = ssl_new_conn(s, MBEDTLS_SSL_IS_SERVER,
 +                      config->cli_ctx ? config->cli_ctx : tmp, NULL, errSSL);
 +  if (!conn && tmp) {
 +    mbedtls_ssl_config_free(tmp);
@@ -1540,10 +1525,10 @@ index 0000000..f2d2166
 +    ftpprfunc = tcppmfunc;
 +}
 diff --git a/src/ssllib.c b/src/ssllib.c
-index db8f3be..c7e52a7 100644
+index db8f3be..6ebf988 100644
 --- a/src/ssllib.c
 +++ b/src/ssllib.c
-@@ -14,7 +14,18 @@
+@@ -14,7 +14,16 @@
  #include <sys/file.h>
  #endif
  
@@ -1552,10 +1537,8 @@ index db8f3be..c7e52a7 100644
 +#include <mbedtls/error.h>
 +#include <mbedtls/x509.h>
 +#include <mbedtls/x509_crt.h>
-+#include <mbedtls/x509_csr.h>
 +#include <mbedtls/pk.h>
 +#include <mbedtls/ssl.h>
-+#include <mbedtls/net_sockets.h>
 +#include <mbedtls/entropy.h>
 +#include <mbedtls/ctr_drbg.h>
 +#include <mbedtls/sha256.h>
@@ -1563,7 +1546,7 @@ index db8f3be..c7e52a7 100644
  #include <wolfssl/options.h>
  #include <wolfssl/openssl/crypto.h>
  #include <wolfssl/openssl/x509.h>
-@@ -48,10 +59,38 @@ static char hexMap[] = {
+@@ -48,10 +57,38 @@ static char hexMap[] = {
                          };
  
  
@@ -1602,7 +1585,7 @@ index db8f3be..c7e52a7 100644
  
  static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, size_t str_length)
  {
-@@ -74,6 +113,7 @@ static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, s
+@@ -74,6 +111,7 @@ static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, s
  	return p - str;
  }
  
@@ -1610,7 +1593,7 @@ index db8f3be..c7e52a7 100644
  static int copy_ext(X509 *dst_cert, X509 *src_cert, int nid)
  {
  	X509_EXTENSION *ext;
-@@ -141,7 +181,114 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
+@@ -141,7 +179,114 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
  	BN_free(bn);
  	return res;
  }
@@ -1725,7 +1708,7 @@ index db8f3be..c7e52a7 100644
  SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  {
  	int err = -1;
-@@ -272,7 +419,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
+@@ -272,7 +417,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  	}
  	return dst_cert;
  }
@@ -1800,7 +1783,7 @@ index db8f3be..c7e52a7 100644
  int ssl_read(SSL_CONN connection, void * buf, int bufsize)
  {
  	ssl_conn *conn = (ssl_conn *) connection;
-@@ -328,6 +542,7 @@ void _ssl_cert_free(SSL_CERT cert)
+@@ -328,6 +540,7 @@ void _ssl_cert_free(SSL_CERT cert)
  {
  	X509_free((X509 *)cert);
  }
@@ -1808,7 +1791,7 @@ index db8f3be..c7e52a7 100644
  
  
  
-@@ -383,13 +598,42 @@ int ssl_file_init = 0;
+@@ -383,13 +596,42 @@ int ssl_file_init = 0;
  
  int ssl_init_done = 0;
  
