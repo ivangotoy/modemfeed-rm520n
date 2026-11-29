@@ -115,6 +115,11 @@ new_case 3proxy-mbedtls-cache-name
 ok "name built past the buffer" "$(grep -c 'q += snprintf' "$WORK/ssllib-added")" 0
 ok "name length checked" "$(grep -c 'strlen(config->certcache) + 32 + sizeof(".pem") <= sizeof(cache_name);' "$WORK/ssllib-added")" 1
 ok "cache read and write behind the check" "$(grep -c -e '^	if(use_cache){$' -e '^	if(use_cache){ FILE \*f = fopen(cache_name, "wb");' "$WORK/ssllib-added")|$(grep -c 'if(config->certcache)' "$WORK/ssllib-added")" "2|0"
+# the mbedTLS last error code and its text are per thread (one global was
+# written by every connection's thread, so a log line could carry another
+# connection's error)
+new_case 3proxy-mbedtls-last-error
+ok "thread-local error state" "$(grep -c -e '^static __thread int mbedtls_last_err = 0;$' -e '^static __thread char mbedtls_errbuf\[256\];$' "$WORK/ssllib-added")|$(fn_body "$WORK/ssllib-added" getSSLErr | grep -c '[^_]errbuf')" "2|0"
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
