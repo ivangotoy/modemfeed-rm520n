@@ -16,29 +16,24 @@ the length of the PEM, so the generated certificate was parsed with a
 length of 0 and every ssl_mitm connection failed with "Failed to create
 certificate copy". Use the length of the NUL terminated PEM.
 ---
- Makefile.Linux    |   17 +
- src/ssl.h         |   59 ++
+ Makefile.Linux    |   12 +
+ src/ssl.h         |   57 ++
  src/ssl_mbedtls.c | 1350 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  246 ++++++++-
- 4 files changed, 1670 insertions(+), 2 deletions(-)
+ src/ssllib.c      |  245 +++++++-
+ 4 files changed, 1662 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
 diff --git a/Makefile.Linux b/Makefile.Linux
-index ba7cb12..38a2044 100644
+index ba7cb12..620012a 100644
 --- a/Makefile.Linux
 +++ b/Makefile.Linux
-@@ -81,6 +81,22 @@ ifeq ($(LIBSTATIC), true)
+@@ -81,6 +81,17 @@ ifeq ($(LIBSTATIC), true)
      ZLIB = -lz -lzstd
  endif
  
-+# mbedTLS backend: WORK IN PROGRESS (ssl.c not converted yet, see
-+# comments in src/ssllib.c and src/ssl.h). Deliberately does NOT set
-+# -DWITH_SSL and does NOT add ssl$(OBJSUFFICS) to SSL_OBJS below, so
-+# turning this on builds ssllib.o against mbedTLS for review/testing
-+# without touching the rest of the (still OpenSSL/wolfSSL-only) SSL
-+# support or breaking the final link. Not a usable end-to-end TLS
-+# backend yet - do not wire ssl_mitm/ssl_cli/ssl_serv config directives
-+# to this until step 2 (ssl.c) lands.
++# mbedTLS backend (src/ssl_mbedtls.c with the WITH_MBEDTLS parts of
++# src/ssllib.c and src/ssl.h), tried before wolfSSL and OpenSSL: it sets
++# -DWITH_SSL, so ssl_mitm, ssl_cli and ssl_serv use it.
 +MBEDTLS_CHECK ?= $(shell echo "\#include <mbedtls/ssl.h>\\n int main(){return 0;}" | tr -d \\ | $(CC) -x c $(CFLAGS) -o testmbedtls.o - 2>/dev/null && $(CC) $(LDFLAGS) -otestmbedtls testmbedtls.o $(STATIC_PREFIX) -lmbedtls -lmbedx509 -lmbedcrypto $(STATIC_SUFFIX) 2>/dev/null && rm testmbedtls testmbedtls.o && echo true||echo false)
 +ifeq ($(MBEDTLS_CHECK), true)
 +    LIBS += $(STATIC_PREFIX) -lmbedtls -lmbedx509 -lmbedcrypto $(STATIC_SUFFIX)
@@ -50,7 +45,7 @@ index ba7cb12..38a2044 100644
  WOLFSSL_CHECK ?= $(shell printf "\#include <wolfssl/options.h>\\n\#include <wolfssl/openssl/ssl.h>\\n int main(){return 0;}" | tr -d \\\\ | $(CC) -x c $(CFLAGS) -o testwssl.o - 2>/dev/null && $(CC) $(LDFLAGS) -otestwssl testwssl.o $(STATIC_PREFIX) -lwolfssl $(STATIC_SUFFIX) 2>/dev/null && rm testwssl testwssl.o && echo true||echo false)
  ifeq ($(WOLFSSL_CHECK), true)
      LIBS += $(STATIC_PREFIX) -lwolfssl $(STATIC_SUFFIX)
-@@ -97,6 +113,7 @@ else
+@@ -97,6 +108,7 @@ else
      ZLIB :=
  endif
  endif
@@ -59,7 +54,7 @@ index ba7cb12..38a2044 100644
  ifeq ($(PCRE_CHECK), true)
      CFLAGS += -DWITH_PCRE
 diff --git a/src/ssl.h b/src/ssl.h
-index a824190..106b519 100644
+index a824190..35b360f 100644
 --- a/src/ssl.h
 +++ b/src/ssl.h
 @@ -1,6 +1,15 @@
@@ -136,15 +131,13 @@ index a824190..106b519 100644
      char * client_ciphersuites;
      char * server_ciphersuites;
      char * client_cipher_list;
-@@ -65,8 +108,17 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config);
+@@ -65,8 +108,15 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config);
  //
  // SSL/TLS handshakes
  //
 +#ifdef WITH_MBEDTLS
-+/* ssl.c is not yet converted to mbedTLS (tracked separately); these
-+   prototypes will change to mbedtls_x509_crt / mbedtls_pk_context
-+   pointers once that lands. Left as-is here so ssl.h stays
-+   self-consistent for the ssllib.c-only build/link check. */
++/* the mbedTLS backend (ssl_mbedtls.c) takes mbedTLS certificate and key
++   types */
 +mbedtls_ssl_config * ssl_cli_ctx(SSL_CONFIG *config, mbedtls_x509_crt *server_cert, mbedtls_pk_context *server_key, char** errSSL);
 +SSL_CONN ssl_handshake_to_client(SOCKET s, SSL_CONFIG *config, mbedtls_x509_crt *server_cert, mbedtls_pk_context *server_key, char **errSSL);
 +#else
@@ -154,7 +147,7 @@ index a824190..106b519 100644
  SSL_CONN ssl_handshake_to_server(SOCKET s, char * hostname, SSL_CONFIG *config, SSL_CERT *server_cert, char **errSSL);
  
  //
-@@ -97,6 +149,13 @@ void _ssl_cert_free(SSL_CERT cert);
+@@ -97,6 +147,13 @@ void _ssl_cert_free(SSL_CERT cert);
  //
  void ssl_init(void);
  char * getSSLErr(void);
@@ -1525,7 +1518,7 @@ index 0000000..0e24f5e
 +    ftpprfunc = tcppmfunc;
 +}
 diff --git a/src/ssllib.c b/src/ssllib.c
-index db8f3be..6ebf988 100644
+index db8f3be..bc38da1 100644
 --- a/src/ssllib.c
 +++ b/src/ssllib.c
 @@ -14,7 +14,16 @@
@@ -1791,17 +1784,16 @@ index db8f3be..6ebf988 100644
  
  
  
-@@ -383,13 +596,42 @@ int ssl_file_init = 0;
+@@ -383,13 +596,41 @@ int ssl_file_init = 0;
  
  int ssl_init_done = 0;
  
 +#ifdef WITH_MBEDTLS
-+/* Shared, seeded once: mbedtls_ctr_drbg_context is documented as safe
-+   for concurrent mbedtls_ctr_drbg_random() calls from multiple threads
-+   (internal mutex), so one global pair here mirrors how OpenSSL/wolfSSL
-+   keep one global RNG state under the hood. Consumed from ssl.c once
-+   that half of the mbedTLS port lands (step 2), exposed here since
-+   ssllib.c is what owns SSL library init/shutdown. */
++/* Shared, seeded once: with MBEDTLS_THREADING_C (OpenWrt's default)
++   mbedtls_ctr_drbg_random() takes the context's mutex, so one global
++   pair is safe from every thread, as OpenSSL/wolfSSL keep one global RNG
++   state. Used by ssl_mbedtls.c for every TLS context and key, and by
++   ssl_copy_cert() for the MITM certificate signatures. */
 +mbedtls_entropy_context mbedtls_entropy;
 +mbedtls_ctr_drbg_context mbedtls_ctr_drbg;
 +/* 1 once mbedtls_ctr_drbg_seed() succeeded: an unseeded DRBG returns a
