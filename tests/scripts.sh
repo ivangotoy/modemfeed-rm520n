@@ -4,6 +4,7 @@
 # lines) and run with PATH limited to tests/stubs plus a few text tools.
 # The microdns C source is not compiled here; two cases check its shape.
 # Feed patches are checked for well-formed hunks (tests/lib/patch-hunks.awk).
+# Patched C code that is not compiled here is checked from the patch text.
 # Usage: sh tests/scripts.sh   (exit status 1 on any failure)
 
 set -u
@@ -56,6 +57,33 @@ new_case patch-hunks
 ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -name '*.patch' -type f | sort | while IFS= read -r p; do
 	awk -f "$TOP/tests/lib/patch-hunks.awk" "$p"
 done | sed "s#$TOP/##g")" ""
+
+# patch_file PATCH PATH: the PATH file of a "new file" diff in PATCH (its
+# "+" lines), for checks of patched C code that is not compiled here
+patch_file() {
+	awk -v f="+++ b/$2" '$0 == f { on = 1; next } on && /^(diff --git |-- $)/ { exit } on && /^[+]/ { print substr($0, 2) }' "$TOP/$1"
+}
+# fn_body FILE NAME: the lines of the C function NAME (from its "NAME(" line
+# to the first "}" in column 1)
+fn_body() {
+	awk -v n="$2" 'index($0, n "(") && $0 !~ /;$/ && !on { on = 1 } on { print } on && /^}/ { exit }' "$1"
+}
+
+# 3proxy mbedTLS backend (patches/0002, not compiled here): a TLS setup
+# failure of a service refuses its connections; it never carries them in
+# plain text. ssl_filter_open sets "failed" first and clears it only right
+# before its last return; no line turns a mode off; ssl_filter_client
+# refuses before it makes the connection state.
+new_case 3proxy-mbedtls-fail-closed
+P3=packages/net/3proxy/patches/0002-add-support-mbedtls.patch
+patch_file $P3 src/ssl_mbedtls.c > "$WORK/ssl_mbedtls.c"
+fn_body "$WORK/ssl_mbedtls.c" ssl_filter_open > "$WORK/fopen"
+fn_body "$WORK/ssl_mbedtls.c" ssl_filter_client > "$WORK/fclient"
+ok "failed set once, first after the calloc check" "$(awk '/^  if \(!sc\)$/ { a = NR } /sc->failed = 1;/ { b = NR } END { print (b > a && b - a <= 4) }' "$WORK/fopen")|$(grep -c 'sc->failed = 1;' "$WORK/fopen")" "1|1"
+ok "failed cleared once, right before the last return" "$(grep -c 'sc->failed = 0;' "$WORK/fopen")|$(tail -n 3 "$WORK/fopen" | tr -d '\n')" "1|  sc->failed = 0;  return sc;}"
+ok "lines turning a mode off" "$(grep -c -E 'sc->(mitm|cli|serv)( = [a-z>-]+)* = 0' "$WORK/fopen")" 0
+ok "refused before the state is made" "$(awk '/->failed\)/ { f = NR } /calloc\(/ { c = NR } END { print (f && c > f) }' "$WORK/fclient")|$(grep -c 'return REJECT;' "$WORK/fclient")" "1|3"
+ok "failed field" "$(grep -c '^+    int failed;' "$TOP/$P3")" 1
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options

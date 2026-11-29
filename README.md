@@ -45,7 +45,9 @@ jq, they are skipped without them; it also
 checks that no microdns thread keeps two 64 KiB buffers on its stack and
 that microdns starts at most 64 worker threads at a time, by reading the C
 source, which is not compiled; and that every hunk of the feed's patch
-files has the line counts of its @@ header, tests/lib/patch-hunks.awk)
+files has the line counts of its @@ header, tests/lib/patch-hunks.awk;
+and, from the patch text, that the fixed defects of the 3proxy mbedTLS
+backend patch stay fixed)
 and a check that no Makefile defines a misnamed `Package.<name>` section.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
