@@ -712,6 +712,11 @@ ok "text -n" "$(sms_queued)" "-n|"
 rm -f "$WORK"/ssspool/outgoing/*
 send_sms 491700000001 "-e" GSM1
 ok "text -e" "$(sms_queued)" "-e|"
+# numbers are split at spaces; "*" is not expanded against the cwd
+rm -f "$WORK"/ssspool/outgoing/*
+: > "$WORK/sscwd/example-file"
+send_sms "* 491700000002" "example text" GSM1
+ok "destinations" "$(grep -h '^To: ' "$WORK"/ssspool/outgoing/* | sort | tr '\n' '|')" "To: *|To: 491700000002|"
 
 # teleproxy.init start: the MTProto secret and the SOCKS credentials must
 # not be on the daemon's command line; they go to a 0600 TOML file (teleproxy

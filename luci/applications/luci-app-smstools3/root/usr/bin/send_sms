@@ -203,6 +203,9 @@ if [ -f /etc/group ]; then
 	fi
 fi
 
+# the numbers come from the browser: split them at spaces, do not expand
+# "*" or "?" against the working directory
+set -f
 for destination in $destinations; do
 	echo "To: $destination"
 
@@ -233,5 +236,6 @@ for destination in $destinations; do
 	fi
 	echo "Message queued: $FILE"
 done
+set +f
 
 echo "SMS will be sent via modem: $MODEM_NAME"
