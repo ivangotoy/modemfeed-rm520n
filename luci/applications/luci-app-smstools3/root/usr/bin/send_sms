@@ -191,7 +191,7 @@ echo "Modem: $MODEM_NAME"
 
 ALPHABET=""
 if which iconv > /dev/null 2>&1; then
-	if ! $ECHO -n "$TEXT" | iconv -t ISO-8859-15 >/dev/null 2>&1; then
+	if ! printf '%s' "$TEXT" | iconv -t ISO-8859-15 >/dev/null 2>&1; then
 		ALPHABET="Alphabet: UCS"
 	fi
 fi
@@ -213,9 +213,9 @@ for destination in $destinations; do
 	[ -n "$MODEM_NAME" ] && $ECHO "Modem: $MODEM_NAME" >> $TMPFILE
 	$ECHO "" >> $TMPFILE
 	if [ -z "$ALPHABET" ]; then
-		$ECHO -n "$TEXT" >> $TMPFILE
+		printf '%s' "$TEXT" >> $TMPFILE
 	else
-		$ECHO -n "$TEXT" | iconv -t UNICODEBIG >> $TMPFILE
+		printf '%s' "$TEXT" | iconv -t UNICODEBIG >> $TMPFILE
 	fi
 
 	if [ "x$group" != x ]; then
