@@ -76,7 +76,7 @@ Rates use `tc` notation (`kbit`, `Mbit`, ...). Clients are matched in file order
 
 ## Per-host fairness with cake
 
-The leaf qdisc shares a sub-class between the hosts of a client. `fq_codel` is fair per flow; `cake` can be fair per host, but the host is the destination for download and the source for upload, so the two directions need different modes (`dual-dsthost` and `dual-srchost` are alternatives, the last one wins). Requires `kmod-sched-cake`; every `cake` instance needs roughly 0.6 MB of memory.
+The leaf qdisc shares a sub-class between the hosts of a client. `fq_codel` is fair per flow; `cake` can be fair per host, but the host is the destination for download and the source for upload, so the two directions need different modes (`dual-dsthost` and `dual-srchost` are alternatives, the last one wins). `kmod-sched-cake` is a dependency of the package; every `cake` instance needs roughly 0.6 MB of memory.
 
 ```
 config shaper 'lan'
@@ -98,7 +98,8 @@ logread -e ifb-shaper            # errors reported by tc
 
 ## Dependencies
 
-`tc`, `ip`, `kmod-ifb` (pulls in `kmod-sched-core`).
+`tc`, `ip`, `kmod-ifb`, `kmod-sched-cake` (pulls in `kmod-sched-core`, which has
+the HTB, u32 and mirred modules).
 
 ## Luci Application
 
