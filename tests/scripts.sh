@@ -84,6 +84,10 @@ ok "failed cleared once, right before the last return" "$(grep -c 'sc->failed = 
 ok "lines turning a mode off" "$(grep -c -E 'sc->(mitm|cli|serv)( = [a-z>-]+)* = 0' "$WORK/fopen")" 0
 ok "refused before the state is made" "$(awk '/->failed\)/ { f = NR } /calloc\(/ { c = NR } END { print (f && c > f) }' "$WORK/fclient")|$(grep -c 'return REJECT;' "$WORK/fclient")" "1|3"
 ok "failed field" "$(grep -c '^+    int failed;' "$TOP/$P3")" 1
+# every setup failure in ssl_filter_open says why on stderr: each early
+# "return sc;" has an fprintf in the three lines before it
+new_case 3proxy-mbedtls-errors
+ok "silent setup failures" "$(awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) if (l[i] ~ /^ +return sc;$/ && i + 1 < NR && l[i - 1] l[i - 2] l[i - 3] !~ /fprintf\(stderr/) printf "%d ", i }' "$WORK/fopen")" ""
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
