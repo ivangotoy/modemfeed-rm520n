@@ -124,6 +124,10 @@ ok "thread-local error state" "$(grep -c -e '^static __thread int mbedtls_last_e
 # with errno made 3proxy drop what was still due to that peer (sockmap.c)
 new_case 3proxy-mbedtls-close-notify
 ok "close_notify read as 0" "$(fn_body "$WORK/ssllib-added" ssl_read | awk '/MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY\) return 0;/ { c = NR } /if\(ret < 0\)/ { e = NR } END { print (c && e > c) }')" 1
+# parse_ciphers keeps the old block when realloc fails, and frees it
+new_case 3proxy-mbedtls-realloc
+fn_body "$WORK/ssl_mbedtls.c" parse_ciphers > "$WORK/pciph"
+ok "realloc result checked before it replaces ids" "$(grep -c 'ids = (int \*)realloc(ids' "$WORK/pciph")|$(grep -c -e 'more = (int \*)realloc(ids, ' -e '^      ids = more;$' "$WORK/pciph")" "0|2"
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng

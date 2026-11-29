@@ -18,9 +18,9 @@ certificate copy". Use the length of the NUL terminated PEM.
 ---
  Makefile.Linux    |   17 +
  src/ssl.h         |   59 ++
- src/ssl_mbedtls.c | 1363 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  248 ++++++++-
- 4 files changed, 1685 insertions(+), 2 deletions(-)
+ src/ssl_mbedtls.c | 1365 +++++++++++++++++++++++++++++++++++++++++++++
+ src/ssllib.c      |  248 +++++++-
+ 4 files changed, 1687 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
 diff --git a/Makefile.Linux b/Makefile.Linux
@@ -170,10 +170,10 @@ index a824190..106b519 100644
  // Built-in SSL installation (called from 3proxy.c)
 diff --git a/src/ssl_mbedtls.c b/src/ssl_mbedtls.c
 new file mode 100644
-index 0000000..b69b3fa
+index 0000000..f2d2166
 --- /dev/null
 +++ b/src/ssl_mbedtls.c
-@@ -0,0 +1,1363 @@
+@@ -0,0 +1,1365 @@
 +/*
 +   mbedTLS SSL/TLS backend for 3proxy 1.0.3
 +   (c) 2007-2026 by Vladimir Dubrovin <vlad@3proxy.org>
@@ -375,7 +375,7 @@ index 0000000..b69b3fa
 +
 +static int parse_ciphers(const char *spec, int **out) {
 +  char *copy, *p, *tok, *save = NULL;
-+  int *ids = NULL, n = 0, cap = 0, id;
++  int *ids = NULL, *more, n = 0, cap = 0, id;
 +  if (!spec || !*spec) {
 +    *out = NULL;
 +    return 0;
@@ -396,11 +396,13 @@ index 0000000..b69b3fa
 +    }
 +    if (n + 1 >= cap) {
 +      cap = cap ? cap * 2 : 8;
-+      ids = (int *)realloc(ids, (size_t)cap * sizeof(*ids));
-+      if (!ids) {
++      more = (int *)realloc(ids, (size_t)cap * sizeof(*ids));
++      if (!more) {
++        free(ids);
 +        free(copy);
 +        return MBEDTLS_ERR_SSL_ALLOC_FAILED;
 +      }
++      ids = more;
 +    }
 +    ids[n++] = id;
 +    tok = strtok_r(NULL, ", ", &save);
