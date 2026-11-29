@@ -98,6 +98,16 @@ new_case 3proxy-mbedtls-conn-ctx
 patch_added $P3 src/ssllib.c > "$WORK/ssllib-added"
 ok "config freed after the ssl context" "$(awk '/free\(conn->ssl\);/ { s = NR } /mbedtls_ssl_config_free\(conn->ctx\);/ { c = NR } /free\(conn->ctx\);/ { f = NR } END { print (s && c > s && f > c) }' "$WORK/ssllib-added")" 1
 ok "conn->ctx assignments" "$(grep -c -e '->ctx = ' "$WORK/ssl_mbedtls.c")|$(grep -c '((ssl_conn \*)conn)->ctx = tmp;' "$WORK/ssl_mbedtls.c")" "1|1"
+# CA chains are loaded once into a chain of their own and kept only when
+# complete (MITM connections used to append to the shared chain); the MITM
+# server side is prepared in ssl_filter_open before any connection;
+# strtok_r, not strtok (worker threads of other services run meanwhile)
+new_case 3proxy-mbedtls-shared-config
+fn_body "$WORK/ssl_mbedtls.c" configure_ctx > "$WORK/cfgctx"
+ok "CA loaded into the shared chain" "$(grep -c 'load_ca(config->' "$WORK/cfgctx")" 0
+ok "CA chains kept once complete" "$(grep -c -e '^        config->client_ca_chain = chain;$' -e '^        config->server_ca_chain = chain;$' "$WORK/cfgctx")" 2
+ok "strtok" "$(grep -c 'strtok(' "$WORK/ssl_mbedtls.c")|$(grep -c 'strtok_r(' "$WORK/ssl_mbedtls.c")" "0|2"
+ok "MITM server side prepared at open" "$(awk '/configure_ctx\(&probe, sc, MBEDTLS_SSL_IS_SERVER, NULL, NULL\);/ { p = NR } /mbedtls_ssl_config_free\(&probe\);/ && p == NR - 1 { f = NR } /^    sc->mitm = 1;$/ { m = NR } END { print (p && f && m > f) }' "$WORK/fopen")" 1
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
