@@ -356,6 +356,17 @@ ok "lease host name as a printf format" "$(grep -c '^Device: ex%s%dample$' "$WOR
 ok "State of the leased client" "$(grep -A3 '^Device: ex%s%dample$' "$WORK/out" | grep '^State: ')" "State: Up"
 ok "State of the ARP-only client" "$(grep -A2 '^IP: 192.0.2.22$' "$WORK/out" | grep '^State: ')" "State: Down"
 ok "ping calls" "$(tr '\n' '|' < "$WORK/log")" "ping 192.0.2.21 -w 1 -q|ping 192.0.2.22 -w 1 -q|"
+# The list makes no outbound request: no vendor lookup runs, also when the
+# cwd holds a functions/get_mac.sh (a stand-in that logs its call) and curl
+# is on the PATH; the output is the list as before, line for line.
+mkdir -p "$WORK/tmpw/functions"
+printf '#!/bin/sh\necho "get_mac $*" >> "$STUB_LOG"\necho "Organization: Example"\n' > "$WORK/tmpw/functions/get_mac.sh"
+printf '#!/bin/sh\necho "curl $*" >> "$STUB_LOG"\n' > "$WORK/binw2/curl"
+chmod 755 "$WORK/tmpw/functions/get_mac.sh" "$WORK/binw2/curl"
+wll example-host
+ok "vendor lookup or curl call" "$(grep -c -e '^get_mac' -e '^curl' "$WORK/log")" 0
+ok "list output" "$(tr '\n' '|' < "$WORK/out")" \
+	"-----------------*wlan0 - 2.4 Ghz*-----------------------|Device: example-host|IP: 192.0.2.21|Mac: 02:00:00:00:00:01|State: Up||IP: 192.0.2.22|Mac: 02:00:00:00:00:02|State: Down||-----------------*wlan1 - 5 Ghz*-------------------------|"
 
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
@@ -617,13 +628,6 @@ ok "SMS body in the text field" "$(grep -c '^Pay 100% & chat_id=2000 +1$' "$WORK
 ok "token on the curl command line" "$(grep -v '^curl-config ' "$WORK/log" | grep -c 'example-token')" 0
 ok "sendMessage URL in the curl config" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/sendMessage"$' "$WORK/log")" 1
 ok "curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
-# The MAC vendor lookup plugin (run inside the bot loop) has timeouts too.
-new_case telegrambot-get-mac
-: > "$WORK/log"
-env -i PATH="$WORK/bin3:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
-	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/functions/get_mac.sh" 00:00:5e:00:53:01 > /dev/null 2>&1
-ok "get_mac.sh curl -k" "$(grep '^curl ' "$WORK/log" | grep -c -e ' -k ' -e '--insecure')" 0
-ok "get_mac.sh curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
 fi
 
 # luci-app-ota ota.sh "check": a failed or cut-off download must not stay

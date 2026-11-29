@@ -19,7 +19,6 @@ do
 		else
 			cat /proc/net/arp | grep ${lease} | awk -v dir="$PLUGINS" '{gsub( "_","\\_" ); printf "IP: %s\nMac: %s\nState: ", $1, toupper($4);system("sh \047" dir "/functions/ping.sh\047 \047" $1 "\047 1");printf "\n"}'
 		fi
-		./functions/get_mac.sh "${lease}"
 		echo -en "\n"
 	done
 	#echo -en "-----------------------------------------------------------\n"
