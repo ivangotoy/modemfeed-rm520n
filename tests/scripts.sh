@@ -108,6 +108,13 @@ ok "CA loaded into the shared chain" "$(grep -c 'load_ca(config->' "$WORK/cfgctx
 ok "CA chains kept once complete" "$(grep -c -e '^        config->client_ca_chain = chain;$' -e '^        config->server_ca_chain = chain;$' "$WORK/cfgctx")" 2
 ok "strtok" "$(grep -c 'strtok(' "$WORK/ssl_mbedtls.c")|$(grep -c 'strtok_r(' "$WORK/ssl_mbedtls.c")" "0|2"
 ok "MITM server side prepared at open" "$(awk '/configure_ctx\(&probe, sc, MBEDTLS_SSL_IS_SERVER, NULL, NULL\);/ { p = NR } /mbedtls_ssl_config_free\(&probe\);/ && p == NR - 1 { f = NR } /^    sc->mitm = 1;$/ { m = NR } END { print (p && f && m > f) }' "$WORK/fopen")" 1
+# MITM certificate cache: the file name is built only when it fits
+# cache_name (a long ssl_certcache wrote ".pem" past it), and both the
+# read and the write of the cache file use that check
+new_case 3proxy-mbedtls-cache-name
+ok "name built past the buffer" "$(grep -c 'q += snprintf' "$WORK/ssllib-added")" 0
+ok "name length checked" "$(grep -c 'strlen(config->certcache) + 32 + sizeof(".pem") <= sizeof(cache_name);' "$WORK/ssllib-added")" 1
+ok "cache read and write behind the check" "$(grep -c -e '^	if(use_cache){$' -e '^	if(use_cache){ FILE \*f = fopen(cache_name, "wb");' "$WORK/ssllib-added")|$(grep -c 'if(config->certcache)' "$WORK/ssllib-added")" "2|0"
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
