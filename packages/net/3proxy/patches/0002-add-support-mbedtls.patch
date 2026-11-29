@@ -18,9 +18,9 @@ certificate copy". Use the length of the NUL terminated PEM.
 ---
  Makefile.Linux    |   17 +
  src/ssl.h         |   59 ++
- src/ssl_mbedtls.c | 1338 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  238 +++++++-
- 4 files changed, 1650 insertions(+), 2 deletions(-)
+ src/ssl_mbedtls.c | 1337 +++++++++++++++++++++++++++++++++++++++++++++
+ src/ssllib.c      |  240 +++++++-
+ 4 files changed, 1651 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
 diff --git a/Makefile.Linux b/Makefile.Linux
@@ -170,10 +170,10 @@ index a824190..106b519 100644
  // Built-in SSL installation (called from 3proxy.c)
 diff --git a/src/ssl_mbedtls.c b/src/ssl_mbedtls.c
 new file mode 100644
-index 0000000..9d13f4b
+index 0000000..87f24ee
 --- /dev/null
 +++ b/src/ssl_mbedtls.c
-@@ -0,0 +1,1338 @@
+@@ -0,0 +1,1337 @@
 +/*
 +   mbedTLS SSL/TLS backend for 3proxy 1.0.3
 +   (c) 2007-2026 by Vladimir Dubrovin <vlad@3proxy.org>
@@ -665,6 +665,8 @@ index 0000000..9d13f4b
 +  return ctx;
 +}
 +
++/* conn->ctx stays NULL: ssl_conn_free() frees it, so the caller sets it
++   only for a configuration the connection owns */
 +static SSL_CONN ssl_new_conn(SOCKET s, SSL_CONFIG *config, int endpoint,
 +                             mbedtls_ssl_config *ctx, char *hostname,
 +                             char **errSSL) {
@@ -673,7 +675,6 @@ index 0000000..9d13f4b
 +  if (!conn)
 +    return NULL;
 +  conn->s = s;
-+  conn->ctx = ctx;
 +  conn->ssl = calloc(1, sizeof(*conn->ssl));
 +  if (!conn->ssl) {
 +    free(conn);
@@ -700,8 +701,6 @@ index 0000000..9d13f4b
 +    ssl_conn_free(conn);
 +    return NULL;
 +  }
-+  conn->ctx = NULL; /* shared config is owned by SSL_CONFIG; temporary ctx is
-+                       freed below by caller only if used */
 +  return conn;
 +}
 +
@@ -750,8 +749,8 @@ index 0000000..9d13f4b
 +    mbedtls_ssl_config_free(tmp);
 +    free(tmp);
 +  }
-+  /* ssl_new_conn deliberately detaches ctx because shared configs are not
-+     per-connection. For a temporary MITM config, retain it in conn. */
++  /* the per-connection MITM config belongs to conn: ssl_conn_free() frees
++     it after the ssl context; a shared config (cli_ctx) is not kept */
 +  if (conn && tmp)
 +    ((ssl_conn *)conn)->ctx = tmp;
 +  return conn;
@@ -1513,7 +1512,7 @@ index 0000000..9d13f4b
 +    ftpprfunc = tcppmfunc;
 +}
 diff --git a/src/ssllib.c b/src/ssllib.c
-index db8f3be..f10f2f1 100644
+index db8f3be..51ee749 100644
 --- a/src/ssllib.c
 +++ b/src/ssllib.c
 @@ -14,7 +14,18 @@
@@ -1587,7 +1586,7 @@ index db8f3be..f10f2f1 100644
  	return res;
  }
 +#endif /* !WITH_MBEDTLS */
- 
++
 +#ifdef WITH_MBEDTLS
 +static int format_time_mbedtls(const mbedtls_x509_time *t, char *buf, size_t n)
 +{
@@ -1629,7 +1628,7 @@ index db8f3be..f10f2f1 100644
 +		list = next;
 +	}
 +}
-+
+ 
 +SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
 +{
 +	mbedtls_x509_crt *src = (mbedtls_x509_crt *)cert, *dst = NULL;
@@ -1693,12 +1692,12 @@ index db8f3be..f10f2f1 100644
  SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  {
  	int err = -1;
-@@ -272,7 +414,69 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
+@@ -272,7 +414,71 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  	}
  	return dst_cert;
  }
 +#endif /* WITH_MBEDTLS */
-+
+ 
 +#ifdef WITH_MBEDTLS
 +int ssl_read(SSL_CONN connection, void * buf, int bufsize)
 +{
@@ -1712,7 +1711,7 @@ index db8f3be..f10f2f1 100644
 +	}
 +	return ret;
 +}
- 
++
 +int ssl_write(SSL_CONN connection, void * buf, int bufsize)
 +{
 +	ssl_conn *conn = (ssl_conn *) connection;
@@ -1743,12 +1742,14 @@ index db8f3be..f10f2f1 100644
 +			mbedtls_ssl_free(conn->ssl);
 +			free(conn->ssl);
 +		}
-+		/* conn->ctx (mbedtls_ssl_config) is the shared client/server
-+		   config built once in ssl_cli_ctx()/ssl_install() - it is not
-+		   owned per-connection and must not be freed here. The
-+		   OpenSSL/wolfSSL branch frees conn->ctx because there it is a
-+		   context created per-handshake. Config lifetime for mbedTLS is
-+		   finalized together with ssl.c in step 2. */
++		/* conn->ctx is set only for a configuration the connection
++		   owns (the per-connection MITM config of
++		   ssl_handshake_to_client()); shared configs are not kept in
++		   conn. The ssl context uses it until mbedtls_ssl_free(). */
++		if(conn->ctx){
++			mbedtls_ssl_config_free(conn->ctx);
++			free(conn->ctx);
++		}
 +		free(conn);
 +	}
 +}
@@ -1763,7 +1764,7 @@ index db8f3be..f10f2f1 100644
  int ssl_read(SSL_CONN connection, void * buf, int bufsize)
  {
  	ssl_conn *conn = (ssl_conn *) connection;
-@@ -328,6 +532,7 @@ void _ssl_cert_free(SSL_CERT cert)
+@@ -328,6 +534,7 @@ void _ssl_cert_free(SSL_CERT cert)
  {
  	X509_free((X509 *)cert);
  }
@@ -1771,7 +1772,7 @@ index db8f3be..f10f2f1 100644
  
  
  
-@@ -383,13 +588,42 @@ int ssl_file_init = 0;
+@@ -383,13 +590,42 @@ int ssl_file_init = 0;
  
  int ssl_init_done = 0;
  

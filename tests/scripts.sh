@@ -63,6 +63,10 @@ done | sed "s#$TOP/##g")" ""
 patch_file() {
 	awk -v f="+++ b/$2" '$0 == f { on = 1; next } on && /^(diff --git |-- $)/ { exit } on && /^[+]/ { print substr($0, 2) }' "$TOP/$1"
 }
+# patch_added PATCH PATH: the "+" lines of the PATH hunks in PATCH
+patch_added() {
+	awk -v f="+++ b/$2" '$0 == f { on = 1; next } on && /^(diff --git |-- $)/ { exit } on && /^[+]/ { print substr($0, 2) }' "$TOP/$1"
+}
 # fn_body FILE NAME: the lines of the C function NAME (from its "NAME(" line
 # to the first "}" in column 1)
 fn_body() {
@@ -88,6 +92,12 @@ ok "failed field" "$(grep -c '^+    int failed;' "$TOP/$P3")" 1
 # "return sc;" has an fprintf in the three lines before it
 new_case 3proxy-mbedtls-errors
 ok "silent setup failures" "$(awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) if (l[i] ~ /^ +return sc;$/ && i + 1 < NR && l[i - 1] l[i - 2] l[i - 3] !~ /fprintf\(stderr/) printf "%d ", i }' "$WORK/fopen")" ""
+# the per-connection MITM config is freed with its connection, after the
+# ssl context that uses it; conn->ctx is set for that config only
+new_case 3proxy-mbedtls-conn-ctx
+patch_added $P3 src/ssllib.c > "$WORK/ssllib-added"
+ok "config freed after the ssl context" "$(awk '/free\(conn->ssl\);/ { s = NR } /mbedtls_ssl_config_free\(conn->ctx\);/ { c = NR } /free\(conn->ctx\);/ { f = NR } END { print (s && c > s && f > c) }' "$WORK/ssllib-added")" 1
+ok "conn->ctx assignments" "$(grep -c -e '->ctx = ' "$WORK/ssl_mbedtls.c")|$(grep -c '((ssl_conn \*)conn)->ctx = tmp;' "$WORK/ssl_mbedtls.c")" "1|1"
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
