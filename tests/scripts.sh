@@ -104,6 +104,13 @@ patch_file $PG/0003-Add-transport-keys-for-provider.patch gost_prov_asym_cipher.
 fn_body "$WORK/asym.c" gost_asym_cipher_set_ctx_params > "$WORK/setp"
 ok "d2i on the allocated pointer" "$(grep -c 'd2i_X509_ALGOR(NULL, [^,]*&aid,' "$WORK/setp")" 0
 ok "parsed through a copy, original freed" "$(grep -c -e '^ *der = aid;$' -e 'd2i_X509_ALGOR(NULL, &der,' -e '^ *OPENSSL_free(aid);$' "$WORK/setp")" 3
+# dupctx selects the key parts the key has, as init does: a recipient's
+# public-only key is copied (asking for the private part makes the copy
+# fail).
+new_case gost-asym-cipher-dup
+fn_body "$WORK/asym.c" gost_asym_cipher_dupctx > "$WORK/asymdup"
+ok "keypair selection asked in dupctx" "$(grep -c 'OSSL_KEYMGMT_SELECT_KEYPAIR' "$WORK/asymdup")" 0
+ok "private and public part chosen by presence" "$(grep -c -e 'EC_KEY_get0_private_key(src->key_data->ec) != NULL' -e 'EC_KEY_get0_public_key(src->key_data->ec) != NULL' -e 'keymgmt_dup(src->key_data, selection);' "$WORK/asymdup")" 3
 
 # 0004 MAC over the signature API: a duplicated context keeps the saved
 # key, which a one-shot sign on the copy re-keys from.
