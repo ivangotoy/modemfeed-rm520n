@@ -58,12 +58,9 @@ ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -name '*.p
 	awk -f "$TOP/tests/lib/patch-hunks.awk" "$p"
 done | sed "s#$TOP/##g")" ""
 
-# patch_file PATCH PATH: the PATH file of a "new file" diff in PATCH (its
-# "+" lines), for checks of patched C code that is not compiled here
-patch_file() {
-	awk -v f="+++ b/$2" '$0 == f { on = 1; next } on && /^(diff --git |-- $)/ { exit } on && /^[+]/ { print substr($0, 2) }' "$TOP/$1"
-}
-# patch_added PATCH PATH: the "+" lines of the PATH hunks in PATCH
+# patch_added PATCH PATH: the "+" lines of the PATH hunks in PATCH (for a
+# "new file" diff: the file), for checks of patched C code that is not
+# compiled here
 patch_added() {
 	awk -v f="+++ b/$2" '$0 == f { on = 1; next } on && /^(diff --git |-- $)/ { exit } on && /^[+]/ { print substr($0, 2) }' "$TOP/$1"
 }
@@ -80,7 +77,7 @@ fn_body() {
 # refuses before it makes the connection state.
 new_case 3proxy-mbedtls-fail-closed
 P3=packages/net/3proxy/patches/0002-add-support-mbedtls.patch
-patch_file $P3 src/ssl_mbedtls.c > "$WORK/ssl_mbedtls.c"
+patch_added $P3 src/ssl_mbedtls.c > "$WORK/ssl_mbedtls.c"
 fn_body "$WORK/ssl_mbedtls.c" ssl_filter_open > "$WORK/fopen"
 fn_body "$WORK/ssl_mbedtls.c" ssl_filter_client > "$WORK/fclient"
 ok "failed set once, first after the calloc check" "$(awk '/^  if \(!sc\)$/ { a = NR } /sc->failed = 1;/ { b = NR } END { print (b > a && b - a <= 4) }' "$WORK/fopen")|$(grep -c 'sc->failed = 1;' "$WORK/fopen")" "1|1"
@@ -140,7 +137,7 @@ ok "unseeded refused" "$(awk '/sc->failed = 1;/ { f = NR } /^  if \(!ssl_rng_see
 # freed through the original pointer.
 new_case gost-asym-cipher-aid
 PG=packages/libs/libopenssl-gost/patches
-patch_file $PG/0003-Add-transport-keys-for-provider.patch gost_prov_asym_cipher.c > "$WORK/asym.c"
+patch_added $PG/0003-Add-transport-keys-for-provider.patch gost_prov_asym_cipher.c > "$WORK/asym.c"
 fn_body "$WORK/asym.c" gost_asym_cipher_set_ctx_params > "$WORK/setp"
 ok "d2i on the allocated pointer" "$(grep -c 'd2i_X509_ALGOR(NULL, [^,]*&aid,' "$WORK/setp")" 0
 ok "parsed through a copy, original freed" "$(grep -c -e '^ *der = aid;$' -e 'd2i_X509_ALGOR(NULL, &der,' -e '^ *OPENSSL_free(aid);$' "$WORK/setp")" 3
@@ -159,7 +156,7 @@ ok "gettable table" "$(grep -c 'return gost_asym_cipher_gettable_params;' "$WORK
 # 0004 MAC over the signature API: a duplicated context keeps the saved
 # key, which a one-shot sign on the copy re-keys from.
 new_case gost-signature-mac-dup
-patch_file $PG/0004-Add-keymgmt-for-secret-keys-and-MAC-with-sign-provid.patch gost_prov_signature_mac.c > "$WORK/sigmac.c"
+patch_added $PG/0004-Add-keymgmt-for-secret-keys-and-MAC-with-sign-provid.patch gost_prov_signature_mac.c > "$WORK/sigmac.c"
 fn_body "$WORK/sigmac.c" sig_mac_dupctx > "$WORK/sigdup"
 ok "key copied in dupctx" "$(grep -c 'memcpy(dst->key, src->key, sizeof(dst->key));' "$WORK/sigdup")" 1
 # Re-keying a keyed context (one-shot sign, a second sign init) cleans it
@@ -181,7 +178,7 @@ ok "tlstree length checked before the ctrl" "$(awk '/tlstree == NULL \|\| tlstre
 # buffer of its own (gost_prov_cipher.c is patched, not new: the "+" lines
 # of its hunks are checked).
 new_case gost-cipher-dup-tls-mac
-awk '/^\+\+\+ b\/gost_prov_cipher.c$/ { on = 1; next } on && /^diff --git / { exit } on && /^[+]/' "$TOP/$PG/0005-Add-OSSL_CIPHER_PARAM_TLS_MAC-handler-for-ciphers.patch" > "$WORK/cipher-added"
+patch_added $PG/0005-Add-OSSL_CIPHER_PARAM_TLS_MAC-handler-for-ciphers.patch gost_prov_cipher.c > "$WORK/cipher-added"
 ok "own buffer and size in the copy" "$(grep -c -e 'dst->tls_mac = OPENSSL_malloc(src->tls_mac_size);' -e 'memcpy(dst->tls_mac, src->tls_mac, src->tls_mac_size);' -e 'dst->tls_mac_size = src->tls_mac_size;' "$WORK/cipher-added")|$(grep -c 'dst->tls_mac = src->tls_mac;' "$WORK/cipher-added")" "3|0"
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
