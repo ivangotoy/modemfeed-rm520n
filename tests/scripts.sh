@@ -676,6 +676,36 @@ sed -i.bak 's/led_enable=0/led_enable=1/' "$WORK/uci"
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '. "$0"' "$WORK/code" RECEIVED > /dev/null 2>&1
 ok "LED trigger with led_enable 1" "$(cat "$WORK/leds/example:led/trigger" 2> /dev/null)" "timer"
 
+# luci-app-smstools3 send_sms (rpcd runs it as root with the phone number
+# and text from the browser): a message that cannot be queued gives exit
+# status 1 and leaves no temporary file. /tmp, the spool and /etc are
+# relocated; ps is a stub (no smsd running).
+new_case send-sms
+mkdir -p "$WORK/sstmp" "$WORK/ssspool/outgoing" "$WORK/ssetc" "$WORK/sscwd"
+printf '[global]\n[GSM1]\ndevice = /dev/null\n' > "$WORK/ssetc/smsd.conf"
+sed -e "s#/tmp/#$WORK/sstmp/#g" -e "s#/var/spool/sms/#$WORK/ssspool/#g" -e "s#/etc/#$WORK/ssetc/#g" \
+	"$TOP/luci/applications/luci-app-smstools3/root/usr/bin/send_sms" > "$WORK/send_sms"
+send_sms() { # ARGS...: run send_sms in $WORK/sscwd, status in $WORK/rc
+	(cd "$WORK/sscwd" && env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/send_sms" "$@" > "$WORK/out" 2> /dev/null)
+	echo $? > "$WORK/rc"
+}
+# outgoing message bodies, in file name order, "|" between messages
+sms_queued() {
+	for f in "$WORK"/ssspool/outgoing/*; do
+		[ -f "$f" ] && sed -e '1,/^$/ d' "$f" && printf '|'
+	done
+}
+rm -rf "$WORK/ssspool/outgoing"
+send_sms 491700000001 "example text" GSM1
+ok "spool missing: exit status" "$(cat "$WORK/rc")" 1
+ok "spool missing: queued message reported" "$(grep -c '^Message queued' "$WORK/out")" 0
+ok "spool missing: temporary files left" "$(ls "$WORK/sstmp" | wc -l | tr -d ' ')" 0
+mkdir -p "$WORK/ssspool/outgoing"
+send_sms 491700000001 "example text" GSM1
+ok "queued: exit status" "$(cat "$WORK/rc")" 0
+ok "queued: message" "$(sms_queued)" "example text|"
+ok "queued: temporary files left" "$(ls "$WORK/sstmp" | wc -l | tr -d ' ')" 0
+
 # teleproxy.init start: the MTProto secret and the SOCKS credentials must
 # not be on the daemon's command line; they go to a 0600 TOML file (teleproxy
 # --config, read before the privilege drop and on SIGHUP), written atomically.

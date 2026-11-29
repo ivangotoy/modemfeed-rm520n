@@ -206,7 +206,7 @@ fi
 for destination in $destinations; do
 	echo "To: $destination"
 
-	TMPFILE=`mktemp /tmp/smsd_XXXXXX`
+	TMPFILE=`mktemp /tmp/smsd_XXXXXX` || { echo "Error: cannot create a temporary file."; exit 1; }
 
 	$ECHO "To: $destination" >> $TMPFILE
 	[ -n "$ALPHABET" ] && $ECHO "$ALPHABET" >> $TMPFILE
@@ -224,8 +224,13 @@ for destination in $destinations; do
 
 	chmod 0660 $TMPFILE
 
-	FILE=`mktemp /var/spool/sms/outgoing/send_XXXXXX`
-	mv $TMPFILE $FILE
+	# a failed queue leaves neither the temporary file nor an empty message
+	FILE=""
+	if ! FILE=`mktemp /var/spool/sms/outgoing/send_XXXXXX` || ! mv "$TMPFILE" "$FILE"; then
+		rm -f "$TMPFILE" ${FILE:+"$FILE"}
+		echo "Error: message to $destination not queued."
+		exit 1
+	fi
 	echo "Message queued: $FILE"
 done
 
