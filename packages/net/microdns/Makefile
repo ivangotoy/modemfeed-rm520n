@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=microdns
 PKG_VERSION:=0.0.1
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -16,6 +16,9 @@ endef
 
 define Package/$(PKG_NAME)/description
  This package forward upstream dns from resolv.conf
+ (/tmp/resolv.conf.d/resolv.conf.auto by default). It is shipped
+ disabled: enable it in /etc/config/microdns where dnsmasq does not
+ hold port 53.
 endef
 
 define Package/$(PKG_NAME)/conffiles

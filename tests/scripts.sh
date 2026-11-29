@@ -386,6 +386,31 @@ dnsd_start
 ok "bootstrap with a glob character" "$(grep -A1 -x -e '--bootstrap' "$WORK/dncmd" | sed -n 2p)" "192.0.2.53,*"
 
 
+# microdns shipped defaults: off (port 53 is dnsmasq's on OpenWrt), and the
+# upstream servers from netifd's resolv.conf.auto (/etc/resolv.conf lists
+# dnsmasq itself). The init script falls back to the same values when an
+# option is missing. config_* and procd_* are stand-ins reading the uci stub.
+microdns_start() {
+	: > "$WORK/mdcmd"
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/mdcmd" "$SH" -c '
+		config_load() { :; }
+		config_get() { local v; v=$(uci -q get "microdns.$2.$3") || v=$4; eval "$1=\$v"; }
+		config_get_bool() { config_get "$@"; case "$(eval echo \"\$$1\")" in 1|on|true|yes|enabled) eval "$1=1" ;; *) eval "$1=0" ;; esac; }
+		procd_open_instance() { echo started >> "$CMDF"; }
+		procd_close_instance() { :; }
+		procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+		. "$0"; start_service' "$TOP/packages/net/microdns/files/microdns.init" > /dev/null 2>&1
+}
+new_case microdns-defaults
+MDC=$TOP/packages/net/microdns/files/microdns.config
+ok "shipped enabled and resolv" "$(sed -n "s/^[[:space:]]*option enabled '\\(.*\\)'$/\\1/p" "$MDC")|$(sed -n "s/^[[:space:]]*option resolv '\\(.*\\)'$/\\1/p" "$MDC")" "0|/tmp/resolv.conf.d/resolv.conf.auto"
+ok "shipped port and address" "$(sed -n "s/^[[:space:]]*option port '\\(.*\\)'$/\\1/p" "$MDC")|$(sed -n "s/^[[:space:]]*option address '\\(.*\\)'$/\\1/p" "$MDC")" "53|::"
+microdns_start
+ok "no options: not started" "$(cat "$WORK/mdcmd")" ""
+echo "microdns.main.enabled=1" >> "$WORK/uci"
+microdns_start
+ok "enabled, no resolv option: resolv fallback" "$(tr '\n' ' ' < "$WORK/mdcmd")" "started /usr/bin/microdns -r /tmp/resolv.conf.d/resolv.conf.auto "
 # microdns (source shape check, the C code is not compiled here): a thread
 # runs on musl's default 128 KiB stack (musl src/internal/pthread_impl.h
 # DEFAULT_STACK_SIZE), so a pthread start routine (static void *f(void *))
