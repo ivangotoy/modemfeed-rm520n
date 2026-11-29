@@ -105,6 +105,13 @@ fn_body "$WORK/asym.c" gost_asym_cipher_set_ctx_params > "$WORK/setp"
 ok "d2i on the allocated pointer" "$(grep -c 'd2i_X509_ALGOR(NULL, [^,]*&aid,' "$WORK/setp")" 0
 ok "parsed through a copy, original freed" "$(grep -c -e '^ *der = aid;$' -e 'd2i_X509_ALGOR(NULL, &der,' -e '^ *OPENSSL_free(aid);$' "$WORK/setp")" 3
 
+# 0004 MAC over the signature API: a duplicated context keeps the saved
+# key, which a one-shot sign on the copy re-keys from.
+new_case gost-signature-mac-dup
+patch_file $PG/0004-Add-keymgmt-for-secret-keys-and-MAC-with-sign-provid.patch gost_prov_signature_mac.c > "$WORK/sigmac.c"
+fn_body "$WORK/sigmac.c" sig_mac_dupctx > "$WORK/sigdup"
+ok "key copied in dupctx" "$(grep -c 'memcpy(dst->key, src->key, sizeof(dst->key));' "$WORK/sigdup")" 1
+
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
 extract packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot '^for v in bot_token' '^done' > "$WORK/code"
