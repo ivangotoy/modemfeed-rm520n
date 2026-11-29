@@ -425,17 +425,19 @@ ok "pthread routines with two or more automatic DNS_MAX arrays" "$(awk '
 ' "$TOP/packages/net/microdns/src/microdns.c")" ""
 
 # microdns worker cap (source shape check): at most MAX_WORKERS (64) threads
-# at a time. The main loop takes a slot before each pthread_create and
+# at a time, of which TCP clients hold at most MAX_TCP_WORKERS (16), so UDP
+# queries keep slots. The main loop takes a slot before each pthread_create and
 # gives it back when the thread is not started; every return of a worker
 # gives it back; a dropped UDP query is still read (recvfrom runs before
 # the slot check) and a dropped TCP client is closed.
 new_case microdns-worker-cap
 MDNS=$TOP/packages/net/microdns/src/microdns.c
-ok "cap" "$(sed -n 's/^#define MAX_WORKERS *//p' "$MDNS")|$(grep -c 'ok = workers < MAX_WORKERS;' "$MDNS")" "64|1"
+ok "cap" "$(sed -n 's/^#define MAX_WORKERS *//p' "$MDNS")|$(sed -n 's/^#define MAX_TCP_WORKERS *//p' "$MDNS")|$(grep -c 'ok = workers < MAX_WORKERS && (!tcp || tcp_workers < MAX_TCP_WORKERS);' "$MDNS")" "64|16|1"
+ok "TCP count taken and given back with the slot" "$(fn_body "$MDNS" worker_get | grep -c '^            tcp_workers++;$')|$(fn_body "$MDNS" worker_put | grep -c '^        tcp_workers--;$')" "1|1"
 ok "worker returns without worker_put" "$(awk '
 	/^(udp|tcp)_worker\(void \*arg\)$/ { fn = $0; sub(/\(.*/, "", fn); next }
 	fn && /^}/ { fn = "" }
-	fn && /return NULL;/ && prev !~ /^ *worker_put\(\);$/ { printf "%s:%d ", fn, NR }
+	fn && /return NULL;/ && prev !~ ("^ *worker_put\\(" (fn == "tcp_worker") "\\);$") { printf "%s:%d ", fn, NR }
 	fn && NF { prev = $0 }
 ' "$MDNS")" ""
 ok "tcp_worker frees both buffers on both exits" "$(awk '
@@ -447,15 +449,15 @@ ok "tcp_worker frees both buffers on both exits" "$(awk '
 ' "$MDNS")" "2|2"
 ok "main: slot taken, worker started, slot given back on failure" "$(awk '
 	/^main\(/ { on = 1 }
-	on && /worker_get\(\)/ { printf "get " }
+	on && /worker_get\([01]\)/ { g = $0; sub(/.*worker_get\(/, "", g); printf "get%s ", substr(g, 1, 1) }
 	on && /pthread_create\(/ { printf "create " }
-	on && /worker_put\(\);/ { printf "put " }
-' "$MDNS")" "get create put get put create put "
+	on && /worker_put\([01]\);/ { g = $0; sub(/.*worker_put\(/, "", g); printf "put%s ", substr(g, 1, 1) }
+' "$MDNS")" "get0 create put0 get1 put1 create put1 "
 ok "main: query read before the slot check, TCP client closed when dropped" "$(awk '
 	/^main\(/ { on = 1 }
 	on && /recvfrom\(/ { r = NR }
-	on && /if \(n >= 12 && worker_get\(\)\) \{/ && r { printf "udp " }
-	on && /if \(!worker_get\(\)\) \{/ { t = NR }
+	on && /if \(n >= 12 && worker_get\(0\)\) \{/ && r { printf "udp " }
+	on && /if \(!worker_get\(1\)\) \{/ { t = NR }
 	on && t && NR == t + 1 && /^ *close\(client\);$/ { printf "tcp" }
 ' "$MDNS")" "udp tcp"
 

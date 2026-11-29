@@ -24,6 +24,7 @@
 #define MAX_UPSTREAMS   16
 #define DNS_MAX         65535
 #define MAX_WORKERS     64
+#define MAX_TCP_WORKERS 16
 
 struct upstream {
     struct sockaddr_storage addr;
@@ -47,38 +48,45 @@ static int timeout_sec = DEFAULT_TIMEOUT;
 static pthread_mutex_t rr_mutex = PTHREAD_MUTEX_INITIALIZER;
 static unsigned int rr_counter;
 
-/* One thread per UDP query or TCP client, at most MAX_WORKERS at a time. */
+/* One thread per UDP query or TCP client, at most MAX_WORKERS at a time;
+ * TCP clients, which may stay connected, hold at most MAX_TCP_WORKERS of
+ * them, so UDP queries always have slots left. */
 static pthread_mutex_t workers_mutex = PTHREAD_MUTEX_INITIALIZER;
-static int workers;
+static int workers, tcp_workers;
 static unsigned long dropped;
 
-/* Take a worker slot. With every slot busy, count the query as dropped. */
+/* Take a worker slot (tcp: for a TCP client). With no slot free, count
+ * the query as dropped. */
 static int
-worker_get(void)
+worker_get(int tcp)
 {
     int ok;
     unsigned long d = 0;
 
     pthread_mutex_lock(&workers_mutex);
-    ok = workers < MAX_WORKERS;
-    if (ok)
+    ok = workers < MAX_WORKERS && (!tcp || tcp_workers < MAX_TCP_WORKERS);
+    if (ok) {
         workers++;
-    else
+        if (tcp)
+            tcp_workers++;
+    } else
         d = ++dropped;
     pthread_mutex_unlock(&workers_mutex);
 
     if (!ok && (d == 1 || d % 1024 == 0))
-        fprintf(stderr, "microdns: %d workers busy, %lu queries dropped\n",
-                MAX_WORKERS, d);
+        fprintf(stderr, "microdns: %d workers (%d TCP) busy, %lu queries dropped\n",
+                MAX_WORKERS, MAX_TCP_WORKERS, d);
 
     return ok;
 }
 
 static void
-worker_put(void)
+worker_put(int tcp)
 {
     pthread_mutex_lock(&workers_mutex);
     workers--;
+    if (tcp)
+        tcp_workers--;
     pthread_mutex_unlock(&workers_mutex);
 }
 
@@ -343,7 +351,7 @@ udp_worker(void *arg)
     }
 
     free(job);
-    worker_put();
+    worker_put(0);
     return NULL;
 }
 
@@ -363,7 +371,7 @@ tcp_worker(void *arg)
         free(query);
         free(answer);
         close(client);
-        worker_put();
+        worker_put(1);
         return NULL;
     }
 
@@ -398,7 +406,7 @@ tcp_worker(void *arg)
     free(query);
     free(answer);
     close(client);
-    worker_put();
+    worker_put(1);
     return NULL;
 }
 
@@ -520,7 +528,7 @@ main(int argc, char **argv)
                                      (struct sockaddr *)&job->client,
                                      &job->client_len);
 
-                if (n >= 12 && worker_get()) {
+                if (n >= 12 && worker_get(0)) {
                     pthread_t tid;
                     job->len = (size_t)n;
 
@@ -528,7 +536,7 @@ main(int argc, char **argv)
                         pthread_detach(tid);
                     else {
                         free(job);
-                        worker_put();
+                        worker_put(0);
                     }
                 } else {
                     free(job);
@@ -543,7 +551,7 @@ main(int argc, char **argv)
                 int *arg;
                 pthread_t tid;
 
-                if (!worker_get()) {
+                if (!worker_get(1)) {
                     close(client);
                     continue;
                 }
@@ -551,7 +559,7 @@ main(int argc, char **argv)
                 arg = malloc(sizeof(*arg));
                 if (!arg) {
                     close(client);
-                    worker_put();
+                    worker_put(1);
                     continue;
                 }
 
@@ -562,7 +570,7 @@ main(int argc, char **argv)
                 else {
                     close(client);
                     free(arg);
-                    worker_put();
+                    worker_put(1);
                 }
             }
         }
