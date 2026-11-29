@@ -133,6 +133,12 @@ ok "default CA file" "$(grep -c '^#define DEFAULT_CLIENT_CA_FILE "/etc/ssl/certs
 ok "default CA only without a CA option" "$(awk '/!config->client_ca_file && !config->client_ca_dir &&/ { c = NR } /load_ca\(chain, DEFAULT_CLIENT_CA_FILE/ { l = NR } END { print (c && l > c && l - c <= 4) }' "$WORK/cfgctx")" 1
 ok "unreadable default CA reported" "$(grep -A3 'load_ca(chain, DEFAULT_CLIENT_CA_FILE' "$WORK/cfgctx" | grep -c 'fprintf(stderr, "ssl_client_verify: no CA option and %s cannot be')" 1
 ok "mbedTLS build depends on ca-bundle" "$(grep -c '^	+PACKAGE_3proxy_MBEDTLS:ca-bundle \\$' "$TOP/packages/net/3proxy/Makefile")" 1
+# *_ciphersuites and *_cipher_list are merged (ciphersuites first, each
+# suite once) on both sides; the cipher_list was dropped when both were set
+new_case 3proxy-mbedtls-cipher-merge
+ok "both lists passed on both sides" "$(grep -c -e 'parse_ciphers(config->client_ciphersuites,$' -e 'parse_ciphers(config->server_ciphersuites,$' "$WORK/cfgctx")|$(grep -c -e '^ *config->client_cipher_list, &ids);$' -e '^ *config->server_cipher_list, &ids);$' "$WORK/cfgctx")|$(grep -c '? config->[a-z]*_ciphersuites$' "$WORK/cfgctx")" "2|2|0"
+ok "joined first, then second" "$(grep -c -e '^  memcpy(copy, first, l1);$' -e "^  copy\[l1\] = ',';$" -e '^  memcpy(copy + l1 + 1, second, l2 + 1);$' "$WORK/pciph")" 3
+ok "duplicates dropped" "$(awk '/for \(i = 0; i < n && ids\[i\] != id; i\+\+\)/ { f = NR } /^    if \(i == n\)$/ { c = NR } /^      ids\[n\+\+\] = id;$/ { a = NR } END { print (f && c > f && a == c + 1) }' "$WORK/pciph")" 1
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
