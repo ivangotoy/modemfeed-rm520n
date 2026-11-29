@@ -120,6 +120,10 @@ ok "cache read and write behind the check" "$(grep -c -e '^	if(use_cache){$' -e 
 # connection's error)
 new_case 3proxy-mbedtls-last-error
 ok "thread-local error state" "$(grep -c -e '^static __thread int mbedtls_last_err = 0;$' -e '^static __thread char mbedtls_errbuf\[256\];$' "$WORK/ssllib-added")|$(fn_body "$WORK/ssllib-added" getSSLErr | grep -c '[^_]errbuf')" "2|0"
+# the peer's close_notify reads as end of data (0), as with OpenSSL; -1
+# with errno made 3proxy drop what was still due to that peer (sockmap.c)
+new_case 3proxy-mbedtls-close-notify
+ok "close_notify read as 0" "$(fn_body "$WORK/ssllib-added" ssl_read | awk '/MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY\) return 0;/ { c = NR } /if\(ret < 0\)/ { e = NR } END { print (c && e > c) }')" 1
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
