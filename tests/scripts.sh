@@ -3,6 +3,7 @@
 # cut out of the shipped scripts (a function or a block between two marker
 # lines) and run with PATH limited to tests/stubs plus a few text tools.
 # The microdns C source is not compiled here; two cases check its shape.
+# Feed patches are checked for well-formed hunks (tests/lib/patch-hunks.awk).
 # Usage: sh tests/scripts.sh   (exit status 1 on any failure)
 
 set -u
@@ -47,6 +48,14 @@ new_case() {
 	: > "$WORK/log"
 	rm -f "$WORK/injected"
 }
+
+# Feed patches: every hunk has the line counts its @@ header states (a
+# hand-edited or regenerated patch with a short or long hunk does not
+# apply). The patches are not applied here: that needs the package sources.
+new_case patch-hunks
+ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -name '*.patch' -type f | sort | while IFS= read -r p; do
+	awk -f "$TOP/tests/lib/patch-hunks.awk" "$p"
+done | sed "s#$TOP/##g")" ""
 
 # telegrambot reads its options with a uci loop at the top of the daemon.
 new_case telegrambot-options
