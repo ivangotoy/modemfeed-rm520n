@@ -30,6 +30,7 @@ define Package/$(PKG_NAME)
   DEPENDS:= +libpthread \
 	+libpcre2 \
 	+PACKAGE_3proxy_MBEDTLS:libmbedtls \
+	+PACKAGE_3proxy_MBEDTLS:ca-bundle \
 	+PACKAGE_3proxy_WOLFSSL:libwolfssl \
 	+PACKAGE_3proxy_OPENSSL:libopenssl
   MENU:=1

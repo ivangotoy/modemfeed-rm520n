@@ -125,6 +125,14 @@ ok "close_notify read as 0" "$(fn_body "$WORK/ssllib-added" ssl_read | awk '/MBE
 new_case 3proxy-mbedtls-realloc
 fn_body "$WORK/ssl_mbedtls.c" parse_ciphers > "$WORK/pciph"
 ok "realloc result checked before it replaces ids" "$(grep -c 'ids = (int \*)realloc(ids' "$WORK/pciph")|$(grep -c -e 'more = (int \*)realloc(ids, ' -e '^      ids = more;$' "$WORK/pciph")" "0|2"
+# ssl_client_verify with no CA option loads the system bundle (the mbedTLS
+# build depends on ca-bundle, which installs it); when it cannot be read the
+# setup fails (closed, C1) with a line naming the file
+new_case 3proxy-mbedtls-default-ca
+ok "default CA file" "$(grep -c '^#define DEFAULT_CLIENT_CA_FILE "/etc/ssl/certs/ca-certificates.crt"$' "$WORK/ssl_mbedtls.c")|$(grep -c 'load_ca(chain, DEFAULT_CLIENT_CA_FILE, NULL, NULL);' "$WORK/cfgctx")" "1|1"
+ok "default CA only without a CA option" "$(awk '/!config->client_ca_file && !config->client_ca_dir &&/ { c = NR } /load_ca\(chain, DEFAULT_CLIENT_CA_FILE/ { l = NR } END { print (c && l > c && l - c <= 4) }' "$WORK/cfgctx")" 1
+ok "unreadable default CA reported" "$(grep -A3 'load_ca(chain, DEFAULT_CLIENT_CA_FILE' "$WORK/cfgctx" | grep -c 'fprintf(stderr, "ssl_client_verify: no CA option and %s cannot be')" 1
+ok "mbedTLS build depends on ca-bundle" "$(grep -c '^	+PACKAGE_3proxy_MBEDTLS:ca-bundle \\$' "$TOP/packages/net/3proxy/Makefile")" 1
 # an unseeded DRBG gives a predictable stream: ssl_init records the seed,
 # ssl_filter_open refuses TLS (returns while "failed" is set) without it
 new_case 3proxy-mbedtls-rng
