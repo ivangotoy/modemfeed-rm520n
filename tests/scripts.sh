@@ -111,6 +111,10 @@ new_case gost-asym-cipher-dup
 fn_body "$WORK/asym.c" gost_asym_cipher_dupctx > "$WORK/asymdup"
 ok "keypair selection asked in dupctx" "$(grep -c 'OSSL_KEYMGMT_SELECT_KEYPAIR' "$WORK/asymdup")" 0
 ok "private and public part chosen by presence" "$(grep -c -e 'EC_KEY_get0_private_key(src->key_data->ec) != NULL' -e 'EC_KEY_get0_public_key(src->key_data->ec) != NULL' -e 'keymgmt_dup(src->key_data, selection);' "$WORK/asymdup")" 3
+# the gettable list names only what get_ctx_params returns
+new_case gost-asym-cipher-gettable
+fn_body "$WORK/asym.c" gost_asym_cipher_gettable_ctx_params > "$WORK/gettable"
+ok "gettable table" "$(grep -c 'return gost_asym_cipher_gettable_params;' "$WORK/gettable")|$(awk '/^static const OSSL_PARAM gost_asym_cipher_gettable_params\[\]/ { on = 1; next } on && /OSSL_PARAM_END/ { exit } on' "$WORK/asym.c" | tr -d ' \n')" "1|OSSL_PARAM_octet_string(OSSL_ASYM_CIPHER_PARAM_KEY_ENC_ALGORITHM_ID,NULL,0),"
 
 # 0004 MAC over the signature API: a duplicated context keeps the saved
 # key, which a one-shot sign on the copy re-keys from.

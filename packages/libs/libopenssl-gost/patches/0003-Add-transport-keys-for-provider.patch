@@ -9,9 +9,9 @@ Subject: [PATCH 2/4] Add transport keys for provider
  gost_lcl.h              |    4 +
  gost_prov.c             |    2 +
  gost_prov.h             |    1 +
- gost_prov_asym_cipher.c | 1030 +++++++++++++++++++++++++++++++++++++++
+ gost_prov_asym_cipher.c | 1036 +++++++++++++++++++++++++++++++++++++++
  test/04-pkey.t          |   48 +-
- 7 files changed, 1094 insertions(+), 2 deletions(-)
+ 7 files changed, 1100 insertions(+), 2 deletions(-)
  create mode 100644 gost_prov_asym_cipher.c
 
 diff --git a/cmake/provider.cmake b/cmake/provider.cmake
@@ -103,10 +103,10 @@ index 861eac7..069fed7 100644
 +extern const OSSL_ALGORITHM GOST_prov_asym_cipher[];
 diff --git a/gost_prov_asym_cipher.c b/gost_prov_asym_cipher.c
 new file mode 100644
-index 0000000..067f6eb
+index 0000000..f7608aa
 --- /dev/null
 +++ b/gost_prov_asym_cipher.c
-@@ -0,0 +1,1030 @@
+@@ -0,0 +1,1036 @@
 +/**********************************************************************
 + *                     gost_prov_asym_cipher.c                        *
 + *                                                                    *
@@ -1093,6 +1093,12 @@ index 0000000..067f6eb
 +    OSSL_PARAM_END
 +};
 +
++/* get_ctx_params returns the key encryption algorithm identifier only */
++static const OSSL_PARAM gost_asym_cipher_gettable_params[] = {
++    OSSL_PARAM_octet_string(OSSL_ASYM_CIPHER_PARAM_KEY_ENC_ALGORITHM_ID, NULL, 0),
++    OSSL_PARAM_END
++};
++
 +static const OSSL_PARAM *
 +gost_asym_cipher_settable_ctx_params(void *vctx, void *provctx)
 +{
@@ -1106,7 +1112,7 @@ index 0000000..067f6eb
 +{
 +    (void)vctx;
 +    (void)provctx;
-+    return gost_asym_cipher_known_ctx_params;
++    return gost_asym_cipher_gettable_params;
 +}
 +
 +static const OSSL_DISPATCH gost_asym_cipher_functions[] = {
