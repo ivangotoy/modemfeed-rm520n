@@ -1198,5 +1198,9 @@ ok "daemon in the shipped 3proxy.cfg" "$(grep -c '^[[:space:]]*daemon' "$TOP/pac
 # the instance asks for it (procd service/instance.c:691-693)
 ok "init forwards stderr to the log" "$(grep -c 'procd_set_param stderr 1' "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 1
 
+# procd stops the instance it started; "killall 3proxy" in stop_service
+# also killed 3proxy processes the service did not start
+ok "killall in the init" "$(grep -c killall "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
