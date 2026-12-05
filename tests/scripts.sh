@@ -112,6 +112,13 @@ new_case 3proxy-mbedtls-cache-name
 ok "name built past the buffer" "$(grep -c 'q += snprintf' "$WORK/ssllib-added")" 0
 ok "name length checked" "$(grep -c 'strlen(config->certcache) + 32 + sizeof(".pem") <= sizeof(cache_name);' "$WORK/ssllib-added")" 1
 ok "cache read and write behind the check" "$(grep -c -e '^	if(use_cache){$' -e '^	if(use_cache){ FILE \*f = fopen(cache_name, "wb");' "$WORK/ssllib-added")|$(grep -c 'if(config->certcache)' "$WORK/ssllib-added")" "2|0"
+# ssl_copy_cert prints the whole subject and issuer DN; 256 bytes
+# (MBEDTLS_X509_MAX_DN_NAME_SIZE, the limit of one DN entry, mbedtls
+# x509.h:201) made mbedtls_x509_dn_gets fail for longer DNs (unknown OIDs
+# print as hex, non-ASCII bytes as \XX), and that site got no certificate
+new_case 3proxy-mbedtls-dn-size
+ok "DN buffers sized for one entry|1024-byte buffers" "$(fn_body "$WORK/ssllib-added" ssl_copy_cert | grep -c 'MBEDTLS_X509_MAX_DN_NAME_SIZE\]')|$(fn_body "$WORK/ssllib-added" ssl_copy_cert | grep -c '^	char subject\[1024\], issuer\[1024\];$')" "0|1"
+
 # the mbedTLS last error code and its text are per thread (one global was
 # written by every connection's thread, so a log line could carry another
 # connection's error)

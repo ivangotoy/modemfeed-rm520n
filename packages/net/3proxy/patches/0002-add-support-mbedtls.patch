@@ -19,7 +19,7 @@ certificate copy". Use the length of the NUL terminated PEM.
  Makefile.Linux    |   12 +
  src/ssl.h         |   57 ++
  src/ssl_mbedtls.c | 1374 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  245 +++++++-
+ src/ssllib.c      |  246 +++++++-
  4 files changed, 1686 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
@@ -1610,7 +1610,7 @@ index db8f3be..bc38da1 100644
  static int copy_ext(X509 *dst_cert, X509 *src_cert, int nid)
  {
  	X509_EXTENSION *ext;
-@@ -141,7 +179,114 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
+@@ -141,7 +179,115 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
  	BN_free(bn);
  	return res;
  }
@@ -1664,7 +1664,8 @@ index db8f3be..bc38da1 100644
 +	mbedtls_x509write_cert wr;
 +	mbedtls_pk_context *key;
 +	mbedtls_x509_san_list *san_list = NULL;
-+	char subject[MBEDTLS_X509_MAX_DN_NAME_SIZE], issuer[MBEDTLS_X509_MAX_DN_NAME_SIZE];
++	/* whole printed DNs: MBEDTLS_X509_MAX_DN_NAME_SIZE (256) is the limit of one entry */
++	char subject[1024], issuer[1024];
 +	char not_before[32], not_after[32], cache_name[256];
 +	unsigned char hash[32], der[16384];
 +	size_t pemlen;
@@ -1725,7 +1726,7 @@ index db8f3be..bc38da1 100644
  SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  {
  	int err = -1;
-@@ -272,7 +417,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
+@@ -272,7 +418,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  	}
  	return dst_cert;
  }
@@ -1800,7 +1801,7 @@ index db8f3be..bc38da1 100644
  int ssl_read(SSL_CONN connection, void * buf, int bufsize)
  {
  	ssl_conn *conn = (ssl_conn *) connection;
-@@ -328,6 +540,7 @@ void _ssl_cert_free(SSL_CERT cert)
+@@ -328,6 +541,7 @@ void _ssl_cert_free(SSL_CERT cert)
  {
  	X509_free((X509 *)cert);
  }
@@ -1808,7 +1809,7 @@ index db8f3be..bc38da1 100644
  
  
  
-@@ -383,13 +596,41 @@ int ssl_file_init = 0;
+@@ -383,13 +597,41 @@ int ssl_file_init = 0;
  
  int ssl_init_done = 0;
  
