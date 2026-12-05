@@ -219,6 +219,14 @@ uci_add "modeminfo.@modeminfo[0].qmi_trap=qmi"
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" \
 	"$SH" "$WORK/root/usr/share/modeminfo/modeminfo" > /dev/null 2>&1
 ok "qminfo call" "$(grep '^qminfo' "$WORK/log")" "qminfo /dev/cdc-wdm0 --json --qmi"
+# two QMI modems whose qminfo prints nothing (it exits 0 on its error
+# paths): the output stays valid JSON
+uci_add "modeminfo.@modeminfo[1]=modeminfo"
+uci_add "modeminfo.@modeminfo[1].qmi_mode=1"
+uci_add "modeminfo.@modeminfo[1].device_qmi=/dev/cdc-wdm1"
+uci_add "modeminfo.@modeminfo[1].qmi_trap=qmi"
+run_modeminfo
+ok "two empty qminfo answers" "$(tr -d ' \t\n' < "$WORK/out")" '{"modem":[{},{}]}'
 
 # Hex cell IDs must be converted without relying on awk reading "0x..."
 # strings: gawk (the router's awk) turns sprintf("%d", "0x2F") into 0.

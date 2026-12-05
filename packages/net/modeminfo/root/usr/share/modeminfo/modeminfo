@@ -106,7 +106,10 @@ for s in $SECTIONS; do
 	get_vars
 	if [ "$qmi_mode" = "1" ]; then
 		if [ "$s" ]; then
-			/usr/bin/qminfo $device_qmi --json --${qmi_trap} 
+			# qminfo prints nothing when it fails: keep the array valid
+			qmi_out=$(/usr/bin/qminfo $device_qmi --json --${qmi_trap})
+			[ -n "$qmi_out" ] || qmi_out='{}'
+			echo "$qmi_out"
 		fi
 		if [ "$ARGSLEN" != "${m}" ]; then
 			echo ","
