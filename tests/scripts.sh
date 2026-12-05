@@ -977,9 +977,11 @@ sed -i.bak '/socks_auth=/d' "$WORK/uci"
 echo 'teleproxy.default.ipv6=0' >> "$WORK/uci"
 tp_start
 ok "ipv6 0: -6 on the command line" "$(grep -c -e '^teleproxy -u daemon -6 ' "$WORK/log")" 0
-sed -i.bak 's/^teleproxy.default.ipv6=.*/teleproxy.default.ipv6=1/' "$WORK/uci"
-tp_start
-ok "ipv6 1: -6 on the command line" "$(grep -c -e '^teleproxy -u daemon -6 ' "$WORK/log")" 1
+for v in 1 on true yes enabled; do
+	sed -i.bak "s/^teleproxy.default.ipv6=.*/teleproxy.default.ipv6=$v/" "$WORK/uci"
+	tp_start
+	ok "ipv6 $v: -6 on the command line" "$(grep -c -e '^teleproxy -u daemon -6 ' "$WORK/log")" 1
+done
 sed -i.bak '/ipv6=/d' "$WORK/uci"
 sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret/' "$WORK/uci"
 tp_start
