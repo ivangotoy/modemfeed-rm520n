@@ -471,9 +471,10 @@ printf '%s\n' '+COPS: 0,0,"Example Mobile",7' 'SIMCOM INCORPORATED' 'SIMCOM_SIM7
 	'+CEREG: 2,1,1A2B,ABC12F' "+CA_Scell: 1,2,5$P,4,5" > "$WORK/inject.txt"
 rm -f "$WORK/injected"; ch_inject SIMCOM
 ok "SIMCOM CA_Scell channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
-# a numeric channel still reaches ch_to_band (EARFCN 1300 is band 3); the
+# a numeric channel still reaches ch_to_band (EARFCN 1300 is band 3), also
+# with a blank or CR around it, as sh passed it before; the
 # script's ch_to_band path is pointed at the relocated copy for this case
-printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' 'SCC1: 1,2,3,4,1300,100' > "$WORK/inject.txt"
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' "$(printf 'SCC1: 1,2,3,4, 1300\r,100')" > "$WORK/inject.txt"
 sed "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
 	"$WORK/root/usr/share/modeminfo/scripts/INTEL_FM350" > "$WORK/fm350-relocated"
 ok "INTEL_FM350 numeric channel" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '

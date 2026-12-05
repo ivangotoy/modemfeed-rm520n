@@ -47,8 +47,9 @@ modem_data(){
 				SCC=$(echo "$O" | awk -F'[,]' -v mode="$MODE" '
 					/CA_Scell/ && $3 > 1 {
 					# the modem text goes to sh below: numbers and mode names only
-					if ($3 !~ /^[0-9]+$/ || mode !~ /^[A-Za-z0-9+]+$/) next
-					cmd = "/usr/share/modeminfo/scripts/ch_to_band " mode " " $3
+					channel = $3; gsub(/[ \t\r]/, "", channel)
+					if (channel !~ /^[0-9]+$/ || mode !~ /^[A-Za-z0-9+]+$/) next
+					cmd = "/usr/share/modeminfo/scripts/ch_to_band " mode " " channel
 					cmd | getline band
 					close(cmd)
 					printf "%s%s", (++n?"+":""), band }')
