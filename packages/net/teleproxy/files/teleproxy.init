@@ -66,7 +66,7 @@ write_conf() {
 }
 
 load_config(){
-	for v in ipv6 address port secret direct relay aes_pwd auth_socks socks extra; do
+	for v in ipv6 address port secret direct relay aes_pwd auth_socks socks_auth socks extra; do
 		config_get $v $1 $v
 	done
 }
@@ -74,8 +74,10 @@ load_config(){
 
 start() {
 	config_load teleproxy
-	local ipv6 address port secret direct relay aes_pwd auth_socks socks extra
+	local ipv6 address port secret direct relay aes_pwd auth_socks socks_auth socks extra
 	config_foreach load_config
+	# socks_auth is the documented name (README, teleproxy-config-refresh.sh)
+	[ -n "$auth_socks" ] || auth_socks=$socks_auth
 	[ $ipv6 ] && args="-6"
 	[ $address ] && args="$args --address $address"
 	[ $port ] && args="$args -H $port"

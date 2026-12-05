@@ -967,6 +967,12 @@ tp_start
 ok "plain secret and SOCKS without auth" "$(cat "$WORK/log.toml" 2> /dev/null)" '[[secret]]
 key = "0123456789abcdef0123456789abcdef"'
 ok "SOCKS without auth on the command line" "$(grep -c -e '--socks socks5://192.0.2.10:1080' "$WORK/log")" 1
+# socks_auth, the name the README and teleproxy-config-refresh.sh use
+echo 'teleproxy.default.socks_auth=exampleuser:example-pass' >> "$WORK/uci"
+tp_start
+ok "socks_auth: credentials in the TOML config" "$(grep '^socks5 = ' "$WORK/log.toml" 2> /dev/null)" 'socks5 = "socks5://exampleuser:example-pass@192.0.2.10:1080"'
+ok "socks_auth: SOCKS without auth on the command line" "$(grep -c -e '--socks ' "$WORK/log")" 0
+sed -i.bak '/socks_auth=/d' "$WORK/uci"
 sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret/' "$WORK/uci"
 tp_start
 ok "invalid secret: daemon not started" "$(grep -c '^teleproxy ' "$WORK/log")" 0
