@@ -1194,5 +1194,9 @@ fi
 new_case 3proxy-procd
 ok "daemon in the shipped 3proxy.cfg" "$(grep -c '^[[:space:]]*daemon' "$TOP/packages/net/3proxy/files/etc/3proxy.cfg")" 0
 
+# 3proxy reports configuration errors on stderr; procd discards it unless
+# the instance asks for it (procd service/instance.c:691-693)
+ok "init forwards stderr to the log" "$(grep -c 'procd_set_param stderr 1' "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
