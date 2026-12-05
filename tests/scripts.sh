@@ -1187,5 +1187,12 @@ ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
 ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
 fi
 
+# 3proxy runs under procd, which tracks the started process and kills the
+# instance cgroup when it exits (procd service/instance.c:1538-1543): the
+# shipped config must not make 3proxy fork into the background ("daemon",
+# 3proxy src/conf.c:443-444, common.c:86-97: the parent exits).
+new_case 3proxy-procd
+ok "daemon in the shipped 3proxy.cfg" "$(grep -c '^[[:space:]]*daemon' "$TOP/packages/net/3proxy/files/etc/3proxy.cfg")" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
