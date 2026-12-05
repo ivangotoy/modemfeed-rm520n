@@ -27,6 +27,8 @@ SOCKS_PROXY=$(uci -q get teleproxy.default.socks)
 if [ -n "$SOCKS_PROXY" ]; then
 	# Check authentication proxy
 	SOCKS_AUTH=$(uci -q get teleproxy.default.socks_auth)
+	# the init also takes the older name auth_socks
+	[ -n "$SOCKS_AUTH" ] || SOCKS_AUTH=$(uci -q get teleproxy.default.auth_socks)
 	if [ -n "$SOCKS_AUTH" ]; then
 		echo "proxy = $(cfg_quote "socks5://$SOCKS_PROXY")" >> "$TMP/curlrc"
 		echo "proxy-user = $(cfg_quote "$SOCKS_AUTH")" >> "$TMP/curlrc"

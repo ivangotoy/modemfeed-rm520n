@@ -633,6 +633,13 @@ new getProxySecret"
 ok "proxy credentials passed to curl" \
 	"$(grep -q '^proxy-user = "exampleuser:example-pass"$' "$WORK/log.curlrc" 2> /dev/null && echo config)" config
 ok "mode of an existing file kept" "$(ls -l "$WORK/etc/teleproxy/proxy-multi.conf" | cut -c1-10)" "-rw-r-----"
+# auth_socks, the other name the init reads, also reaches curl
+sed -i.bak 's/^teleproxy.default.socks_auth=/teleproxy.default.auth_socks=/' "$WORK/uci"
+rm -f "$WORK/log.curlrc"
+teleproxy_refresh ok
+ok "auth_socks credentials passed to curl" \
+	"$(grep -q '^proxy-user = "exampleuser:example-pass"$' "$WORK/log.curlrc" 2> /dev/null && echo config)" config
+sed -i.bak 's/^teleproxy.default.auth_socks=/teleproxy.default.socks_auth=/' "$WORK/uci"
 ok "mode of a new file" "$(ls -l "$WORK/etc/teleproxy/cidr.txt" | cut -c1-10)" "-rw-r--r--"
 # teleproxy reads the --aes-pwd file once, as root, before dropping to
 # -u daemon (upstream src/engine/engine.c:227 before :233), so 0600.
