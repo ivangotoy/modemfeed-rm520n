@@ -78,7 +78,7 @@ start() {
 	config_foreach load_config
 	# socks_auth is the documented name (README, teleproxy-config-refresh.sh)
 	[ -n "$auth_socks" ] || auth_socks=$socks_auth
-	[ $ipv6 ] && args="-6"
+	[ "$ipv6" = 1 ] && args="-6"
 	[ $address ] && args="$args --address $address"
 	[ $port ] && args="$args -H $port"
 	conf=$(write_conf) || return 1

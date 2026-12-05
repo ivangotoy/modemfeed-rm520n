@@ -973,6 +973,14 @@ tp_start
 ok "socks_auth: credentials in the TOML config" "$(grep '^socks5 = ' "$WORK/log.toml" 2> /dev/null)" 'socks5 = "socks5://exampleuser:example-pass@192.0.2.10:1080"'
 ok "socks_auth: SOCKS without auth on the command line" "$(grep -c -e '--socks ' "$WORK/log")" 0
 sed -i.bak '/socks_auth=/d' "$WORK/uci"
+# ipv6 is a boolean: '0' must not add -6
+echo 'teleproxy.default.ipv6=0' >> "$WORK/uci"
+tp_start
+ok "ipv6 0: -6 on the command line" "$(grep -c -e '^teleproxy -u daemon -6 ' "$WORK/log")" 0
+sed -i.bak 's/^teleproxy.default.ipv6=.*/teleproxy.default.ipv6=1/' "$WORK/uci"
+tp_start
+ok "ipv6 1: -6 on the command line" "$(grep -c -e '^teleproxy -u daemon -6 ' "$WORK/log")" 1
+sed -i.bak '/ipv6=/d' "$WORK/uci"
 sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret/' "$WORK/uci"
 tp_start
 ok "invalid secret: daemon not started" "$(grep -c '^teleproxy ' "$WORK/log")" 0
