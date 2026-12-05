@@ -63,14 +63,25 @@ function json2table(json)
 	return type(json) == "string" and jsonc.parse(json) or nil
 end
 
+local function html_escape(s)
+	return (s:gsub("[&<>\"']", function(c) return "&#" .. c:byte() .. ";" end))
+end
+
+-- the answer is remote data shown in HTML columns (rawhtml): the country
+-- code and the coordinates must have their shape, names are escaped
 function add_location(r)
 	for i, j in pairs(json2table(http.request(ip2geo.address % r.address)) or {}) do
-		if ip2geo.fields[i] then r[ip2geo.fields[i]] = j end
+		if ip2geo.fields[i] and (type(j) == "string" or type(j) == "number") then
+			r[ip2geo.fields[i]] = tostring(j)
+		end
 	end
+	r.country_code = (r.country_code or ""):match("^%a%a$") or ""
+	r.latitude = tonumber(r.latitude) or 0
+	r.longitude = tonumber(r.longitude) or 0
 	local location = {}
 	for _, k in ipairs({"country", "region", "city"}) do
-		if r[k] ~= "" and not tonumber(r[k]) then
-			table.insert(location, (r[k]:gsub("\u(%x%x%x%x)", "&#x%1")))
+		if r[k] and r[k] ~= "" and not tonumber(r[k]) then
+			table.insert(location, html_escape(r[k]))
 		end
 	end
 	r["location"] = table.concat(location, "/")

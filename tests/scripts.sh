@@ -1182,6 +1182,25 @@ printf 'return { parse = function(s) io.stdout:write("parse ", s, "\\n") return 
 lua_run "$WORK/peers.lua"
 ok "answer run as Lua" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "answer parsed as JSON" "$(grep -c '^parse ' "$WORK/out")|$(grep '^code ' "$WORK/out")" "1|code XX"
+# the parsed answer goes into HTML columns: names escaped, country code and
+# coordinates only in their shape; no answer leaves the peer without one
+printf 'return { parse = function(s) if s == "none" then return nil end return { geoplugin_countryCode = "x\\"><b>", geoplugin_city = "<img src=x>&", geoplugin_latitude = "1\\" onclick=\\"", geoplugin_longitude = 2.5, geoplugin_region = {} } end }\n' > "$WORK/lualib/luci/jsonc.lua"
+{
+	echo "package.path = '$WORK/lualib/?.lua;' .. package.path"
+	echo 'jsonc = require "luci.jsonc"'
+	echo 'http = { request = function(u) return u:match("198%.51%.100%.2") and "none" or "{}" end }'
+	echo 'getmetatable("").__mod = function(f, a) return f:format(a) end'
+	sed -n '/^local geoplugin_net = {/,/^local ip2geo/p' "$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua"
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua '^function json2table[(]' '^end'
+	sed -n '/^local function html_escape/,/^end/p' "$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua"
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua '^function add_location[(]' '^end'
+	echo 'local r = { address = "192.0.2.1" }; add_location(r)'
+	echo 'io.stdout:write("loc ", r.location, "|", r.country_code, "|", r.latitude, "|", r.longitude, "\n")'
+	echo 'local n = { address = "198.51.100.2" }; add_location(n)'
+	echo 'io.stdout:write("none ", n.location, "|", n.country_code, "|", n.latitude, "\n")'
+} > "$WORK/peers2.lua"
+lua_run "$WORK/peers2.lua"
+ok "location fields" "$(grep -e '^loc ' -e '^none ' "$WORK/out" | tr '\n' '|')" "loc &#60;img src=x&#62;&#38;||0|2.5|none ||0|"
 
 # luci-app-rtorrent download.lua: "Download all" builds a zip/tar command
 # from the torrent's directory name, which the torrent itself chooses
