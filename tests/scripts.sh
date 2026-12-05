@@ -1004,70 +1004,100 @@ t2s_setup ss example-pass
 ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
 ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
 
-# vless-core.init: the VLESS URI (it holds the client UUID) must not be on
-# the daemon command line; vless-core 2.0.0 reads it from a file descriptor
-# (--uri-fd, src/cli_args.c:11, src/main.c:1486-1505). The URI goes to a
-# 0600 file, the procd command opens it as fd 3. procd_* and config_* are
-# stand-ins; the recorded command is run with a stub vless-core.
+# vless-core.init: one procd instance per enabled "vless-core" section. The
+# VLESS URI (it holds the client UUID) must not be on any daemon command
+# line; vless-core 2.0.0 reads it from a file descriptor (--uri-fd,
+# src/cli_args.c:11, src/main.c:1486-1505). Each instance gets its own 0600
+# file, which its procd command opens as fd 3. procd_* and config_* are
+# stand-ins (config_foreach walks the "name=vless-core" lines of the uci
+# stand-in); the recorded commands are run with a stub vless-core.
 new_case vless-core-init
-mkdir -p "$WORK/bin8" "$WORK/vletc"
+mkdir -p "$WORK/bin8" "$WORK/vletc" "$WORK/bin8mv"
 printf '#!/bin/sh\necho "vless-core $*" >> "$STUB_LOG"\necho "fd3 [$(cat <&3)]" >> "$STUB_LOG"\n' > "$WORK/bin8/vless-core"
 chmod 755 "$WORK/bin8/vless-core"
 sed -e "s#/var/etc#$WORK/vletc#g" -e "s#^PROG=/usr/bin/vless-core#PROG=$WORK/bin8/vless-core#" \
 	"$TOP/packages/net/vless-core-cli/files/vless-core.init" > "$WORK/vlinit"
 cat >> "$WORK/uci" << 'END'
+vless-core.main=vless-core
 vless-core.main.enabled=1
 vless-core.main.uri=vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample
 vless-core.main.listen_port=1080
+vless-core.main.loglevel=error
+vless-core.second=vless-core
+vless-core.second.enabled=1
+vless-core.second.uri=trojan://example-pass-0002@198.51.100.4:443?sni=example.org#two
+vless-core.second.use_socket=1
+vless-core.second.loglevel=loud
+vless-core.third=vless-core
+vless-core.third.enabled=1
+vless-core.third.uri=ss://example-pass-0003@192.0.2.5:8388#three
+vless-core.third.listen_port=1081
+vless-core.off=vless-core
+vless-core.off.enabled=0
+vless-core.off.uri=vless://00000000-0000-4000-8000-000000000004@203.0.113.9:443#off
 END
-: > "$WORK/log"
-env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcmd" "$SH" -c '
-	config_load() { :; }
-	config_get() { eval "$1=\$(uci -q get vless-core.$2.$3)"; [ -n "$(eval echo \"\$$1\")" ] || eval "$1=\$4"; }
-	config_get_bool() { config_get "$@"; }
-	procd_open_instance() { :; }
-	procd_close_instance() { :; }
-	procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; [ "$1" = file ] && echo "procd file $2" >> "$STUB_LOG"; :; }
-	procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
-	. "$0"; start_service' "$WORK/vlinit" > /dev/null 2>&1
-ok "URI in the procd command" "$(grep -c 00000000-0000-4000 "$WORK/vlcmd" 2> /dev/null)" 0
-# the command line no longer changes with the URI, so procd must watch the
-# file to restart the instance after a URI change (instance.c:1629)
-ok "URI file watched by procd" "$(grep -c "^procd file $WORK/vletc/vless-core.uri\$" "$WORK/log")" 1
-ok "URI file mode" "$(ls -l "$WORK/vletc/vless-core.uri" 2> /dev/null | sed 's/^\(..........\).*/\1/')" "-rw-------"
-ok "files in /var/etc" "$(ls -A "$WORK/vletc" | tr '\n' ' ')" "vless-core.uri "
-# run the recorded command line (one argument per line)
-set --
-while IFS= read -r a; do set -- "$@" "$a"; done < "$WORK/vlcmd"
-: > "$WORK/log"
-[ $# -gt 0 ] && env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$@" > /dev/null 2>&1
-ok "daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1080 --uri-fd 3"
-ok "URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample]"
-# The shipped loglevel option reaches the daemon as --log-level; a value the
-# daemon rejects (it would refuse to start under respawn) is logged and left
-# out.
+# vl_start [PATH_PREFIX]: run start_service; per instance NAME the command
+# goes to vlcmd.NAME, one argument per line
 vl_start() {
-	: > "$WORK/log"; : > "$WORK/vlcmd"
-	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcmd" "$SH" -c '
+	rm -f "$WORK"/vlcmd.*
+	: > "$WORK/log"
+	env -i PATH="${1:+$1:}$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" CMDF="$WORK/vlcmd" "$SH" -c '
 		config_load() { :; }
 		config_get() { eval "$1=\$(uci -q get vless-core.$2.$3)"; [ -n "$(eval echo \"\$$1\")" ] || eval "$1=\$4"; }
 		config_get_bool() { config_get "$@"; }
+		config_foreach() { for s in $(sed -n "s/^vless-core\.\([A-Za-z0-9_]*\)=$2\$/\1/p" "$UCI_DB"); do "$1" "$s"; done; }
 		logger() { echo "logger $*" >> "$STUB_LOG"; }
-		procd_open_instance() { :; }
+		procd_open_instance() { INST=$1; echo "procd open $1" >> "$STUB_LOG"; }
 		procd_close_instance() { :; }
-		procd_set_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" > "$CMDF"; }; :; }
-		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
+		procd_set_param() {
+			case "$1" in
+			command) shift; printf "%s\n" "$@" > "$CMDF.$INST" ;;
+			file) echo "procd file $INST $2" >> "$STUB_LOG" ;;
+			esac
+			:
+		}
+		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF.$INST"; }; :; }
 		. "$0"; start_service' "$WORK/vlinit" > /dev/null 2>&1
 }
-echo "vless-core.main.loglevel=error" >> "$WORK/uci"
+# vl_run NAME: run the recorded command of instance NAME
+vl_run() {
+	vl_cmd=$WORK/vlcmd.$1
+	set --
+	while IFS= read -r a; do set -- "$@" "$a"; done < "$vl_cmd"
+	: > "$WORK/log"
+	[ $# -gt 0 ] && env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$@" > /dev/null 2>&1
+}
 vl_start
-ok "loglevel error passed" "$(tr '\n' ' ' < "$WORK/vlcmd" | grep -c -- '--log-level error $')" 1
-sed -i '/^vless-core.main.loglevel=/d' "$WORK/uci"
-echo "vless-core.main.loglevel=loud" >> "$WORK/uci"
+ok "instances started" "$(sed -n 's/^procd open //p' "$WORK/log" | tr '\n' ' ')" "main second third "
+ok "URI in a procd command" "$(cat "$WORK"/vlcmd.* 2> /dev/null | grep -c -e 00000000-0000-4000 -e example-pass)" 0
+# the command line does not change with the URI, so procd must watch the
+# file to restart the instance after a URI change (instance.c:1629)
+ok "URI file watched by procd" "$(grep '^procd file ' "$WORK/log" | tr '\n' '|')" "procd file main $WORK/vletc/vless-core-main.uri|procd file second $WORK/vletc/vless-core-second.uri|procd file third $WORK/vletc/vless-core-third.uri|"
+ok "URI file modes" "$(ls -l "$WORK/vletc/" 2> /dev/null | sed -n 's/^\(..........\).*/\1/p' | sort -u)" "-rw-------"
+ok "files in /var/etc" "$(ls -A "$WORK/vletc" | tr '\n' ' ')" "vless-core-main.uri vless-core-second.uri vless-core-third.uri "
+vl_run main
+ok "main: daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1080 --log-level error --uri-fd 3"
+ok "main: URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443?security=tls&sni=example.com#ex'ample]"
+# use_socket: the default socket path is per instance; a loglevel the daemon
+# rejects (it would refuse to start under respawn) is logged and replaced by
+# info, the default of an unset loglevel (the daemon's own default is debug)
+vl_run second
+ok "second: daemon arguments" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-socket /var/run/vless-core-second.sock --log-level info --uri-fd 3"
+ok "second: URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [trojan://example-pass-0002@198.51.100.4:443?sni=example.org#two]"
+vl_run third
+ok "third: daemon arguments (loglevel default)" "$(grep '^vless-core ' "$WORK/log")" "vless-core --listen-port 1081 --log-level info --uri-fd 3"
+ok "third: URI read from fd 3" "$(grep '^fd3 ' "$WORK/log")" "fd3 [ss://example-pass-0003@192.0.2.5:8388#three]"
 vl_start
-ok "invalid loglevel not passed" "$(grep -c -e '--log-level' -e '^loud$' "$WORK/vlcmd")" 0
-ok "invalid loglevel logged" "$(grep -c '^logger -t vless-core .*loglevel' "$WORK/log")" 1
-ok "instance still started" "$(grep -c -- '--listen-port' "$WORK/vlcmd")" 1
+ok "invalid loglevel logged once" "$(grep -c '^logger -t vless-core second invalid loglevel' "$WORK/log")|$(grep -c '^logger.*loglevel' "$WORK/log")" "1|1"
+# a URI file that cannot be written: that instance is not started, its temp
+# file is removed, the error names the file only, the others still start
+printf '#!/bin/sh\ncase "$3" in *second*) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$WORK/bin8mv/mv"
+chmod 755 "$WORK/bin8mv/mv"
+rm -f "$WORK"/vletc/*
+vl_start "$WORK/bin8mv"
+ok "write failure: instances started" "$(sed -n 's/^procd open //p' "$WORK/log" | tr '\n' ' ')" "main third "
+ok "write failure: files in /var/etc" "$(ls -A "$WORK/vletc" | tr '\n' ' ')" "vless-core-main.uri vless-core-third.uri "
+ok "write failure: logged without the URI" "$(grep -c "^logger -t vless-core cannot write $WORK/vletc/vless-core-second.uri\$" "$WORK/log")|$(grep -c example-pass "$WORK/log")" "1|0"
 
 # cellled init.d start: a pid file left behind when the daemon was killed
 # must not stop a later start (pgrep stub finds no process).
