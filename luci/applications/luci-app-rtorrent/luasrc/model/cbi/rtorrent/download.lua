@@ -50,15 +50,20 @@ function download_all(path)
 	end
 end
 
+-- shell single-quoted word: the directory name comes from the torrent
+local function shell_quote(s)
+	return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
+
 function download_all_as_zip(path)
-	local reader = sys.ltn12_popen("zip -0 -j -r - \"%s\"" % path)
+	local reader = sys.ltn12_popen("zip -0 -j -r - " .. shell_quote(path))
 	http.header('Content-Disposition', 'attachment; filename="%s.zip"' % nixio.fs.basename(path))
 	http.prepare_content("application/zip")
 	ltn12.pump.all(reader, http.write)
 end
 
 function download_all_as_tar(path)
-	local reader = sys.ltn12_popen("tar -cf - -C \"%s\" ." % path)
+	local reader = sys.ltn12_popen("tar -cf - -C " .. shell_quote(path) .. " .")
 	http.header('Content-Disposition', 'attachment; filename="%s.tar"' % nixio.fs.basename(path))
 	http.prepare_content("application/x-tar")
 	ltn12.pump.all(reader, http.write)

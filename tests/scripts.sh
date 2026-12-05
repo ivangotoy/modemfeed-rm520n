@@ -1183,6 +1183,27 @@ lua_run "$WORK/peers.lua"
 ok "answer run as Lua" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "answer parsed as JSON" "$(grep -c '^parse ' "$WORK/out")|$(grep '^code ' "$WORK/out")" "1|code XX"
 
+# luci-app-rtorrent download.lua: "Download all" builds a zip/tar command
+# from the torrent's directory name, which the torrent itself chooses
+new_case rtorrent-download-all
+ln -s stub-net "$WORK/bin7/zip"
+ln -s stub-net "$WORK/bin7/tar"
+{
+	echo 'sys = { ltn12_popen = function(c) os.execute(c) return 0 end }'
+	echo 'http = { header = function() end, prepare_content = function() end }'
+	echo 'nixio = { fs = { basename = function(p) return p end } }'
+	echo 'ltn12 = { pump = { all = function() end } }'
+	echo 'getmetatable("").__mod = function(f, a) return type(a) == "table" and f:format(unpack(a)) or f:format(a) end'
+	sed -n '/^-- shell single-quoted word/,/^end/p' "$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/download.lua"
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/download.lua '^function download_all_as_zip[(]' '^end'
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/download.lua '^function download_all_as_tar[(]' '^end'
+	echo "download_all_as_zip('/mnt/x\"\$(echo injected > $WORK/injected)\"y')"
+	echo "download_all_as_tar(\"/mnt/it's \$(echo injected > $WORK/injected)\")"
+} > "$WORK/dl.lua"
+lua_run "$WORK/dl.lua"
+ok "directory name run as shell code" "$(cat "$WORK/injected" 2> /dev/null)" ""
+ok "zip and tar arguments" "$(grep -e '^zip ' -e '^tar ' "$WORK/log" | tr '\n' '|')" "zip -0 -j -r - /mnt/x\"\$(echo injected > $WORK/injected)\"y|tar -cf - -C /mnt/it's \$(echo injected > $WORK/injected) .|"
+
 # luci-app-rtorrent common.lua wget(url): the URL (typed on the Add Torrent
 # page, or an RSS feed) must reach wget as one argument, not as shell code.
 new_case rtorrent-wget
