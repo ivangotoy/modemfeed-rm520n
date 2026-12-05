@@ -1202,5 +1202,10 @@ ok "init forwards stderr to the log" "$(grep -c 'procd_set_param stderr 1' "$TOP
 # also killed 3proxy processes the service did not start
 ok "killall in the init" "$(grep -c killall "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 0
 
+# Config files that hold credentials are installed 0600 (INSTALL_CONF,
+# rules.mk:396); their readers run as root.
+new_case secret-config-modes
+ok "3proxy.cfg (auth users and passwords)" "$(grep -c 'chmod 0600 $(1)/etc/3proxy.cfg$' "$TOP/packages/net/3proxy/Makefile")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
