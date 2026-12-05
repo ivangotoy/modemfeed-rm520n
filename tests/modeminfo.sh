@@ -256,16 +256,21 @@ expect 1 "mode=LTE" "lteca=1"
 
 # A vendor script must restore IFS after modem_data; the caller keeps running
 # word splitting (later sections, kill $(pgrep ...)) with it.
-ifs_after_modem_data() { # FAMILY FIXTURE
+ifs_after_modem_data() { # FAMILY FIXTURE (a name in tests/fixtures or an absolute path)
 	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
 		. "$1/scripts/modeminfo"; . "$1/scripts/$2"
 		FAMILY=$2; s=0; O=$(cat "$3")
 		modem_data > /dev/null 2>&1
 		printf "[%s]" "$IFS" | od -An -c | tr -d " \n"' sh \
-		"$WORK/root/usr/share/modeminfo" "$1" "$FIX/$2"
+		"$WORK/root/usr/share/modeminfo" "$1" "$(case "$2" in /*) echo "$2" ;; *) echo "$FIX/$2" ;; esac)"
 }
 new_case intel-fm350-ifs
 ok "IFS after INTEL_FM350 modem_data" "$(ifs_after_modem_data INTEL_FM350 fibocom-fm350.txt)" \
+	"$("$SH" -c 'printf "[%s]" "$IFS" | od -An -c | tr -d " \n"')"
+
+new_case sierra-ifs
+printf '%s\n' 'Sierra Wireless' 'EM7455' 'SWI9X30C' '*CNTI: 0,LTE' '+CEREG: 2,1,"1A2B","ABC12F",7' > "$WORK/sierra.txt"
+ok "IFS after SIERRA modem_data" "$(ifs_after_modem_data SIERRA "$WORK/sierra.txt")" \
 	"$("$SH" -c 'printf "[%s]" "$IFS" | od -An -c | tr -d " \n"')"
 
 # Values of one modem must not leak into the next section's JSON.

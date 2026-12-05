@@ -35,6 +35,7 @@ modem_data(){
 		END { print earfcn "|" lac "|" cid "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bwc "|" bw "|" lte_ca}')
 
 	EARFCN=${1}; LAC=${2}; CID=${3}; CSQ_RSSI=${4}; SINR=${5}; RSRP=${6}; RSRQ=${7}; BWDx=${8}; BWDL=${9}; LTE_CA=${10}
+	IFS="$OIFS"
 	unset OIFS
 	if [ "x$TECH" != "x" ]; then
 		MODE="$TECH"
