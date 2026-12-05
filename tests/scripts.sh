@@ -1167,6 +1167,22 @@ lua_run() { # SCRIPT
 }
 mkdir -p "$WORK/luatmp"
 
+# luci-app-rtorrent peers.lua: the geolocation answer comes over plain
+# HTTP; it must be parsed as JSON (luci.jsonc), never run as Lua code
+new_case rtorrent-peers-json
+mkdir -p "$WORK/lualib/luci"
+printf 'return { parse = function(s) io.stdout:write("parse ", s, "\\n") return { geoplugin_countryCode = "XX" } end }\n' > "$WORK/lualib/luci/jsonc.lua"
+{
+	echo "package.path = '$WORK/lualib/?.lua;' .. package.path"
+	echo 'jsonc = require "luci.jsonc"'
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua '^function json2table[(]' '^end'
+	echo "local t = json2table('{\"geoplugin_countryCode\":os.execute(\"echo injected > $WORK/injected\")}')"
+	echo 'io.stdout:write("code ", tostring(t and t.geoplugin_countryCode), "\n")'
+} > "$WORK/peers.lua"
+lua_run "$WORK/peers.lua"
+ok "answer run as Lua" "$(cat "$WORK/injected" 2> /dev/null)" ""
+ok "answer parsed as JSON" "$(grep -c '^parse ' "$WORK/out")|$(grep '^code ' "$WORK/out")" "1|code XX"
+
 # luci-app-rtorrent common.lua wget(url): the URL (typed on the Add Torrent
 # page, or an RSS feed) must reach wget as one argument, not as shell code.
 new_case rtorrent-wget

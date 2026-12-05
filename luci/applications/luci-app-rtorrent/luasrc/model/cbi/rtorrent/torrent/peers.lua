@@ -3,6 +3,7 @@
 
 local rtorrent = require "rtorrent"
 local http = require "socket.http"
+local jsonc = require "luci.jsonc"
 local common = require "luci.model.cbi.rtorrent.common"
 
 local hash = arg[1]
@@ -57,13 +58,13 @@ function format.up_total(d, v)
 	return format.down_total(d, v)
 end
 
+-- the answer comes over plain HTTP: parse it as JSON, never run it as Lua
 function json2table(json)
-	loadstring("j2t = " .. string.gsub(string.gsub(json, '([,%{])%s*\n?%s*"', '%1["'), '"%s*:%s*', '"]='))()
-	return j2t
+	return type(json) == "string" and jsonc.parse(json) or nil
 end
 
 function add_location(r)
-	for i, j in pairs(json2table(http.request(ip2geo.address % r.address))) do
+	for i, j in pairs(json2table(http.request(ip2geo.address % r.address)) or {}) do
 		if ip2geo.fields[i] then r[ip2geo.fields[i]] = j end
 	end
 	local location = {}
