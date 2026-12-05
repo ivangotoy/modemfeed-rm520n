@@ -436,6 +436,51 @@ new_case simcom-a7-ca
 ok "two SCCs" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20;1,1,3350,7,10')" "+1300+3350|30"
 ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20"
 
+# A channel number from the modem reaches the ch_to_band command line that
+# awk runs through sh (FIBOCOM, INTEL, INTEL_FM350, QUALCOMM_LM960, SIMCOM):
+# it must be a number before it gets there, or the modem's answer runs as a
+# shell command on every poll.
+ch_inject() { # FAMILY: run modem_data on $WORK/inject.txt
+	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+		. "$1/scripts/modeminfo"; . "$1/scripts/$2"
+		FAMILY=$2; s=0; O=$(cat "$3")
+		modem_data > /dev/null 2>&1' sh "$WORK/root/usr/share/modeminfo" "$1" "$WORK/inject.txt"
+}
+new_case ch-to-band-channel-not-run
+P=";echo>$WORK/injected"
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CSQ: 20,99' '+GTCCINFO:' 'LTE service cell:' \
+	'1,2,001,01,1A2B,ABC12F,514,7B,50,50,40,30,40,50' 'PCC: 1,123,1300' "SCC1: 1,2,3,4,5$P,100" \
+	'+CGMM: FM150' > "$WORK/inject.txt"
+rm -f "$WORK/injected"; ch_inject FIBOCOM
+ok "FIBOCOM SCC channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' "SCC1: 1,2,3,4,5$P,100" > "$WORK/inject.txt"
+rm -f "$WORK/injected"; ch_inject INTEL_FM350
+ok "INTEL_FM350 SCC channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' '+XLEC: 0,2,3,3' \
+	"+RSRP: 123,1300,-90,7,3$P,-95" > "$WORK/inject.txt"
+rm -f "$WORK/injected"; ch_inject INTEL
+ok "INTEL +RSRP channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' \
+	"CAINFO: x,1300,3,123,-95,-70,-10,50,9,10,11,12,13,5$P,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48" > "$WORK/inject.txt"
+rm -f "$WORK/injected"; ch_inject QUALCOMM_LM960
+ok "QUALCOMM_LM960 CAINFO channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' 'SIMCOM INCORPORATED' 'SIMCOM_SIM7600E-H' \
+	'+CGMR: LE20B04SIM7600M22' '001010123456789' '+ICCID: 89001010000000000019' '490154203237518' \
+	'+CPMUTEMP: 30' '+CNSMOD: 0,8' \
+	'+CPSI: LTE,Online,001-01,0x1A2B,11256111,123,EUTRAN-BAND3,1300,5,5,-100,-950,-650,15' \
+	'+CEREG: 2,1,1A2B,ABC12F' "+CA_Scell: 1,2,5$P,4,5" > "$WORK/inject.txt"
+rm -f "$WORK/injected"; ch_inject SIMCOM
+ok "SIMCOM CA_Scell channel run as a command" "$([ -e "$WORK/injected" ] && echo yes || echo no)" no
+# a numeric channel still reaches ch_to_band (EARFCN 1300 is band 3); the
+# script's ch_to_band path is pointed at the relocated copy for this case
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CEREG: 2,1,"1A2B","ABC12F",7' 'SCC1: 1,2,3,4,1300,100' > "$WORK/inject.txt"
+sed "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
+	"$WORK/root/usr/share/modeminfo/scripts/INTEL_FM350" > "$WORK/fm350-relocated"
+ok "INTEL_FM350 numeric channel" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+	. "$1/scripts/modeminfo"; . "$2"
+	FAMILY=INTEL_FM350; s=0; O=$(cat "$3")
+	modem_data > /dev/null 2>&1; echo "$SCC"' sh "$WORK/root/usr/share/modeminfo" "$WORK/fm350-relocated" "$WORK/inject.txt")" "+3"
+
 # The poll interval is applied by the LuCI views; the backend never sleeps.
 new_case no-backend-sleep
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt

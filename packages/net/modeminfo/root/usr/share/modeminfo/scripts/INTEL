@@ -85,6 +85,8 @@ function modem_data(){
 			BEGIN { map[1]=3; map[2]=5; map[3]=10; map[4]=15; map[5]=20; scc = "" }
 			function earfcn_to_band(channel, cmd, band) {
 				if (channel == "" || channel == "0") return "N/A"
+				# the modem text goes to sh below: numbers and mode names only
+				if (channel !~ /^[0-9]+$/ || mode !~ /^[A-Za-z0-9+]+$/) return ""
 				cmd = "/usr/share/modeminfo/scripts/ch_to_band " mode " " channel
 				cmd | getline band
 				close(cmd)
