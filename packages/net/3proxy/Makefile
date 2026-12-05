@@ -90,7 +90,6 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/3proxy \
 			$(1)/usr/bin/
 	$(CP) ./files/* $(1)/
-	chmod 0600 $(1)/etc/3proxy.cfg
 endef
 
 define Package/lib$(PKG_NAME)/install
