@@ -63,5 +63,16 @@ const sentCell = holder(render('out.js', { sent: [ { filename: 'GSM1.example', m
 ok('out.js: line breaks of the message kept (white-space: pre-wrap)',
 	!!sentCell && /white-space:\s*pre-wrap/.test((sentCell.attrs || {}).style || ''));
 
+// rpcd ACL: send_sms, msg_control and led.sh run as root and change state
+// (send, delete, move files), so only the write section may grant exec.
+{
+	const aclfile = require('path').join(__dirname, '..',
+		'luci/applications/luci-app-smstools3/root/usr/share/rpcd/acl.d/luci-app-smstools3.json');
+	const rd = JSON.parse(require('fs').readFileSync(aclfile, 'utf8'))['luci-app-smstools3'].read;
+	const execs = Object.entries(rd.file || {}).filter(([ , p ]) => p.includes('exec')).map(([ f ]) => f);
+	ok('ACL read section grants no exec (' + execs.join(' ') + ')', execs.length === 0);
+	ok('ACL read section grants no ubus file exec', !((rd.ubus || {}).file || []).includes('exec'));
+}
+
 console.log('luci-app-smstools3 view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
