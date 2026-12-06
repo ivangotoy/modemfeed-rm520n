@@ -61,5 +61,29 @@ for (const group of [ 'luci/applications', 'luci/protocols' ]) {
 	}
 }
 
+// Lua controller pages run their CBI code as root in the LuCI process; the
+// dispatcher checks a page's ACL only when the node or a parent names one
+// (dispatcher.uc check_acl_depends), so each Lua controller must set
+// acl_depends to an ACL that its app defines.
+for (const app of fs.readdirSync(path.join(TOP, 'luci/applications'))) {
+	const dir = path.join(TOP, 'luci/applications', app);
+	const ctldir = path.join(dir, 'luasrc/controller');
+	if (!fs.existsSync(ctldir))
+		continue;
+	const acldir = path.join(dir, 'root/usr/share/rpcd/acl.d');
+	const names = [];
+	if (fs.existsSync(acldir))
+		for (const f of fs.readdirSync(acldir))
+			names.push(...Object.keys(JSON.parse(fs.readFileSync(path.join(acldir, f), 'utf8'))));
+	for (const f of fs.readdirSync(ctldir)) {
+		const src = fs.readFileSync(path.join(ctldir, f), 'utf8');
+		const deps = [ ...src.matchAll(/acl_depends\s*=\s*\{([^}]*)\}/g) ]
+			.flatMap(m => [ ...m[1].matchAll(/"([^"]+)"/g) ].map(n => n[1]));
+		ok(app + ' ' + f + ': sets acl_depends', deps.length > 0);
+		for (const d of deps)
+			ok(app + ' ' + f + ': acl_depends ' + d + ' is defined', names.includes(d));
+	}
+}
+
 console.log('LuCI ACL exec grant tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
