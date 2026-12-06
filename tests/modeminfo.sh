@@ -616,5 +616,15 @@ add_modem 0 ttyUSB2 12d11506 huawei-wcdma.txt
 run_modeminfo
 expect 1 "mode=WCDMA" "lac=1A2B" "cid=ABC12F" "sinr=8" "rsrp=--" "rsrq=--"
 
+# a listed modem whose modeminfo-serial-* package is not installed (or never
+# built) uses the GENERIC AT script instead of a missing file
+new_case huawei-no-serial-package
+S=$WORK/root/usr/share/modeminfo/scripts
+mv "$S/HUAWEI.at" "$WORK/HUAWEI.at.off"; mv "$S/HUAWEI" "$WORK/HUAWEI.off"
+add_modem 0 ttyUSB2 12d11506 huawei.txt
+run_modeminfo
+ok "AT script" "$(grep -c "^atinout $S/GENERIC.at " "$WORK/log")|$(grep -c 'HUAWEI.at' "$WORK/log")" "1|0"
+mv "$WORK/HUAWEI.at.off" "$S/HUAWEI.at"; mv "$WORK/HUAWEI.off" "$S/HUAWEI"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

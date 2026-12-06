@@ -52,6 +52,8 @@ function get_device_info() {
 	esac
 	modem_family
 	GSCRIPT="$RES/scripts/${FAMILY}.at"
+	# the family files ship in modeminfo-serial-* packages (some are never built)
+	[ -r "$GSCRIPT" ] || { FAMILY=GENERIC; GSCRIPT="$RES/scripts/GENERIC.at"; }
 	O=$(at_exchange $GSCRIPT $DEVPORT - |grep -v '^$')
 }
 
