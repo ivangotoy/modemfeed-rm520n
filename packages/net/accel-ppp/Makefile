@@ -28,6 +28,10 @@ include $(INCLUDE_DIR)/kernel.mk
 TARGET_CFLAGS:=$(filter-out -mips16 -minterlink-mips16,$(TARGET_CFLAGS))
 TARGET_LDFLAGS:=$(filter-out -mips16 -minterlink-mips16,$(TARGET_LDFLAGS))
 
+define Package/$(PKG_NAME)/conffiles
+/etc/accel-ppp/accel-ppp.conf
+endef
+
 define Package/$(PKG_NAME)/config
   source "$(SOURCE)/Config.in"
 endef

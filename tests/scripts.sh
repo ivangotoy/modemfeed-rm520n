@@ -1087,6 +1087,11 @@ sed -i.bak 's/^teleproxy.default.secret=.*/teleproxy.default.secret=not-a-secret
 tp_start
 ok "invalid secret: daemon not started" "$(grep -c '^teleproxy ' "$WORK/log")" 0
 
+# accel-ppp.conf is edited by the user; it is a conffile, so an upgrade
+# keeps the edited file.
+new_case accel-ppp-conffiles
+ok "accel-ppp.conf in conffiles" "$(sed -n '/^define Package\/$(PKG_NAME)\/conffiles$/,/^endef$/p' "$TOP/packages/net/accel-ppp/Makefile" | grep -c '^/etc/accel-ppp/accel-ppp.conf$')" 1
+
 # tun2socks netifd proto (t2s.sh): the proxy URL with the password must not
 # be on the tun2socks command line; it goes to a 0600 YAML file (tun2socks
 # --config, read after the flags and overriding them, main.go:52-58).
