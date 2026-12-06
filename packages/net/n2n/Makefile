@@ -6,7 +6,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=n2n
 PKG_VERSION:=3.1.1
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
@@ -14,8 +14,8 @@ PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 # These are defaults for compiling without any environmental overrides
 # (eg, the github action calculates the correct overrides for each build)
 PKG_SOURCE_URL:=https://github.com/ntop/n2n
-PKG_SOURCE_VERSION:=dev
-PKG_MIRROR_HASH:=skip
+PKG_SOURCE_VERSION:=a6f94564f2d6aaad925254590329c274058a53e5
+PKG_MIRROR_HASH:=f7e2b6f8ecb84f8b612870764f67324728825d4c3752a69fa6d66f082135625e
 
 # Apply overrides from the build environment
 ifdef N2N_PKG_SOURCE_URL

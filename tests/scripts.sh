@@ -1963,5 +1963,10 @@ new_case opera-proxy-hash
 OPM="$TOP/packages/net/opera-proxy/Makefile"
 ok "per-arch hashes" "$(awk '/GOARCH_SUFFIX:=[a-z0-9]+$/ { a = $0; sub(/.*:=/, "", a) } /PKG_HASH:=[0-9a-f]{64}$/ && a { printf "%s ", a; a = "" }' "$OPM")|$(grep -c 'PKG_HASH:=skip' "$OPM")" "mips mipsle mips64 mips64le arm64 arm amd64 386 |0"
 
+# n2n: the git source is pinned to a commit with a mirror hash (it tracked
+# the dev branch with PKG_MIRROR_HASH:=skip, so every build could differ)
+new_case n2n-pinned
+ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/net/n2n/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/net/n2n/Makefile")" "1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
