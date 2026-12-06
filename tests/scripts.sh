@@ -1376,6 +1376,12 @@ Q=packages/utils/qminfo/src/qminfo.c
 fn_body "$TOP/$Q" on_signal_info > "$WORK/sig"
 ok "NR RSRP/RSRQ stored" "$(grep -E '^ +info\.(nr_rsrp|nr_rsrq|rsrq) +=.*nr_rsr' "$WORK/sig" | tr -s ' ' | tr '\n' '|')" " info.nr_rsrp = nr_rsrp > -32700 ? nr_rsrp * 10 : nr_rsrp;| info.nr_rsrq = nr_rsrq > -32700 ? nr_rsrq * 10 : nr_rsrq;| info.rsrq = (gint8)nr_rsrq;|"
 
+# qminfo on_model: the QMI model counts as known (without the USB
+# manufacturer/product, e.g. a PCIe modem, on_manufacturer overwrote it)
+new_case qminfo-qmi-model
+fn_body "$TOP/packages/utils/qminfo/src/qminfo.c" on_model > "$WORK/model"
+ok "QMI model kept" "$(awk '/get_model\(out, &v, NULL\) && v/ { on = 1 } on && /has_model = TRUE;/ { print "set"; exit } on && /read_usb_id/ { exit }' "$WORK/model")" set
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post

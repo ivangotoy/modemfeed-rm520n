@@ -1049,8 +1049,10 @@ static void on_model(QmiClientDms *client, GAsyncResult *res, gpointer ud)
 
     if (out && qmi_message_dms_get_model_output_get_result(out, NULL)) {
         const gchar *v = NULL;
-        if (qmi_message_dms_get_model_output_get_model(out, &v, NULL) && v)
+        if (qmi_message_dms_get_model_output_get_model(out, &v, NULL) && v && v[0]) {
             strncpy(info.model, v, sizeof(info.model) - 1);
+            info.has_model = TRUE;
+        }
     }
     g_clear_error(&err);
     if (out) qmi_message_dms_get_model_output_unref(out);
