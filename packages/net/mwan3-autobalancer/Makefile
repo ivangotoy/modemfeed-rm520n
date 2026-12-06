@@ -36,6 +36,10 @@ define Build/Compile
 endef
 
 
+define Package/$(PKG_NAME)-nft/conffiles
+/etc/config/mwan3_autobalancer
+endef
+
 define Package/$(PKG_NAME)-nft/install
         $(CP) ./root/* $(1)/
 endef

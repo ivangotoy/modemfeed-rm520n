@@ -1838,5 +1838,10 @@ ok "userid probe prints the count" "$(grep -c '^+ifeq.*grep -qc userid' "$TOP"/p
 new_case openvpn-config-mode
 ok "config written 0600" "$(grep -c 'fs.write(config_name, value, 0o600)' "$TOP/luci/protocols/luci-proto-openvpn/htdocs/luci-static/resources/protocol/openvpn.js")" 1
 
+# shipped /etc/config files are declared as conffiles (an opkg upgrade
+# otherwise replaces the edited file with the default)
+new_case conffiles-declared
+ok "conffiles entries" "$(cat "$TOP/packages/net/torrserver/Makefile" "$TOP/packages/net/totd/Makefile" "$TOP/packages/net/mwan3-autobalancer/Makefile" "$TOP/packages/net/mwan3-ledhelper/Makefile" | awk '/^define Package\/.*\/conffiles$/ { on = 1; next } on && /^endef/ { on = 0 } on { printf "%s ", $0 }')" "/etc/config/torrserver /etc/config/totd /etc/config/mwan3_autobalancer /etc/config/mwan3_led /etc/config/mwan3_led "
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

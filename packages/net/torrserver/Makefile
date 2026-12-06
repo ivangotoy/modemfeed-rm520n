@@ -129,6 +129,10 @@ define Build/Compile
 	$(call upxcompress,$(PKG_INSTALL_DIR)/$(PKG_NAME))
 endef
 
+define Package/$(PKG_NAME)/conffiles
+/etc/config/torrserver
+endef
+
 define Package/$(PKG_NAME)/install	
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/$(PKG_NAME) $(1)/usr/bin/

@@ -42,6 +42,10 @@ define Package/$(PKG_NAME)/description
 	that communicate with the IPv4 world using some translation mechanism. 
 endef
 
+define Package/$(PKG_NAME)/conffiles
+/etc/config/totd
+endef
+
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/$(PKG_NAME) $(1)/usr/bin/
