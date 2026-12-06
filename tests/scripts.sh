@@ -1432,6 +1432,27 @@ lua_run "$WORK/redir.lua"
 ok "redirect loop" "$(grep '^loop' "$WORK/out" | tr '\t' ' ')" "loop true false HTTP/1.1 301 Moved 6"
 ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' ')" "nolocation true false HTTP/1.1 301 Moved 1"
 
+# luci-app-rtorrent rss_downloader.lua (run by rtorrent every 300 s): every
+# module it requires exists under the name current LuCI ships (the date
+# helpers are luci.http.date in luci-lib-httpprotoutils); with no feed it
+# runs to the end. Modules of the package load from the tree; LuCI, nixio,
+# socket and lxp are stubs.
+new_case rtorrent-rss-requires
+RTL=$TOP/luci/applications/luci-app-rtorrent
+{
+	echo "package.path = '$RTL/root/usr/lib/lua/?.lua;$RTL/root/usr/lib/lua/?/init.lua;' .. package.path"
+	echo 'for _, m in ipairs({"socket", "socket.http", "ssl.https", "ssl", "ltn12", "lxp", "lxp.lom", "nixio", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
+	echo 'package.preload["luci.model.uci"] = function() return { cursor = function() return { foreach = function() end, get = function() end } end } end'
+	echo 'package.preload["luci.http.date"] = function() return { to_unix = function() return 0 end } end'
+	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTL/luasrc/model/cbi/rtorrent/common.lua'))"
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTL/luasrc/model/cbi/rtorrent/string.lua'))"
+	echo "dofile('$RTL/root/usr/lib/lua/rss_downloader.lua')"
+	echo 'io.write("end")'
+} > "$WORK/rss.lua"
+lua_run "$WORK/rss.lua"
+ok "rss_downloader runs to the end" "$(cat "$WORK/out")$(sed -n 's/.*module .\([^ ]*\). not found.*/missing \1/p' "$WORK/err")" "end"
+ok "luci-lib-httpprotoutils dependency" "$(grep -c '^LUCI_DEPENDS.*+luci-lib-httpprotoutils' "$RTL/Makefile")" 1
+
 # deepbot validate_utf8: only the bytes that never occur in UTF-8 (0xC0,
 # 0xC1, 0xF5-0xFF) become "?"; Cyrillic and accented text stays as it is
 new_case deepbot-validate-utf8

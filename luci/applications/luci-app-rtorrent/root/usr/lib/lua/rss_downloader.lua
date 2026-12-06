@@ -3,7 +3,7 @@
 -- Licensed to the public under the GNU General Public License.
 
 local uci = require "luci.model.uci".cursor()
-local date = require "luci.http.protocol.date"
+local date = require "luci.http.date"
 local bencode = require "bencode"
 local xml = require "lxp.lom"
 local xmlrpc = require "xmlrpc"

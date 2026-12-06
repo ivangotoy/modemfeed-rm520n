@@ -8,6 +8,8 @@ include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=rTorrent LuCI web interface
 LUCI_DEPENDS:=+rtorrent-rpc +luaexpat +luasocket +luasec +screen
+# rss_downloader.lua: luci.http.date
+LUCI_DEPENDS+=+luci-lib-httpprotoutils
 
 PKG_VERSION:=0.1.7
 PKG_RELEASE:=3
