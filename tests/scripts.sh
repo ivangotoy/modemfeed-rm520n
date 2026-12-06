@@ -1355,6 +1355,16 @@ lua_run "$WORK/redir.lua"
 ok "redirect loop" "$(grep '^loop' "$WORK/out" | tr '\t' ' ')" "loop true false HTTP/1.1 301 Moved 6"
 ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' ')" "nolocation true false HTTP/1.1 301 Moved 1"
 
+# deepbot validate_utf8: only the bytes that never occur in UTF-8 (0xC0,
+# 0xC1, 0xF5-0xFF) become "?"; Cyrillic and accented text stays as it is
+new_case deepbot-validate-utf8
+{
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function validate_utf8[(]' '^end'
+	printf '%s\n' 'io.write(validate_utf8("Привет, ёжик café"), "|", validate_utf8("a\192b\193c\245d\255e"), "|")'
+} > "$WORK/u8.lua"
+lua_run "$WORK/u8.lua"
+ok "UTF-8 text" "$(cat "$WORK/out")" "Привет, ёжик café|a?b?c?d?e|"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post

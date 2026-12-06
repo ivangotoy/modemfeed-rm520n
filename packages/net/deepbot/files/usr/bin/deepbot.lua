@@ -229,10 +229,11 @@ end
 local function validate_utf8(text)
     if not text then return "" end
     -- Remove bytes that cannot appear in valid UTF-8:
-    -- 0xC0, 0xC1 (overlong encoding), 0xF5-0xFF (out of Unicode range)
+    -- 0xC0, 0xC1 (overlong encoding), 0xF5-0xFF (out of Unicode range);
+    -- written as byte escapes (Lua 5.1 patterns work on bytes)
     -- Continuation bytes (0x80-0xBF) are left alone —
     -- cjson handles them; we just strip clearly invalid single bytes.
-    local clean = text:gsub("[ÀÁõ-ÿ]", "?")
+    local clean = text:gsub("[\192\193\245-\255]", "?")
     return clean
 end
 
