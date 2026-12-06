@@ -34,8 +34,8 @@
 		<link rel="stylesheet" href="{{ media }}/icons.css">
 		<link rel="icon" href="/luci-static/bootstrap/logo_48.png" sizes="48x48">
 		<link rel="icon" href="/luci-static/bootstrap/logo.svg" sizes="any">
-		{% if (node?.css): %}
-		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+		{% if (dispatched?.css): %}
+		<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
 		{% endif %}
 		{% if (css): %}
 		<style title="text/css">{{ css }}</style>
@@ -44,7 +44,7 @@
 		<script src="{{ resource }}/cbi.js"></script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(dispatched?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 		{% if (!blank_page): %}
 		<nav id="sidebar"><ul class="nav" id="topmenu" style="display:none"></ul></nav>
 

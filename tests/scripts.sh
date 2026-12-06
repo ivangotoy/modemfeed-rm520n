@@ -1766,5 +1766,11 @@ ok "Unix socket mode refused" "$(cat "$WORK/log")" "error h2s0 UNIX_SOCKET_UNSUP
 new_case dashboard-acl-arp
 ok "file read grants" "$(sed -n 's/^\t*"\(\/proc\/[^"]*\)": \[ "read" \],\{0,1\}$/\1/p' "$TOP/luci/themes/luci-theme-dashboard/root/usr/share/rpcd/acl.d/luci-theme-dashboard.json" | tr '\n' ' ')" "/proc/net/arp "
 
+# luci-theme-dashboard header.ut: the template scope has no "node" (the
+# dispatcher sets "dispatched", dispatcher.uc runtime.env.dispatched), so
+# node?.css and node?.title were always empty
+new_case dashboard-header-dispatched
+ok "no node references" "$(grep -c 'node[?.]' "$TOP/luci/themes/luci-theme-dashboard/ucode/template/themes/dashboard/header.ut")|$(grep -c -e 'dispatched?.css' -e 'dispatched.css' -e 'striptags(dispatched?.title ??' "$TOP/luci/themes/luci-theme-dashboard/ucode/template/themes/dashboard/header.ut")" "0|3"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
