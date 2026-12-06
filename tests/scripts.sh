@@ -1014,6 +1014,11 @@ rm -f "$WORK"/ssspool/outgoing/*
 send_sms "* 491700000002" "example text" GSM1
 ok "destinations" "$(grep -h '^To: ' "$WORK"/ssspool/outgoing/* | sort | tr '\n' '|')" "To: *|To: 491700000002|"
 
+# accel-ppp.conf holds the RADIUS and L2TP shared secrets; the package
+# installs it 0600 (INSTALL_CONF).
+new_case accel-ppp-config-mode
+ok "accel-ppp.conf installed with INSTALL_CONF" "$(grep -A1 '^	$(INSTALL_CONF) \\$' "$TOP/packages/net/accel-ppp/Makefile" | grep -c '^		files/accel-ppp.conf \\$')" 1
+
 # teleproxy.init start: the MTProto secret and the SOCKS credentials must
 # not be on the daemon's command line; they go to a 0600 TOML file (teleproxy
 # --config, read before the privilege drop and on SIGHUP), written atomically.

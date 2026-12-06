@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=accel-ppp
-PKG_RELEASE:=8
+PKG_RELEASE:=9
 PKG_VERSION:=1.14.0
 
 PKG_SOURCE_PROTO:=git
@@ -136,7 +136,7 @@ define Package/$(PKG_NAME)/install
 		files/accel-ppp.init \
 		$(1)/etc/init.d/accel-ppp
 
-	$(INSTALL_DATA) \
+	$(INSTALL_CONF) \
 		files/accel-ppp.conf \
 		$(1)/etc/accel-ppp/
 endef
