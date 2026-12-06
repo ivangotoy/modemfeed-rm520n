@@ -5,7 +5,6 @@ Telegram bot for router with firmware Lede/Openwrt.
 ## Implemented functions (Commands via Telegram message)
 
   - */memory* return RAM info
-  - */clients* connected clients
   - */wll_list* wifi clients
   - */wifi_list* wifi info
   - */reboot* reboot the device
