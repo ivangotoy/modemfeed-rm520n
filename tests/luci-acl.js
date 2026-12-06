@@ -39,11 +39,13 @@ function sources(dir) {
 // The read section of an ACL is for logins that may only look: it must not
 // grant exec of a root helper that changes state (init scripts, AT commands,
 // mmcli, mkdir). READ_EXEC lists the read-only helpers that may stay there.
+// smstools3 and ota are left out here: luci-smstools3.js and luci-ota.js
+// assert their read sections, so each change reverts on its own.
 const READ_EXEC = [ '/usr/bin/modeminfo' ];
 for (const group of [ 'luci/applications', 'luci/protocols' ]) {
 	for (const app of fs.readdirSync(path.join(TOP, group))) {
 		const acldir = path.join(TOP, group, app, 'root/usr/share/rpcd/acl.d');
-		if (!fs.existsSync(acldir))
+		if (!fs.existsSync(acldir) || app === 'luci-app-smstools3' || app === 'luci-app-ota')
 			continue;
 		for (const f of fs.readdirSync(acldir))
 			for (const [ name, def ] of Object.entries(JSON.parse(fs.readFileSync(path.join(acldir, f), 'utf8'))))
