@@ -118,7 +118,7 @@ process_modem() {
 				logger -t luci-app-smstools3 "invalid pin for modem $modem_name"
 			;;
 			*[0-9]*)
-				[ ${#PIN} -lt 4 -a ${#PIN} -gt 8 ] && {
+				[ ${#PIN} -ge 4 ] && [ ${#PIN} -le 8 ] && {
 					echo "pin = $PIN"
 				} || {
 					logger -t luci-app-smstools3 "invalid pin length for modem $modem_name"

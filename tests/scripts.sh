@@ -952,6 +952,16 @@ env -i PATH="$WORK/binled:$WORK/bin" "$SH" -c '. "$0"' "$WORK/code" SENT "$WORK/
 ok "conversion: record" "$(tr '\n' '|' < "$WORK/sent1")" "To: 491700000001|Alphabet: UTF-8||example text|"
 ok "conversion: temporary files left" "$(ls "$WORK/ledtmp" | wc -l | tr -d ' ')" 0
 
+# luci-app-smstools3 event.sh: a SIM PIN of 4 to 8 digits goes into
+# smsd.conf as "pin = ..."; other values are logged and left out.
+new_case smstools3-pin
+extract luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/event.sh '^	# PIN validation' '^	}$' > "$WORK/code"
+pins=
+for p in 123 1234 12345678 123456789 12a4; do
+	pins="$pins$(env -i PATH="$WORK/bin" PIN="$p" modem_name=GSM1 "$SH" "$WORK/code" 2> /dev/null)|"
+done
+ok "pin lines for 123 1234 12345678 123456789 12a4" "$pins" "|pin = 1234|pin = 12345678|||"
+
 # luci-app-smstools3 send_sms (rpcd runs it as root with the phone number
 # and text from the browser): a message that cannot be queued gives exit
 # status 1 and leaves no temporary file. /tmp, the spool and /etc are
