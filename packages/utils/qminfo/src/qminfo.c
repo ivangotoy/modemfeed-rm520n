@@ -48,7 +48,7 @@ typedef struct {
     gint16  sinr;       /* *0.1 dB  */
     gint    csq;        /* 0-31, -1 if not exist */
 
-    guint16 arfcn;
+    guint32 arfcn;
     guint16 pci;
     guint32 enb_id;
     guint8  cell_sector;
@@ -462,7 +462,7 @@ static void on_cell_location(QmiClientNas *client, GAsyncResult *res, gpointer u
         guint32 nr_arfcn = 0;
         if (qmi_message_nas_get_cell_location_info_output_get_nr5g_arfcn(
                 out, &nr_arfcn, NULL) && nr_arfcn) {
-            info.arfcn        = (guint16)nr_arfcn;
+            info.arfcn        = nr_arfcn;
             info.nr_arfcn     = nr_arfcn;
             info.has_arfcn    = TRUE;
             info.has_nr_arfcn = TRUE;
@@ -739,7 +739,7 @@ static void on_rf_band_info(QmiClientNas *client, GAsyncResult *res, gpointer ud
 
                 if (el->radio_interface == QMI_NAS_RADIO_INTERFACE_5GNR) {
                     if (!info.has_arfcn && el->active_channel != 0) {
-                        info.arfcn        = (guint16)(el->active_channel & 0xFFFF);
+                        info.arfcn        = el->active_channel;
                         info.nr_arfcn     = el->active_channel;
                         info.has_arfcn    = TRUE;
                         info.has_nr_arfcn = TRUE;
@@ -747,7 +747,7 @@ static void on_rf_band_info(QmiClientNas *client, GAsyncResult *res, gpointer ud
                     info.is_nr = TRUE;
                 } else if (el->radio_interface != QMI_NAS_RADIO_INTERFACE_LTE) {
                     if (!info.has_arfcn && el->active_channel != 0) {
-                        info.arfcn     = (guint16)(el->active_channel & 0xFFFF);
+                        info.arfcn     = el->active_channel;
                         info.has_arfcn = TRUE;
                     }
                 }

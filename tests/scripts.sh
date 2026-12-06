@@ -1382,6 +1382,11 @@ new_case qminfo-qmi-model
 fn_body "$TOP/packages/utils/qminfo/src/qminfo.c" on_model > "$WORK/model"
 ok "QMI model kept" "$(awk '/get_model\(out, &v, NULL\) && v/ { on = 1 } on && /has_model = TRUE;/ { print "set"; exit } on && /read_usb_id/ { exit }' "$WORK/model")" set
 
+# qminfo: "arfcn" carries the NR-ARFCN on 5G (up to 3279165), so it is
+# not cut to 16 bits
+new_case qminfo-arfcn-width
+ok "arfcn field and stores" "$(grep -E '^ +guint[0-9]+ +arfcn;|info\.arfcn +=' "$TOP/packages/utils/qminfo/src/qminfo.c" | tr -s ' ' | tr '\n' '|')" " guint32 arfcn;| info.arfcn = nr_arfcn;| info.arfcn = earfcn;| info.arfcn = el->active_channel;| info.arfcn = el->active_channel;|"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
