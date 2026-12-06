@@ -1527,5 +1527,13 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/pack
 ok "default wait" "$(grep '^sleep' "$WORK/log")" "sleep 5"
 rm -f "$WORK/bin/mmcli"
 
+# deepbot: OpenWrt's Lua (lnum, 32-bit integers) raises "integer
+# expected" for %d with a number outside int32; Telegram user ids and
+# supergroup chat ids (-100...) are such numbers, so ids are formatted
+# with %.0f
+new_case deepbot-id-format
+ok "ids formatted with %d" "$(grep -nE 'user_id=%d|user=%d|chat=%d|by=%d|set_by=%d|`%d`|VALUES [(]%d,' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua" | cut -d: -f1 | tr '\n' ' ')" ""
+ok "ids formatted with %.0f" "$(grep -cE 'user_id=%[.]0f|user=%[.]0f|chat=%[.]0f|`%[.]0f`|VALUES [(]%[.]0f,' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 20
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
