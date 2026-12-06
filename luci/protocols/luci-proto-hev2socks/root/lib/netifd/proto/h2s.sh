@@ -103,16 +103,10 @@ proto_h2s_setup() {
 	esac
 
 	if [ "$use_socket" = "1" ]; then
-		case "$socket" in
-			/*)
-				port=0
-				server=$socket
-				;;
-			*)
-				proto_notify_error "$interface" INVALID_SOCKET
-				return 1
-				;;
-		esac
+		# hev-socks5-tunnel resolves socks5.address to an IPv4/IPv6 address
+		# and has no Unix socket client: a socket path cannot connect
+		proto_notify_error "$interface" UNIX_SOCKET_UNSUPPORTED
+		return 1
 	else
 		[ -n "$server" ] || {
 			proto_notify_error "$interface" SERVER_MISSING

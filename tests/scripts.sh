@@ -1739,5 +1739,26 @@ v_sect=$(sed -n "s/^config vless-core '\(.*\)'$/\1/p" "$TOP/packages/net/vless-c
 v_def=$(sed -n 's#.*config_get listen_socket "$cfg" listen_socket "\(.*\)"$#\1#p' "$TOP/packages/net/vless-core-cli/files/vless-core.init" | sed "s/\$cfg/$v_sect/")
 ok "placeholder is the vless-core default socket" "$(grep -c "o.placeholder = '$v_def';" "$TOP/luci/protocols/luci-proto-hev2socks/htdocs/luci-static/resources/protocol/h2s.js")|$v_def" "1|/var/run/vless-core-main.sock"
 
+# luci-proto-hev2socks h2s.sh: hev-socks5-tunnel has no Unix socket client
+# (the configured address is resolved to an IPv4/IPv6 sockaddr), so the
+# Unix socket mode reports an error instead of starting a tunnel that
+# cannot connect
+new_case h2s-unix-socket
+sed -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-proto.sh/d' -e '/^init_proto /d' \
+	"$TOP/luci/protocols/luci-proto-hev2socks/root/lib/netifd/proto/h2s.sh" > "$WORK/h2s.sh"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" H2S_use_socket=1 H2S_socket=/var/run/example.sock "$SH" -c '
+	INCLUDE_ONLY=1
+	json_get_var() { eval "$1=\${H2S_$2-}"; }
+	json_get_values() { :; }
+	json_get_type() { eval "$1="; }
+	proto_notify_error() { echo "error $*" >> "$STUB_LOG"; }
+	proto_run_command() { echo "run $*" >> "$STUB_LOG"; }
+	for f in proto_init_update proto_add_data proto_close_data proto_set_keep proto_send_update \
+		proto_add_ipv4_address proto_add_ipv4_route proto_set_available proto_kill_command ip; do
+		eval "$f() { :; }"
+	done
+	. "$0"; proto_h2s_setup h2s0' "$WORK/h2s.sh" > /dev/null 2>&1
+ok "Unix socket mode refused" "$(cat "$WORK/log")" "error h2s0 UNIX_SOCKET_UNSUPPORTED"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
