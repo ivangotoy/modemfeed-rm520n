@@ -1799,5 +1799,18 @@ fi
 new_case qemu-vms-release-pci-log
 ok "no \$\$ in qemu-vms log lines" "$(grep -c 'logger .*\$\$' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms")" 0
 
+# mwan3-autobalancer: the daemon reads its config once at start; without a
+# procd "file" param a reload sees an unchanged instance and keeps it running
+new_case mwan3-autobalancer-reload
+printf 'mwan3_autobalancer.main.enabled=1\n' > "$WORK/uci"
+sed -e '/^#!/d' -e 's/^USE_PROCD=.*//' -e 's/^START=.*//' "$TOP/packages/net/mwan3-autobalancer/root/etc/init.d/mwan3-autobalancer" > "$WORK/mab.init"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+	config_load() { :; }
+	config_get_bool() { eval "$1=1"; }
+	procd_open_instance() { :; }; procd_close_instance() { :; }
+	procd_set_param() { echo "param $*" >> "$STUB_LOG"; }
+	. "$0"; start_service' "$WORK/mab.init" > /dev/null 2>&1
+ok "config file watched" "$(grep -c '^param file /etc/config/mwan3_autobalancer$' "$WORK/log")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
