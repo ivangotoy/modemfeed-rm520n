@@ -504,6 +504,11 @@ ok "no options: not started" "$(cat "$WORK/mdcmd")" ""
 echo "microdns.main.enabled=1" >> "$WORK/uci"
 microdns_start
 ok "enabled, no resolv option: resolv fallback" "$(tr '\n' ' ' < "$WORK/mdcmd")" "started /usr/bin/microdns -r /tmp/resolv.conf.d/resolv.conf.auto "
+# luci-app-rtorrent pages are Lua CBI forms (form()/cbi() load luci.cbi,
+# which only luci-compat ships; luci.mk adds only luci-lua-runtime).
+new_case rtorrent-luci-compat
+ok "luci-compat dependency" "$(grep -c '^LUCI_DEPENDS.*+luci-compat' "$TOP/luci/applications/luci-app-rtorrent/Makefile")" 1
+
 # microdns (source shape check, the C code is not compiled here): a thread
 # runs on musl's default 128 KiB stack (musl src/internal/pthread_impl.h
 # DEFAULT_STACK_SIZE), so a pthread start routine (static void *f(void *))

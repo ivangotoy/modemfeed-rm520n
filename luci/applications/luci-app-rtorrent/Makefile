@@ -14,6 +14,8 @@ LUCI_DEPENDS+=+luci-lib-httpprotoutils
 PKG_VERSION:=0.1.7
 PKG_RELEASE:=3
 PKG_LICENSE:=GPLv3
+# the pages are Lua CBI forms (luci.cbi)
+LUCI_DEPENDS+=+luci-compat
 
 define Package/luci-app-rtorrent/conffiles
 	/etc/config/rtorrent
