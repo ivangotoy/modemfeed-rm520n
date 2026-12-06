@@ -216,6 +216,11 @@ run_extract "$WORK/code" 'echo "$enabled|$chat_id|$bot_token"'
 ok "options read" "$(cat "$WORK/out")" "1|1000|123456:example-token"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
+# telegrambot keeps the bot token in /etc/config/telegrambot; the package
+# installs it 0600.
+new_case telegrambot-config-mode
+ok "telegrambot config chmod 0600" "$(grep -c '^	chmod 0600 $(1)/etc/config/telegrambot$' "$TOP/packages/net/telegrambot/Makefile")" 1
+
 # ssw init update_cron: the schedule options (uci ssw, writable through the
 # luci-app-ssw grant) become crontab fields of root's crontab and shell
 # arithmetic; only their shape is accepted.
