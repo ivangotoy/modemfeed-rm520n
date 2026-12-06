@@ -321,6 +321,17 @@ ok "telegram plugin band line" "$(grep -c '^\*BAND:\* 3$' "$WORK/out")" 1
 # values reach the message as jsonfilter quoted them: no word splitting,
 # globbing or removal of the text "export"
 ok "telegram plugin operator line" "$(grep -c '^\*Operator:\* Example  Exporter \* ' "$WORK/out")" 1
+# 3G/2G messages print LAC/CID, so the plugin must ask jsonfilter for them.
+cat > "$WORK/jsonfilter.out" << 'END'
+export MODE='UMTS'; export DEVICE='Quectel RM520N-GL'; export CH='10700'; export COPS='Example';
+export PERS='58'; export CA='0'; export RSSI='-73'; export RSRP='--'; export RSRQ='--'; export SINR='-5';
+export ENBID=''; export PCI=''; export CELL=''; export DIST=''; export SB=''; export LAC='1A2B'; export CID='ABC12F';
+END
+: > "$WORK/log"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
+ok "telegram plugin LAC/CID line" "$(grep -c '^\*LAC/CID:\* 1A2B/ABC12F' "$WORK/out")" 1
+ok "telegram plugin asks for lac and cid" "$(grep -c "LAC=\$\['modem'\]\[0\]\['lac'\] .*CID=\$\['modem'\]\[0\]\['cid'\]" "$WORK/log")" 1
 fi
 
 # Every AT exchange runs under "timeout 10" so a hung port cannot block the

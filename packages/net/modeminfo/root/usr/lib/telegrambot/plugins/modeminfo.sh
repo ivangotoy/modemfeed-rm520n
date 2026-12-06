@@ -21,6 +21,8 @@ get_data(){
 		-e "ENBID=$['modem'][$s]['enbid']" \
 		-e "PCI=$['modem'][$s]['pci']" \
 		-e "CELL=$['modem'][$s]['cell']" \
+		-e "LAC=$['modem'][$s]['lac']" \
+		-e "CID=$['modem'][$s]['cid']" \
 		-e "DIST=$['modem'][$s]['distance']" \
 		-e "SB=$['modem'][$s]['scc']"
 }
