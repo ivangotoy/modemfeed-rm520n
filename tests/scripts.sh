@@ -1355,6 +1355,47 @@ lua_run "$WORK/redir.lua"
 ok "redirect loop" "$(grep '^loop' "$WORK/out" | tr '\t' ' ')" "loop true false HTTP/1.1 301 Moved 6"
 ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' ')" "nolocation true false HTTP/1.1 301 Moved 1"
 
+# deepbot curl_post: token (URL) and API key (header) not on the curl
+# command line, values with quotes stay data, temp files removed.
+new_case deepbot-curl-post
+{
+	echo "local PROXY_URL = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\""
+	echo 'local function dbg(m) io.stderr:write(m, "\n") end'
+	echo 'local function err(m) io.stderr:write(m, "\n") end'
+	# os.tmpname is /tmp/lua_XXXXXX in lua 5.1; the test keeps it in $WORK
+	echo "local tmpn = 0"
+	echo "os.tmpname = function() tmpn = tmpn + 1; local p = '$WORK/luatmp/t' .. tmpn; io.open(p, 'w'):close(); return p end"
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_cfg_str[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_post[(]' '^end' | sed "s#/tmp/#$WORK/luatmp/#g"
+	echo 'io.write(curl_post("https://api.telegram.org/bot123456:example-token/sendMessage",'
+	echo '  { ["Authorization"] = "Bearer example-key", ["Content-Type"] = "application/json" }, "{\"text\":\"hi\"}") or "nil")'
+} > "$WORK/db.lua"
+lua_run "$WORK/db.lua"
+ok "value run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
+ok "secrets on the curl command line" "$(grep '^curl ' "$WORK/log" | grep -c -e example-token -e example-key)" 0
+ok "secrets in the debug log" "$(grep -c -e example-token -e example-key "$WORK/err")" 0
+ok "URL, headers and proxy in the curl config" "$(grep '^config ' "$WORK/log" | sort | tr '\n' '|')" \
+	"config header = \"Authorization: Bearer example-key\"|config header = \"Content-Type: application/json\"|config proxy = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\"|config url = \"https://api.telegram.org/bot123456:example-token/sendMessage\"|"
+ok "body sent" "$(grep '^body ' "$WORK/log")" 'body {"text":"hi"}'
+ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
+ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
+fi
+
+# 3proxy runs under procd, which tracks the started process and kills the
+# instance cgroup when it exits (procd service/instance.c:1538-1543): the
+# shipped config must not make 3proxy fork into the background ("daemon",
+# 3proxy src/conf.c:443-444, common.c:86-97: the parent exits).
+new_case 3proxy-procd
+ok "daemon in the shipped 3proxy.cfg" "$(grep -c '^[[:space:]]*daemon' "$TOP/packages/net/3proxy/files/etc/3proxy.cfg")" 0
+
+# 3proxy reports configuration errors on stderr; procd discards it unless
+# the instance asks for it (procd service/instance.c:691-693)
+ok "init forwards stderr to the log" "$(grep -c 'procd_set_param stderr 1' "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 1
+
+# procd stops the instance it started; "killall 3proxy" in stop_service
+# also killed 3proxy processes the service did not start
+ok "killall in the init" "$(grep -c killall "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 0
+
 # luci-app-rtorrent: rtorrent.conf runs the RSS downloader with
 # execute2=/usr/lib/lua/rss_downloader.lua, so the file needs its exec
 # bit (luci.mk copies root/ with modes kept)
@@ -1425,47 +1466,6 @@ run_extract "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" ""
 ok "tables deleted" "$(grep -c '^nft delete table' "$WORK/log")" 0
 ok "own chains removed, then made" "$(grep -e '^nft flush chain ip ' -e '^nft delete chain ip ' "$WORK/log" | tr '\n' '|')" "nft flush chain ip mangle TTLFIX|nft delete chain ip mangle TTLFIX|nft flush chain ip mangle TTL_OUT|nft delete chain ip mangle TTL_OUT|nft flush chain ip mangle TTL_POST|nft delete chain ip mangle TTL_POST|nft flush chain ip nat PROXY|nft delete chain ip nat PROXY|nft flush chain ip nat FIXPROXY|nft delete chain ip nat FIXPROXY|"
 rm -f "$WORK/bin/nft"
-
-# deepbot curl_post: token (URL) and API key (header) not on the curl
-# command line, values with quotes stay data, temp files removed.
-new_case deepbot-curl-post
-{
-	echo "local PROXY_URL = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\""
-	echo 'local function dbg(m) io.stderr:write(m, "\n") end'
-	echo 'local function err(m) io.stderr:write(m, "\n") end'
-	# os.tmpname is /tmp/lua_XXXXXX in lua 5.1; the test keeps it in $WORK
-	echo "local tmpn = 0"
-	echo "os.tmpname = function() tmpn = tmpn + 1; local p = '$WORK/luatmp/t' .. tmpn; io.open(p, 'w'):close(); return p end"
-	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_cfg_str[(]' '^end'
-	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_post[(]' '^end' | sed "s#/tmp/#$WORK/luatmp/#g"
-	echo 'io.write(curl_post("https://api.telegram.org/bot123456:example-token/sendMessage",'
-	echo '  { ["Authorization"] = "Bearer example-key", ["Content-Type"] = "application/json" }, "{\"text\":\"hi\"}") or "nil")'
-} > "$WORK/db.lua"
-lua_run "$WORK/db.lua"
-ok "value run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
-ok "secrets on the curl command line" "$(grep '^curl ' "$WORK/log" | grep -c -e example-token -e example-key)" 0
-ok "secrets in the debug log" "$(grep -c -e example-token -e example-key "$WORK/err")" 0
-ok "URL, headers and proxy in the curl config" "$(grep '^config ' "$WORK/log" | sort | tr '\n' '|')" \
-	"config header = \"Authorization: Bearer example-key\"|config header = \"Content-Type: application/json\"|config proxy = \"http://user:pa'ss;echo injected > $WORK/injected;'@192.0.2.6:3128\"|config url = \"https://api.telegram.org/bot123456:example-token/sendMessage\"|"
-ok "body sent" "$(grep '^body ' "$WORK/log")" 'body {"text":"hi"}'
-ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
-ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
-fi
-
-# 3proxy runs under procd, which tracks the started process and kills the
-# instance cgroup when it exits (procd service/instance.c:1538-1543): the
-# shipped config must not make 3proxy fork into the background ("daemon",
-# 3proxy src/conf.c:443-444, common.c:86-97: the parent exits).
-new_case 3proxy-procd
-ok "daemon in the shipped 3proxy.cfg" "$(grep -c '^[[:space:]]*daemon' "$TOP/packages/net/3proxy/files/etc/3proxy.cfg")" 0
-
-# 3proxy reports configuration errors on stderr; procd discards it unless
-# the instance asks for it (procd service/instance.c:691-693)
-ok "init forwards stderr to the log" "$(grep -c 'procd_set_param stderr 1' "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 1
-
-# procd stops the instance it started; "killall 3proxy" in stop_service
-# also killed 3proxy processes the service did not start
-ok "killall in the init" "$(grep -c killall "$TOP/packages/net/3proxy/files/etc/init.d/3proxy")" 0
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
