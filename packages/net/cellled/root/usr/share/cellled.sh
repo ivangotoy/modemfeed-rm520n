@@ -73,7 +73,7 @@ if_linear(){
 
 # set grb led level
 if_rgb(){
-	PWM=$(uci -q get cellled.@device[0].pwm_mode)
+	PWM=$(uci -q get cellled.@device[0].use_pwm || uci -q get cellled.@device[0].pwm_mode)
 	LED_R=$(uci -q get cellled.@device[0].red_led)
 	LED_G=$(uci -q get cellled.@device[0].green_led)
 	LED_B=$(uci -q get cellled.@device[0].blue_led)

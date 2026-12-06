@@ -1478,5 +1478,16 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/pack
 ok "waits before it ends" "$(grep -c '^mmcli ' "$WORK/log")|$(grep '^sleep' "$WORK/log")" "1|sleep 5"
 rm -f "$WORK/bin/mmcli"
 
+# cellled.sh if_rgb: the LuCI page saves the PWM flag as use_pwm; the
+# script must dim the RGB level by it
+new_case cellled-use-pwm
+printf '%s\n' 'cellled.@device[0].use_pwm=1' > "$WORK/uci"
+{
+	echo 'get_led_level() { :; }; set_led_rgb() { :; }'
+	extract packages/net/cellled/root/usr/share/cellled.sh '^if_rgb[(][)]' '^}'
+} > "$WORK/rgb.sh"
+run_extract "$WORK/rgb.sh" 'TYPE=poor STATE=true LED_ON=55; if_rgb; echo "$R $G $B"'
+ok "PWM level" "$(cat "$WORK/out")" "255 0 200"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
