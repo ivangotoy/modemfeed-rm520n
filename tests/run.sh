@@ -7,7 +7,8 @@
 # hotplug.d files and the sourced modeminfo vendor scripts count as sh),
 # node --check for .js, JSON.parse for .json, luac -p for Lua when available.
 # With node, tests/luci-*.js also render luci-app-modeminfo/smstools3/qemu-vms views,
-# the luci-app-telegrambot enable flag, luci-app-wizzard device strings and
+# the luci-app-telegrambot enable flag, luci-app-wizzard device strings,
+# the luci-app-mmconfig info panel escaping and
 # Wi-Fi/DNS checks,
 # and check that every LuCI ACL exec grant has a caller.
 # Exit status is non-zero if any check fails.
@@ -106,6 +107,7 @@ if command -v node > /dev/null 2>&1; then
 	node tests/luci-modeminfo.js || fail=1
 	node tests/luci-smstools3.js || fail=1
 	node tests/luci-qemu-vms.js || fail=1
+	node tests/luci-mmconfig.js || fail=1
 	node tests/luci-telegrambot.js || fail=1
 	node tests/luci-wizzard.js || fail=1
 	node tests/luci-acl.js || fail=1

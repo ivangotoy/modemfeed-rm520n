@@ -226,6 +226,8 @@ return view.extend({
                 var infoPanel = s.option(form.DummyValue, '_info_panel', '');
                 infoPanel.rawhtml = true;
                 
+                // rawhtml: the operator name comes from the network or the SIM,
+                // model and modes from the modem; all are escaped
                 var html = '<div class="modem-info-compact">';
                 
                 // Operator name modem and access tech 
@@ -247,11 +249,11 @@ return view.extend({
                 }
                 
                 html += '<div class="compact-line cbi-rowstyle-2">';
-                html += '<span class="modem-model">' + modelText + '</span>';
+                html += '<span class="modem-model">' + '%h'.format(modelText) + '</span>';
                 
                 if (operatorText) {
                     html += '<span class="separator">•</span>';
-                    html += '<span class="modem-operator">' + operatorText + '</span>';
+                    html += '<span class="modem-operator">' + '%h'.format(operatorText) + '</span>';
                 }
 
 
@@ -268,7 +270,7 @@ return view.extend({
 
               if (currentModeText) {
                  html += '<span class="separator">•</span>';
-	      html += '<span class="current-mode">' + _('Access Tech:') + ' ' + currentModeText + '</span>';
+	      html += '<span class="current-mode">' + _('Access Tech:') + ' ' + '%h'.format(currentModeText) + '</span>';
             }
 
                 html += '</div>';
