@@ -1283,7 +1283,7 @@ new_case rtorrent-wget
 } > "$WORK/rt.lua"
 lua_run "$WORK/rt.lua"
 ok "URL run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected)" ""
-ok "URL as one wget argument" "$(grep -c "^wget .*--output-document=- http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\$" "$WORK/log")" 1
+ok "URL as one wget argument" "$(grep -c "^wget .*--output-document=- -- http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\$" "$WORK/log")" 1
 ok "wget output returned" "$(cat "$WORK/out")" '{"ok":true}'
 
 # the same wget through the installed module: common.lua runs under
@@ -1297,9 +1297,12 @@ new_case rtorrent-common-module
 	echo 'local common = require "luci.model.cbi.rtorrent.common"'
 	echo 'local ok, res = pcall(common.wget, "http://192.0.2.5/b.torrent")'
 	echo 'io.write(tostring(ok), " ", tostring(res))'
+	echo 'common.wget("--output-document=x")'
 } > "$WORK/rtm.lua"
 lua_run "$WORK/rtm.lua"
-ok "wget through the module" "$(cat "$WORK/out")|$(grep -c '^wget .*--output-document=- http://192.0.2.5/b.torrent$' "$WORK/log")" 'true {"ok":true}|1'
+ok "wget through the module" "$(cat "$WORK/out")|$(grep -c '^wget .*--output-document=- -- http://192.0.2.5/b.torrent$' "$WORK/log")" 'true {"ok":true}|1'
+# a link from an RSS feed that starts with "-" is a URL, not a wget option
+ok "URL read as an option" "$(grep -c '^wget .*--output-document=- -- --output-document=x$' "$WORK/log")" 1
 
 # luci-app-rtorrent pages: torrent and file names come from the .torrent
 # (or the swarm, for magnet links) and go into raw HTML: the name column

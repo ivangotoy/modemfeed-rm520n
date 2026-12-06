@@ -80,7 +80,7 @@ function wget(url)
 		.. "--user-agent=unknown "
 		.. "--referer=http://www.google.com "
 		.. "--load-cookies=" .. shell_quote(COOKIES_FILE) .. " "
-		.. "--output-document=- "
+		.. "--output-document=- -- "
 		.. shell_quote(url), "r"))
 	local response = file:read("*all")
 	file:close()
