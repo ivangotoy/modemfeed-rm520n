@@ -17,6 +17,17 @@ case $1 in
 	;;
 esac
 
+# RECEIVED and SENT move or rewrite the file $2 as root: only smsd spool files
+case $1 in
+	RECEIVED|SENT)
+		case "$2" in
+			*/../*|*/..) exit 1 ;;
+			/var/spool/sms/*) ;;
+			*) exit 1 ;;
+		esac
+	;;
+esac
+
 if [ -r /usr/share/luci-app-smstools3/smscommand.sh ]; then
 	. /usr/share/luci-app-smstools3/smscommand.sh
 fi
@@ -26,7 +37,7 @@ if [ -r /etc/smstools3.user ]; then
 fi
 
 NUM=$(ls -1 /var/spool/sms/incoming/ | wc -l)
-BODY=$(echo $2 | awk -F [\/] '{print $NF}')
+BODY=$(echo "$2" | awk -F [\/] '{print $NF}')
 
 if [ $NUM -ge 100 ] && [ $NUM -lt 1000 ]; then
 	NUM=0$NUM
@@ -39,7 +50,7 @@ fi
 
 case $1 in
         RECEIVED) 
-		mv $2 /var/spool/sms/incoming/${NUM}_${BODY}
+		mv "$2" /var/spool/sms/incoming/${NUM}_${BODY}
 		rm -f /var/spool/sms/incoming/*concat*
 	;;
 	SENT)

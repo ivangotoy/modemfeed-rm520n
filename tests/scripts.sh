@@ -1564,5 +1564,22 @@ printf '%s\n' '--- a/x.c' '+++ b/x.c' '@@ -1,3 +1,3 @@' ' a' '-b' '+c' > "$WORK/
 printf '%s\n' '--- a/x.c' '+++ b/x.c' '@@ -1,2 +1,2 @@' ' a' '-b' '+c' '-- ' '2.43.0' '' > "$WORK/good.patch"
 ok "bad hunks found" "$(for p in long short good; do awk -f "$TOP/tests/lib/patch-hunks.awk" "$WORK/$p.patch"; done | sed "s#$WORK/##g")" "long.patch:3 short.patch:3 "
 
+# luci-app-smstools3 led.sh: smsd calls it with a spool file for RECEIVED and
+# SENT; it runs as root, so a path outside /var/spool/sms must not be moved.
+new_case smstools3-led-path
+sed -e "s#/var/spool/sms#$WORK/spool/sms#g" -e "s#/usr/share/luci-app-smstools3/smscommand.sh#$WORK/none#" \
+	-e "s#/etc/smstools3.user#$WORK/none#" \
+	"$TOP/luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/led.sh" > "$WORK/led.sh"
+mkdir -p "$WORK/spool/sms/incoming" "$WORK/spool/sms/sent"
+rm -f "$WORK/spool/sms/incoming/"*
+: > "$WORK/ledvictim"
+: > "$WORK/spool/sms/incoming/GSM1.led"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" "$SH" "$WORK/led.sh" RECEIVED "$WORK/ledvictim" > /dev/null 2>&1
+ok "file outside the spool kept" "$([ -f "$WORK/ledvictim" ] && echo kept)" kept
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" "$SH" "$WORK/led.sh" RECEIVED "$WORK/spool/sms/incoming/../../../ledvictim" > /dev/null 2>&1
+ok "dot-dot path kept" "$([ -f "$WORK/ledvictim" ] && echo kept)" kept
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" "$SH" "$WORK/led.sh" RECEIVED "$WORK/spool/sms/incoming/GSM1.led" > /dev/null 2>&1
+ok "spool message renamed" "$([ -f "$WORK/spool/sms/incoming/GSM1.led" ] || ls "$WORK/spool/sms/incoming" | grep -c '_GSM1.led$')" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
