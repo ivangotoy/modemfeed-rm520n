@@ -50,11 +50,12 @@ new_case() {
 	rm -f "$WORK/injected"
 }
 
-# Feed patches: every hunk has the line counts its @@ header states (a
+# Feed patches (every file in a patches/ dir): every hunk has the line
+# counts its @@ header states (a
 # hand-edited or regenerated patch with a short or long hunk does not
 # apply). The patches are not applied here: that needs the package sources.
 new_case patch-hunks
-ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -name '*.patch' -type f | sort | while IFS= read -r p; do
+ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -path '*/patches/*' -type f | sort | while IFS= read -r p; do
 	awk -f "$TOP/tests/lib/patch-hunks.awk" "$p"
 done | sed "s#$TOP/##g")" ""
 
@@ -1553,6 +1554,15 @@ for f in "$TOP"/luci/themes/*/ucode/template/themes/*/sysauth.ut "$TOP"/luci/the
 	done
 done > "$WORK/out"
 ok "plugin parts not rendered" "$(cat "$WORK/out")" ""
+
+# patch-hunks.awk itself: a hunk with more lines than its header states
+# (patch drops the extra ones) and one with fewer are both reported; a
+# correct hunk followed by the format-patch signature is not
+new_case patch-hunks-checker
+printf '%s\n' '--- a/x.c' '+++ b/x.c' '@@ -1,2 +1,2 @@' ' a' '-b' '+c' '+d' > "$WORK/long.patch"
+printf '%s\n' '--- a/x.c' '+++ b/x.c' '@@ -1,3 +1,3 @@' ' a' '-b' '+c' > "$WORK/short.patch"
+printf '%s\n' '--- a/x.c' '+++ b/x.c' '@@ -1,2 +1,2 @@' ' a' '-b' '+c' '-- ' '2.43.0' '' > "$WORK/good.patch"
+ok "bad hunks found" "$(for p in long short good; do awk -f "$TOP/tests/lib/patch-hunks.awk" "$WORK/$p.patch"; done | sed "s#$WORK/##g")" "long.patch:3 short.patch:3 "
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
