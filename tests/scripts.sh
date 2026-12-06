@@ -1387,6 +1387,27 @@ ok "QMI model kept" "$(awk '/get_model\(out, &v, NULL\) && v/ { on = 1 } on && /
 new_case qminfo-arfcn-width
 ok "arfcn field and stores" "$(grep -E '^ +guint[0-9]+ +arfcn;|info\.arfcn +=' "$TOP/packages/utils/qminfo/src/qminfo.c" | tr -s ' ' | tr '\n' '|')" " guint32 arfcn;| info.arfcn = nr_arfcn;| info.arfcn = earfcn;| info.arfcn = el->active_channel;| info.arfcn = el->active_channel;|"
 
+# qminfo jstr (JSON string escaper): control characters in a network
+# operator name or USB string become \u00XX (raw ones made the JSON
+# invalid); UTF-8 bytes stay as they are; the output never passes the
+# buffer and is not cut inside an escape
+new_case qminfo-jstr
+CC=$(command -v cc || command -v gcc || true)
+if [ -n "$CC" ]; then
+	{
+		echo '#include <stdio.h>'
+		echo '#include <string.h>'
+		awk '/^static inline void jstr\(/ { on = 1 } on { print } on && /^}/ { exit }' "$TOP/packages/utils/qminfo/src/qminfo-helpers.h"
+		echo 'int main(void) { char b[64], s[9]; memset(s, 0x55, sizeof s);'
+		printf '%s\n' ' jstr(b, sizeof b, "Op\x01\n\"x\\ \xd0\x9c\xd0\xb5\xd0\xb3\xd0\xb0"); printf("%s|", b);'
+		echo ' jstr(s, 8, "ab\ncd"); printf("%s|%d|", s, s[8] == 0x55); return 0; }'
+	} > "$WORK/jstr.c"
+	"$CC" -o "$WORK/jstr" "$WORK/jstr.c" > "$WORK/err" 2>&1 && "$WORK/jstr" > "$WORK/out"
+	ok "escaped strings" "$(cat "$WORK/out")" 'Op\u0001\u000a\"x\\ Мега|ab|1|'
+else
+	echo "SKIP qminfo-jstr: no C compiler"
+fi
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post

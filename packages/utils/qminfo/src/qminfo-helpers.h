@@ -82,9 +82,17 @@ static inline void jstr(char *dst, size_t sz, const char *src)
 {
     if (!src) { dst[0] = '\0'; return; }
     size_t j = 0;
-    for (size_t i = 0; src[i] && j + 2 < sz; i++) {
-        if (src[i] == '"' || src[i] == '\\') dst[j++] = '\\';
-        dst[j++] = src[i];
+    for (size_t i = 0; src[i]; i++) {
+        unsigned char c = (unsigned char)src[i];
+        size_t n = c < 0x20 ? 6 : (c == '"' || c == '\\') ? 2 : 1;
+        if (j + n >= sz) break;
+        if (c < 0x20) {
+            snprintf(dst + j, sz - j, "\\u%04x", c);
+            j += n;
+            continue;
+        }
+        if (n == 2) dst[j++] = '\\';
+        dst[j++] = (char)c;
     }
     dst[j] = '\0';
 }
