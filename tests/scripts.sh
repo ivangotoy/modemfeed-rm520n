@@ -1408,6 +1408,13 @@ else
 	echo "SKIP qminfo-jstr: no C compiler"
 fi
 
+# LuCI themes: the request path is chosen by whoever makes the request
+# (also a link to an unknown page, which renders the theme header); it
+# goes into the data-page attribute escaped, in every theme
+new_case themes-data-page
+ok "unescaped data-page" "$(grep -rn 'data-page=' "$TOP"/luci/themes/*/luasrc/view/themes/*/header.htm | grep -v 'data-page="<%= pcdata(table.concat(disp.context.requestpath, "-")) %>"' | sed "s#$TOP/##")" ""
+ok "themes checked" "$(grep -rl 'data-page=' "$TOP"/luci/themes/*/luasrc/view/themes/*/header.htm | grep -c .)" 4
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
