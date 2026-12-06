@@ -55,7 +55,7 @@ Section `config vless-core` (the shipped one is `'main'`):
 | `listen_socket` | `/var/run/vless-core-<section>.sock` | Absolute path of the SOCKS5 Unix socket |
 | `routing` | – | Optional routing rules, see below |
 | `tls_mode` | `strict` | Certificate verification: `strict`, `insecure` or `tofu` |
-| `loglevel` | `info` | `debug`, `info`, `warning` or `error`; any other value is logged and replaced by `info` |
+| `loglevel` | `info` | `debug`, `info`, `warning` (or `warn`) or `error`; any other value is logged and replaced by `info` |
 
 Always quote the URI in `uci set`: it contains `&`, `#` and `?`.
 
