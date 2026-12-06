@@ -74,7 +74,8 @@ CFLAGS := $(shell $(PKG_CONFIG) --cflags $(PKG_QMI)) \
           $(MBIM_CFLAGS) \
           $(ARCH_CFLAGS) \
           $(SYSROOT_FLAGS) \
-          -Wall -Wextra -O2 -pipe
+          -Wall -Wextra -O2 -pipe \
+          $(CFLAGS)
 
 LIBS   := $(shell $(PKG_CONFIG) --libs $(PKG_QMI)) \
           $(MBIM_LIBS) \
@@ -98,7 +99,7 @@ $(OBJ): $(SRC)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 $(TARGET): $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LIBS)
 
 strip: $(TARGET)
 	$(STRIP) --strip-all $(TARGET)

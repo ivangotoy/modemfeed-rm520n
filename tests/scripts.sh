@@ -1772,5 +1772,19 @@ ok "file read grants" "$(sed -n 's/^\t*"\(\/proc\/[^"]*\)": \[ "read" \],\{0,1\}
 new_case dashboard-header-dispatched
 ok "no node references" "$(grep -c 'node[?.]' "$TOP/luci/themes/luci-theme-dashboard/ucode/template/themes/dashboard/header.ut")|$(grep -c -e 'dispatched?.css' -e 'dispatched.css' -e 'striptags(dispatched?.title ??' "$TOP/luci/themes/luci-theme-dashboard/ucode/template/themes/dashboard/header.ut")" "0|3"
 
+# qminfo src/Makefile: the CFLAGS and LDFLAGS OpenWrt passes in the
+# environment (-Os, -fstack-protector, _FORTIFY_SOURCE, relro/now) reach the
+# compile and link lines (CFLAGS := used to replace them); the package passes
+# ARCH= so ARCH=aarch64 does not point pkg-config at the host's multiarch dir
+new_case qminfo-target-flags
+if command -v make > /dev/null 2>&1; then
+	q=$(cd "$TOP/packages/utils/qminfo/src" && env -i PATH="$PATH" CFLAGS=-fexample-cflag LDFLAGS=-Wl,-z,example \
+		make -n -s CC=cc PKG_CONFIG=true qminfo 2> /dev/null)
+	ok "compile and link flags" "$(printf '%s\n' "$q" | grep -c -e '-fexample-cflag.* -c -o qminfo.o' -e '-fexample-cflag -Wl,-z,example -o qminfo ')" 2
+else
+	echo "SKIP qminfo-target-flags: no make"
+fi
+ok "ARCH cleared for src/Makefile" "$(grep -c '^MAKE_FLAGS += ARCH=$' "$TOP/packages/utils/qminfo/Makefile")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

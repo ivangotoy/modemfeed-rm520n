@@ -13,6 +13,10 @@ PKG_RELEASE:=3
 
 include $(INCLUDE_DIR)/package.mk
 
+# CC and the pkg-config wrapper come from OpenWrt: ARCH must not select the
+# host cross toolchain triple and its pkg-config path in src/Makefile
+MAKE_FLAGS += ARCH=
+
 define Package/$(PKG_NAME)
   SECTION:=utils
   CATEGORY:=Utilities
