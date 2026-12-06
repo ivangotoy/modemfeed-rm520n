@@ -215,6 +215,31 @@ run_extract "$WORK/code" 'echo "$enabled|$chat_id|$bot_token"'
 ok "options read" "$(cat "$WORK/out")" "1|1000|123456:example-token"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
+# ssw init update_cron: the schedule options (uci ssw, writable through the
+# luci-app-ssw grant) become crontab fields of root's crontab and shell
+# arithmetic; only their shape is accepted.
+new_case ssw-cron
+{
+	sed -n '/^time_to_cron()/,/^}/p; /^time_add_min()/,/^}/p; /^cron_period_fields()/,/^}/p; /^update_cron()/,/^}/p' \
+		"$TOP/packages/net/ssw/root/etc/init.d/ssw"
+} > "$WORK/sswcron"
+ssw_cron() { # TIME_ON DURATION
+	printf '0 1 * * * existing-job\n' > "$WORK/crontab"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" CRON="$WORK/crontab" T="$1" D="$2" "$SH" -c '
+		CRON_FILE=$CRON; CRON_TAG="# ssw-schedule"
+		logger() { echo "logger $*" >> "$STUB_LOG"; }
+		config_get() { case "$3" in enable) v=1 ;; time_on) v=$T ;; duration) v=$D ;; *) v= ;; esac; eval "$1=\${v:-\$4}"; }
+		. "$0"; update_cron' "$WORK/sswcron" > /dev/null 2>&1
+}
+ssw_cron '0:0 * * * * echo injected > /dev/null #' 0
+ok "time_on with cron fields" "$(cat "$WORK/crontab")" "0 1 * * * existing-job"
+ssw_cron '07:30' '5+a[$(echo injected > '"$WORK"'/injected)]'
+ok "duration as shell code" "$(cat "$WORK/injected" 2> /dev/null)|$(cat "$WORK/crontab")" "|0 1 * * * existing-job"
+ssw_cron '07:30' 90
+ok "valid schedule" "$(cat "$WORK/crontab")" "0 1 * * * existing-job
+30 7 * * * /usr/share/ssw_schedule.sh # ssw-schedule
+0 9 * * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
+
 # ssw_track.sh get_vars
 new_case ssw-get-vars
 extract packages/net/ssw/root/usr/share/ssw_track.sh '^get_vars[(][)]' '^}' > "$WORK/code"
