@@ -1541,5 +1541,18 @@ ok "ids formatted with %.0f" "$(grep -cE 'user_id=%[.]0f|user=%[.]0f|chat=%[.]0f
 new_case nat64-icmpv6-checksum
 ok "checksum over the skb struct" "$(cat "$TOP"/packages/net/nat64/patches/*.patch 2> /dev/null | grep -c '^+.*csum_partial(dst,')" 0
 
+# LuCI theme login pages: with an auth plugin (e.g. luci-plugin-2fa) the
+# dispatcher passes auth_fields/auth_html/auth_assets/auth_message to the
+# theme's sysauth template; a theme that drops them gives no OTP field and
+# every login fails. Every theme with its own sysauth renders all four.
+new_case themes-sysauth-plugins
+for f in "$TOP"/luci/themes/*/ucode/template/themes/*/sysauth.ut "$TOP"/luci/themes/*/luasrc/view/themes/*/sysauth.htm; do
+	[ -f "$f" ] || continue
+	for v in auth_fields auth_html auth_assets auth_message; do
+		grep -q "$v" "$f" || echo "${f#$TOP/} $v"
+	done
+done > "$WORK/out"
+ok "plugin parts not rendered" "$(cat "$WORK/out")" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

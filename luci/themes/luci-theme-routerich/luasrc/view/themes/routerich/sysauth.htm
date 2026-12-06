@@ -136,7 +136,9 @@
 			<!-- Login Form Start -->
 			<form class="form-login" method="post" action="<%=pcdata(luci.http.getenv("REQUEST_URI"))%>">
 
-				<%- if fuser then %>
+				<%- if auth_message then %>
+				<div class="errorbox"><%=auth_message%></div>
+				<%- elseif fuser then %>
 				<div class="errorbox"><%:Invalid username and/or password! Please try again.%></div>
 				<% end -%>
 
@@ -149,6 +151,20 @@
 						<input class="cbi-input-password" id="cbi-input-password" type="password" name="luci_password" />
 						<label class="border" for="cbi-input-password"></label>
 					</div>
+					<%- if type(auth_fields) == "table" then for _, field in ipairs(auth_fields) do %>
+					<div class="input-group">
+						<input class="cbi-input-text" id="<%=pcdata(field.name)%>" name="<%=pcdata(field.name)%>" type="<%=pcdata(field.type or "text")%>" placeholder="<%=pcdata(field.placeholder or translate(field.label or field.name))%>"<%=
+							ifattr(field.inputmode, "inputmode", field.inputmode) ..
+							ifattr(field.pattern, "pattern", field.pattern) ..
+							ifattr(field.maxlength, "maxlength", field.maxlength) ..
+							ifattr(field.autocomplete, "autocomplete", field.autocomplete) ..
+							ifattr(field.required, "required", "required") %> />
+					</div>
+					<%- end end %>
+					<%- if auth_html then %><%=auth_html%><% end %>
+					<%- if type(auth_assets) == "table" then for _, asset in ipairs(auth_assets) do if asset.type == "script" then %>
+					<script src="<%=pcdata(asset.src)%>"></script>
+					<%- end end end %>
 				</div>
 				<div>
 					<input type="submit" value="<%:Log in%>" class="cbi-button cbi-button-apply" />
