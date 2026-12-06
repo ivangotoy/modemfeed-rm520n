@@ -1355,6 +1355,12 @@ lua_run "$WORK/redir.lua"
 ok "redirect loop" "$(grep '^loop' "$WORK/out" | tr '\t' ' ')" "loop true false HTTP/1.1 301 Moved 6"
 ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' ')" "nolocation true false HTTP/1.1 301 Moved 1"
 
+# luci-app-rtorrent: rtorrent.conf runs the RSS downloader with
+# execute2=/usr/lib/lua/rss_downloader.lua, so the file needs its exec
+# bit (luci.mk copies root/ with modes kept)
+new_case rtorrent-rss-exec
+ok "rss_downloader.lua executable" "$([ -x "$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/rss_downloader.lua" ] && echo yes)|$(grep -c '^schedule = rss_downloader,300,300,"execute2=/usr/lib/lua/rss_downloader.lua"$' "$TOP/luci/applications/luci-app-rtorrent/root/etc/rtorrent.conf")" "yes|1"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
