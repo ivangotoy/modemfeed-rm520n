@@ -35,14 +35,16 @@ from the fork, use its clone URL in the `src-git modemfeed` line instead.
 `sh tests/run.sh` runs offline checks: `sh -n`/`bash -n` on shell
 scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
 (when installed), shellcheck SC2070/SC2104/SC2105 (when installed), LuCI
-view tests under node (modeminfo, smstools3, qemu-vms, telegrambot,
-wizzard), a check
+view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
+telegrambot, wizzard), a check
 that every LuCI ACL exec grant has a caller, parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`,
 including the shipped microdns defaults;
-its Lua cases need a lua interpreter and its msg_control JSON case needs
-jq, they are skipped without them; it also
+its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
+modules (`tests/lib/rtorrent-pages.lua`), need a lua interpreter and its msg_control JSON case needs
+jq, and its qminfo JSON escaping case needs a C compiler, they are skipped
+without them; it also
 checks that no microdns thread keeps two 64 KiB buffers on its stack and
 that microdns starts at most 64 worker threads at a time (16 for TCP
 clients), by reading the C
