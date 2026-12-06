@@ -34,5 +34,14 @@ const out = modal ? modal.map(html).join('') : '';
 ok('changelog modal rendered', out.indexOf('<pre>') >= 0);
 ok('changelog is escaped', out.indexOf('<img') < 0);
 
+// rpcd ACL: ota.sh and ota-launch.sh run as root and download and flash
+// firmware, so only the write section may grant exec.
+{
+	const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
+		'luci/applications/luci-app-ota/root/usr/share/rpcd/acl.d/luci-app-ota.json'), 'utf8'))['luci-app-ota'];
+	const execs = Object.entries(acl.read.file || {}).filter(([ , p ]) => p.includes('exec')).map(([ f ]) => f);
+	ok('ACL read section grants no exec (' + execs.join(' ') + ')', execs.length === 0);
+}
+
 console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

@@ -3,8 +3,6 @@
 	"description": "OTA Update access",
 	"read": {
 	"file": {
-			"/usr/share/ota.sh": ["exec"],
-			"/usr/share/ota-launch.sh": ["exec"],
 			"/usr/lib/os-release": ["read"],
 			"/rom/etc/uci-defaults/fw_rev": ["read"],
 			"/tmp/changelog.txt": ["read"],
