@@ -1864,7 +1864,7 @@ return network.registerProtocol('openvpn', {
 		ovconf.write = function(sid, value) {
 			const config_name = `/etc/openvpn/${sid}/${sid}_config.cfg`;
 			return fs.exec('/bin/mkdir', ['-p', `/etc/openvpn/${sid}/`]).then(() => {
-				return fs.write(config_name, value);
+				return fs.write(config_name, value, 0o600);
 			}).then(() => {
 				try {
 					uci.set(this.config, sid, 'config', config_name);

@@ -1833,5 +1833,10 @@ ok "no files at the control node paths" "$(ls "$WORK/natdev" | wc -l | tr -d ' '
 new_case ndpi-userid-count
 ok "userid probe prints the count" "$(grep -c '^+ifeq.*grep -qc userid' "$TOP"/packages/net/ndpi-netfilter/patches/0001*)|$(grep -c '^+ifeq.*grep -c userid' "$TOP"/packages/net/ndpi-netfilter/patches/0001*)" "0|1"
 
+# luci-proto-openvpn: the raw .ovpn config (inline keys) is written 0600,
+# not with the fs.write default 0644
+new_case openvpn-config-mode
+ok "config written 0600" "$(grep -c 'fs.write(config_name, value, 0o600)' "$TOP/luci/protocols/luci-proto-openvpn/htdocs/luci-static/resources/protocol/openvpn.js")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
