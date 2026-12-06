@@ -44,19 +44,24 @@ else that can talk to a SOCKS5 proxy. Logs go to `logread`.
 
 ## UCI options
 
-Section `config vless-core 'main'`:
+Section `config vless-core` (the shipped one is `'main'`):
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `enabled` | `0` | Start the service (`1`/`0`) |
 | `uri` | – | `vless://`, `vmess://`, `trojan://`, `ss://` or `socks5://` upstream URI (required) |
 | `listen_port` | `1080` | Local SOCKS5 port on `127.0.0.1` |
+| `use_socket` | `0` | `1`: listen on a Unix socket (`listen_socket`) instead of `listen_port` |
+| `listen_socket` | `/var/run/vless-core-<section>.sock` | Absolute path of the SOCKS5 Unix socket |
 | `routing` | – | Optional routing rules, see below |
 | `tls_mode` | `strict` | Certificate verification: `strict`, `insecure` or `tofu` |
+| `loglevel` | `info` | `debug`, `info`, `warning` or `error`; any other value is logged and replaced by `info` |
 
 Always quote the URI in `uci set`: it contains `&`, `#` and `?`.
 
-The client serves exactly one upstream URI, so the init script runs a single instance.
+Each client serves exactly one upstream URI. The init script starts one instance per
+enabled `config vless-core` section, so several upstreams need several sections with
+different `listen_port` or `listen_socket` values.
 
 ## URI examples
 
