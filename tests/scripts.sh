@@ -120,6 +120,13 @@ ok "cache read and write behind the check" "$(grep -c -e '^	if(use_cache){$' -e 
 new_case 3proxy-mbedtls-dn-size
 ok "DN buffers sized for one entry|1024-byte buffers" "$(fn_body "$WORK/ssllib-added" ssl_copy_cert | grep -c 'MBEDTLS_X509_MAX_DN_NAME_SIZE\]')|$(fn_body "$WORK/ssllib-added" ssl_copy_cert | grep -c '^	char subject\[1024\], issuer\[1024\];$')" "0|1"
 
+# the issuer of a generated certificate is the CA subject with its string
+# types and every attribute (the name rebuilt from the printed DN had
+# UTF8String values and one value per repeated attribute, so the issuer was
+# not byte-equal to the CA subject and Go crypto/x509 did not find the CA)
+new_case 3proxy-mbedtls-issuer-der
+ok "issuer copied from the CA subject after set_issuer_name" "$(fn_body "$WORK/ssllib-added" ssl_copy_cert | awk '/mbedtls_x509write_crt_set_issuer_name\(&wr, issuer\);/ { s = NR } /issuer_from_ca_mbedtls\(&wr, &config->CA_cert->subject\);/ { c = NR } END { print (s && c == s + 1) }')|$(fn_body "$WORK/ssllib-added" issuer_from_ca_mbedtls | grep -c -e 'n->val.tag = c->val.tag;' -e 'n->next = head;')" "1|2"
+
 # the mbedTLS last error code and its text are per thread (one global was
 # written by every connection's thread, so a log line could carry another
 # connection's error)

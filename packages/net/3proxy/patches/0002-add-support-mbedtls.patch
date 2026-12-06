@@ -15,12 +15,18 @@ ssl_copy_cert(): mbedtls_x509write_crt_pem() returns 0 on success, not
 the length of the PEM, so the generated certificate was parsed with a
 length of 0 and every ssl_mitm connection failed with "Failed to create
 certificate copy". Use the length of the NUL terminated PEM.
+
+ssl_copy_cert(): the issuer name of a generated certificate was rebuilt
+from the printed CA subject, which gives every value the default string
+type and keeps one value of a repeated attribute. Copy the CA subject
+attributes instead, so that the issuer is byte-equal to the CA subject
+(clients such as Go crypto/x509 find the issuer by its DER).
 ---
  Makefile.Linux    |   12 +
  src/ssl.h         |   57 ++
  src/ssl_mbedtls.c | 1374 +++++++++++++++++++++++++++++++++++++++++++++
- src/ssllib.c      |  246 +++++++-
- 4 files changed, 1686 insertions(+), 2 deletions(-)
+ src/ssllib.c      |  279 ++++++++-
+ 4 files changed, 1720 insertions(+), 2 deletions(-)
  create mode 100644 src/ssl_mbedtls.c
 
 diff --git a/Makefile.Linux b/Makefile.Linux
@@ -1542,10 +1548,10 @@ index 0000000..9e7be5c
 +    ftpprfunc = tcppmfunc;
 +}
 diff --git a/src/ssllib.c b/src/ssllib.c
-index db8f3be..bc38da1 100644
+index db8f3be..9551366 100644
 --- a/src/ssllib.c
 +++ b/src/ssllib.c
-@@ -14,7 +14,16 @@
+@@ -14,7 +14,17 @@
  #include <sys/file.h>
  #endif
  
@@ -1559,11 +1565,12 @@ index db8f3be..bc38da1 100644
 +#include <mbedtls/entropy.h>
 +#include <mbedtls/ctr_drbg.h>
 +#include <mbedtls/sha256.h>
++#include <mbedtls/platform.h>
 +#elif defined(WITH_WOLFSSL)
  #include <wolfssl/options.h>
  #include <wolfssl/openssl/crypto.h>
  #include <wolfssl/openssl/x509.h>
-@@ -48,10 +57,38 @@ static char hexMap[] = {
+@@ -48,10 +58,38 @@ static char hexMap[] = {
                          };
  
  
@@ -1602,7 +1609,7 @@ index db8f3be..bc38da1 100644
  
  static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, size_t str_length)
  {
-@@ -74,6 +111,7 @@ static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, s
+@@ -74,6 +112,7 @@ static size_t bin2hex (const unsigned char* bin, size_t bin_length, char* str, s
  	return p - str;
  }
  
@@ -1610,7 +1617,7 @@ index db8f3be..bc38da1 100644
  static int copy_ext(X509 *dst_cert, X509 *src_cert, int nid)
  {
  	X509_EXTENSION *ext;
-@@ -141,7 +179,115 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
+@@ -141,7 +180,147 @@ static int set_serial_hash(X509 *cert, const unsigned char *hash)
  	BN_free(bn);
  	return res;
  }
@@ -1657,6 +1664,37 @@ index db8f3be..bc38da1 100644
 +		list = next;
 +	}
 +}
++
++/* mbedtls_x509write_crt_set_issuer_name() rebuilds the issuer from the
++   printed CA subject: every value gets the mbedTLS default string type
++   (UTF8String for CN, O, OU, L, ST) and a repeated attribute (two OU)
++   keeps only its last value. The issuer of the generated certificate is
++   then not byte-equal to the CA subject, and clients that look up the
++   issuer by its DER (Go crypto/x509, cert_pool.go) do not find the CA.
++   Copy the CA subject attributes with their string types instead; the
++   writer puts the first list entry last, so the list is built reversed.
++   A multi-valued RDN cannot be written by mbedTLS: keep the rebuilt name. */
++static void issuer_from_ca_mbedtls(mbedtls_x509write_cert *wr, const mbedtls_x509_name *ca)
++{
++	mbedtls_asn1_named_data *head = NULL, *n;
++	const mbedtls_x509_name *c;
++	for(c = ca; c; c = c->next) if(c->MBEDTLS_PRIVATE(next_merged)) return;
++	for(c = ca; c; c = c->next){
++		n = mbedtls_calloc(1, sizeof(*n));
++		if(n){ n->oid.p = mbedtls_calloc(1, c->oid.len ? c->oid.len : 1); n->val.p = mbedtls_calloc(1, c->val.len ? c->val.len : 1); }
++		if(!n || !n->oid.p || !n->val.p){
++			if(n){ mbedtls_free(n->oid.p); mbedtls_free(n->val.p); mbedtls_free(n); }
++			mbedtls_asn1_free_named_data_list(&head);
++			return;
++		}
++		n->oid.tag = c->oid.tag; n->oid.len = c->oid.len; memcpy(n->oid.p, c->oid.p, c->oid.len);
++		n->val.tag = c->val.tag; n->val.len = c->val.len; memcpy(n->val.p, c->val.p, c->val.len);
++		n->next = head;
++		head = n;
++	}
++	mbedtls_asn1_free_named_data_list(&wr->MBEDTLS_PRIVATE(issuer));
++	wr->MBEDTLS_PRIVATE(issuer) = head;
++}
  
 +SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
 +{
@@ -1695,6 +1733,7 @@ index db8f3be..bc38da1 100644
 +	ret = mbedtls_x509write_crt_set_serial_raw(&wr, src->serial.p, src->serial.len);
 +	if(!ret) ret = mbedtls_x509write_crt_set_subject_name(&wr, subject);
 +	if(!ret) ret = mbedtls_x509write_crt_set_issuer_name(&wr, issuer);
++	if(!ret) issuer_from_ca_mbedtls(&wr, &config->CA_cert->subject);
 +	if(!ret) ret = mbedtls_x509write_crt_set_validity(&wr, not_before, not_after);
 +	if(!ret) mbedtls_x509write_crt_set_subject_key(&wr, key);
 +	if(!ret) mbedtls_x509write_crt_set_issuer_key(&wr, config->CA_key);
@@ -1726,12 +1765,12 @@ index db8f3be..bc38da1 100644
  SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  {
  	int err = -1;
-@@ -272,7 +418,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
+@@ -272,7 +451,74 @@ SSL_CERT ssl_copy_cert(SSL_CERT cert, SSL_CONFIG *config)
  	}
  	return dst_cert;
  }
 +#endif /* WITH_MBEDTLS */
-+
+ 
 +#ifdef WITH_MBEDTLS
 +int ssl_read(SSL_CONN connection, void * buf, int bufsize)
 +{
@@ -1790,7 +1829,7 @@ index db8f3be..bc38da1 100644
 +		free(conn);
 +	}
 +}
- 
++
 +void _ssl_cert_free(SSL_CERT cert)
 +{
 +	if(!cert) return;
@@ -1801,7 +1840,7 @@ index db8f3be..bc38da1 100644
  int ssl_read(SSL_CONN connection, void * buf, int bufsize)
  {
  	ssl_conn *conn = (ssl_conn *) connection;
-@@ -328,6 +541,7 @@ void _ssl_cert_free(SSL_CERT cert)
+@@ -328,6 +574,7 @@ void _ssl_cert_free(SSL_CERT cert)
  {
  	X509_free((X509 *)cert);
  }
@@ -1809,7 +1848,7 @@ index db8f3be..bc38da1 100644
  
  
  
-@@ -383,13 +597,41 @@ int ssl_file_init = 0;
+@@ -383,13 +630,41 @@ int ssl_file_init = 0;
  
  int ssl_init_done = 0;
  
