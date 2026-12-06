@@ -128,17 +128,39 @@ getaddr() {
 # it override them (main.go:52-58), "proxy" is the only key written. Mode
 # 0600, written to a temp file in the same directory and renamed; prints the
 # file name.
+# Bytes of $1 as lowercase hex, one per line. hexdump is used because the
+# default OpenWrt busybox has neither od nor base64.
+t2s_hex() {
+	printf '%s' "$1" | hexdump -v -e '/1 "%02x\n"'
+}
+
 # Percent-encode a URL user info part: tun2socks reads the proxy with Go
 # url.Parse, which rejects user info with characters such as '"', '\' or
 # '#' and ends it at '/' or '@'; unreserved characters stay as they are.
 t2s_urlenc() {
-	printf '%s' "$1" | od -An -v -tx1 | awk '{
-		for (i = 1; i <= NF; i++) {
-			d = (index("0123456789abcdef", substr($i, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr($i, 2, 1)) - 1
-			if ((d >= 48 && d <= 57) || (d >= 65 && d <= 90) || (d >= 97 && d <= 122) || d == 45 || d == 46 || d == 95 || d == 126)
-				printf "%c", d
-			else
-				printf "%%%s", toupper($i)
+	t2s_hex "$1" | awk '{
+		d = (index("0123456789abcdef", substr($1, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr($1, 2, 1)) - 1
+		if ((d >= 48 && d <= 57) || (d >= 65 && d <= 90) || (d >= 97 && d <= 122) || d == 45 || d == 46 || d == 95 || d == 126)
+			printf "%c", d
+		else
+			printf "%%%s", toupper($1)
+	}'
+}
+
+# Unpadded URL-safe base64 of $1 (what tun2socks decodes for ss user info,
+# base64.RawURLEncoding).
+t2s_b64url() {
+	t2s_hex "$1" | awk '
+	BEGIN { a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" }
+	{
+		b[n++] = (index("0123456789abcdef", substr($1, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr($1, 2, 1)) - 1
+	}
+	END {
+		for (i = 0; i < n; i += 3) {
+			v = b[i] * 65536 + (i + 1 < n ? b[i + 1] * 256 : 0) + (i + 2 < n ? b[i + 2] : 0)
+			printf "%s%s", substr(a, int(v / 262144) % 64 + 1, 1), substr(a, int(v / 4096) % 64 + 1, 1)
+			if (i + 1 < n) printf "%s", substr(a, int(v / 64) % 64 + 1, 1)
+			if (i + 2 < n) printf "%s", substr(a, v % 64 + 1, 1)
 		}
 	}'
 }
@@ -192,7 +214,7 @@ proto_t2s_setup(){
 				#check_encrypt
 				[ "$encrypt" -a "$password" ] && {
 					[ "$base64enc" = "1" ] && {
-						base64gen=$(printf '%s' "${encrypt}:${password}" | base64 | tr -d '\n=' | tr '+/' '-_')
+						base64gen=$(t2s_b64url "${encrypt}:${password}")
 						[ "$obfs_host" ] && {
 							ARGS="--proxy ${proxy}://${base64gen}@${host}/?obfs=http;obfs-host=$obfs_host"
 						} || {

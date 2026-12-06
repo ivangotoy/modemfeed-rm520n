@@ -18,7 +18,7 @@ CASE=
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
-for t in awk base64 cat chmod cp grep ls mkdir mktemp mv od rm sed sha256sum tr; do
+for t in awk cat chmod cp grep hexdump ls mkdir mktemp mv rm sed sha256sum tr; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
 done
@@ -1163,6 +1163,8 @@ t2s_setup() {
 }
 t2s_setup socks5 'pa"ss\x'
 ok "socks5: password on the command line" "$(grep '^run ' "$WORK/log" | grep -c -e 'pa"ss' -e exampleuser)" 0
+# The harness PATH has no od or base64: the default OpenWrt busybox builds
+# neither applet (BUSYBOX_DEFAULT_OD and BUSYBOX_DEFAULT_BASE64 are n).
 # user info is percent-encoded: Go url.Parse (tun2socks engine/parse.go:81)
 # rejects '"' and '\' there
 ok "socks5: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "socks5://exampleuser:pa%22ss%5Cx@198.51.100.7:1080"'
