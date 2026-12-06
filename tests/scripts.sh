@@ -600,6 +600,23 @@ ok "vendor lookup or curl call" "$(grep -c -e '^get_mac' -e '^curl' "$WORK/log")
 ok "list output" "$(tr '\n' '|' < "$WORK/out")" \
 	"-----------------*wlan0 - 2.4 Ghz*-----------------------|Device: example-host|IP: 192.0.2.21|Mac: 02:00:00:00:00:01|State: Up||IP: 192.0.2.22|Mac: 02:00:00:00:00:02|State: Down||-----------------*wlan1 - 5 Ghz*-------------------------|"
 
+# luci-sms writes /tmp/smsd.conf, which holds the SIM PIN; smsd runs as root
+# (smstools3.init starts it without a user), so the file is root-only, also
+# when an older 0644 file is already there.
+new_case smsd-conf-mode
+mkdir -p "$WORK/smsdtmp" "$WORK/smsdetc"
+printf 'old\n' > "$WORK/smsdtmp/smsd.conf"
+chmod 644 "$WORK/smsdtmp/smsd.conf"
+{
+	extract luci/applications/luci-app-smstools3/root/etc/init.d/luci-sms '^start_service' '^}' |
+		sed -e "s#/usr/share/luci-app-smstools3/event.sh#echo pin = 1234#" -e "s#/tmp/#$WORK/smsdtmp/#g" \
+			-e "s#/etc/smsd.conf#$WORK/smsdetc/smsd.conf#" -e "s#ln -s \\([^ ]*\\) /etc#ln -s \\1 $WORK/smsdetc#" \
+			-e "s#/etc/init.d/[a-z0-9]*#:#g" -e 's#&$##'
+	echo start_service
+} > "$WORK/code"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/code" > /dev/null 2>&1
+ok "smsd.conf mode and content" "$(ls -l "$WORK/smsdtmp/smsd.conf" | sed "s/ .*//")|$(cat "$WORK/smsdtmp/smsd.conf")" "-rw-------|pin = 1234"
+
 # luci-app-smstools3 smscommand.sh: a command section with an empty command
 # must not fire on every SMS, the sender must equal a root phone number as a
 # string (numerically 0100200300 equals 100200300), and the SMS text must
