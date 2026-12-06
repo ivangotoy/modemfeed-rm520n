@@ -569,5 +569,24 @@ add_modem 0 ttyUSB2 1e2d00b7 thales-qcsq.txt
 run_modeminfo
 expect 1 "mode=LTE" "rssi=-71" "lteca=1" "scc=+7"
 
+# SIMCOM: the parsed fields are joined with "|", so an empty one (no LTE
+# registration in +CEREG, no +CGMR/+ICCID answer) does not shift the later
+# values; 3G keeps the +CSQ RSSI. The +CPSI lines follow the field positions
+# the SIMCOM script reads, they are not copied from a manual.
+new_case simcom-wcdma
+add_modem 0 ttyUSB2 1e0e9001 simcom-wcdma-cereg.txt
+run_modeminfo
+expect 1 "mode=UMTS" "arfcn=10700" "lac=1A2B" "cid=ABC12F" "rssi=-73" "sinr=-5" "firmware=LE20B04SIM7600M22"
+
+new_case simcom-wcdma-no-lte-reg
+add_modem 0 ttyUSB2 1e0e9001 simcom-wcdma.txt
+run_modeminfo
+expect 1 "mode=UMTS" "arfcn=10700" "lac=--" "cid=" "rssi=-73" "sinr=-5"
+
+new_case simcom-lte-no-sim
+add_modem 0 ttyUSB2 1e0e9001 simcom-lte-nosim.txt
+run_modeminfo
+expect 1 "mode=LTE" "firmware=--" "iccid=--" "lac=1A2B" "rsrp=-95" "sinr=10" "arfcn=1300" "enbid=43969" "cell=47"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

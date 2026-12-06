@@ -2,11 +2,12 @@
 modem_data(){
 	# get hardware info
 
+	OIFS="$IFS"; IFS="|"
 	set -- $(echo "$O" | awk -v fam="$FAMILY" '
-		BEGIN {cnt=0; OFS="\n"}
+		BEGIN {cnt=0; OFS="|"}
 		$0 ~ fam {cnt++; if(cnt==1) manuf=$0; if(cnt==2) model=$0}
-		/^\+CGMR:/ {split($0,a,":"); fw=a[2]; getline; if($0~/^[0-9]{15}$/) imsi=$0}
-		/^\+ICCID:/ {split($0,a,":"); iccid=a[2]; getline; if($0~/^[0-9]{15}$/) imei=$0}
+		/^\+CGMR:/ {split($0,a,":"); fw=a[2]; sub(/^ +/, "", fw); getline; if($0~/^[0-9]{15}$/) imsi=$0}
+		/^\+ICCID:/ {split($0,a,":"); iccid=a[2]; sub(/^ +/, "", iccid); getline; if($0~/^[0-9]{15}$/) imei=$0}
 		/^\+CPMUTEMP/ {split($0,a," "); temp=a[2]}
 		/^\+CNSMOD/ {split($0, a, "[, ]"); tech = a[3]
 		modes[1] = "GSM"; modes[2] = "GPRS"; modes[3] = "EDGE";	modes[4] = "UMTS"; modes[5] = "HSDPA"
@@ -15,7 +16,7 @@ modem_data(){
 		mode = (tech_first in modes) ? modes[tech_first] : "--" }
 		END {print manuf, model, fw, iccid, imsi, imei, temp, tech, mode}')
 
-	DEVICE="${1} ${2} ${3}"; FW="${4}"; ICCID="${5}"; IMSI="${6}"; IMEI="${7}"; CHIPTEMP=${8}; TECH=${9}; MODE="${10}"
+	DEVICE="${1} ${2}"; FW="${3}"; ICCID="${4}"; IMSI="${5}"; IMEI="${6}"; CHIPTEMP=${7}; TECH=${8}; MODE="${9}"
 
 	# get signal info
 	set -- $(echo "$O" | awk -F[,\ ] -v tech="$TECH" '
@@ -33,8 +34,9 @@ modem_data(){
 		lac = $4; cid = $5
 		} /^\+CREG:/ && tech ~ /^[1-3]/ { # 2G Mode
 		lac = $3; cid = $4
-		} END {print earfcn, lac, cid, csq_rssi, sinr, rsrp, rsrq, pci, bwdl, bwul}')
-	EARFCN=${1}; LAC=${2}; CID=${3}; CSQ_RSSI=${4}
+		} END {OFS="|"; print earfcn, lac, cid, csq_rssi, sinr, rsrp, rsrq, pci, bwdl, bwul}')
+	IFS="$OIFS"; unset OIFS
+	EARFCN=${1}; LAC=${2}; CID=${3}; [ -n "${4}" ] && CSQ_RSSI=${4}
 	case "$TECH" in 
 		8*)
 			SINR=${5}; RSRP=${6}; RSRQ=${7}; PCI=${8}; BWDL=${9}
