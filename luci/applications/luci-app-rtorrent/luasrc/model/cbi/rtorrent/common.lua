@@ -10,7 +10,7 @@ local dispatcher = require "luci.dispatcher"
 require "luci.model.cbi.rtorrent.string"
 
 local string, os, io, math, assert = string, os, io, math, assert
-local ipairs, table, unpack, tonumber, tostring = ipairs, table, unpack, tonumber, tostring
+local ipairs, table, unpack, tonumber, tostring, type = ipairs, table, unpack, tonumber, tostring, type
 
 local COOKIES_FILE = "/etc/cookies.txt"
 
@@ -87,7 +87,8 @@ function wget(url)
 	return response
 end
 
-function get(url)
+-- a 301 is followed to the Location the server names, at most 5 times
+function get(url, redirects)
 	local response = {}
 	local proto = url:starts("https://") and https or http
 	proto.TIMEOUT = 5
@@ -102,7 +103,12 @@ function get(url)
 		redirect = (proto.PORT == 80) and true or nil,
 		sink = ltn12.sink.table(response)
 	}
-	if code == 301 then return get(headers["location"]) end
+	if code == 301 then
+		redirects = (redirects or 0) + 1
+		local location = headers and headers["location"]
+		if redirects > 5 or type(location) ~= "string" then return false, status end
+		return get(location, redirects)
+	end
 	if code == 200 then return true, table.concat(response)
 	else
 		local body = wget(url)

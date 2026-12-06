@@ -1330,6 +1330,31 @@ new_case rtorrent-xmlrpc-string
 lua_run "$WORK/xr.lua"
 ok "string parameter" "$(grep -o '<string>.*</string>' "$WORK/out")" '<string>/mnt/TV &amp; Films &lt;1&gt;</string>'
 
+# get(url) follows a 301 to the Location the server sends (an RSS feed
+# host, a tracker favicon host): a bounded number of times, and only to
+# a Location that is there
+new_case rtorrent-get-redirect
+RTC="$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent"
+{
+	echo 'local calls = 0'
+	echo 'local http = { request = function(r) calls = calls + 1; if calls > 50 then error("redirect loop") end; return 1, 301, { location = not r.url:find("nolocation") and r.url or nil }, "HTTP/1.1 301 Moved" end }'
+	echo 'for _, m in ipairs({"ssl", "ltn12", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return { sink = { table = function() end } } end end'
+	echo 'package.preload["socket.http"] = function() return http end'
+	echo 'package.preload["ssl.https"] = function() return http end'
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTC/string.lua'))"
+	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTC/common.lua'))"
+	echo 'local common = require "luci.model.cbi.rtorrent.common"'
+	echo 'common.get_cookies = function() return "" end'
+	echo 'local ok, res, st = pcall(common.get, "http://192.0.2.7/loop")'
+	echo 'print("loop", ok, res, st, calls)'
+	echo 'calls = 0'
+	echo 'ok, res, st = pcall(common.get, "http://192.0.2.7/nolocation")'
+	echo 'print("nolocation", ok, res, st, calls)'
+} > "$WORK/redir.lua"
+lua_run "$WORK/redir.lua"
+ok "redirect loop" "$(grep '^loop' "$WORK/out" | tr '\t' ' ')" "loop true false HTTP/1.1 301 Moved 6"
+ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' ')" "nolocation true false HTTP/1.1 301 Moved 1"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
