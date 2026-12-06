@@ -1,5 +1,24 @@
 #!/bin/sh
 
+# atinout opens the port for writing: only the modem ports the page lists
+# (/dev/ttyUSB<n>, /dev/ttyACM<n>, /dev/wwan<n>at<n>), never another file
+port_ok() {
+	case "$1" in
+	/dev/ttyUSB?*|/dev/ttyACM?*)
+		case "${1#/dev/tty???}" in *[!0-9]*) return 1 ;; esac
+		;;
+	/dev/wwan?*at?*)
+		set -- "${1#/dev/wwan}"
+		case "${1%%at*}|${1#*at}" in *[!0-9\|]*|\|*|*\|) return 1 ;; esac
+		;;
+	*) return 1 ;;
+	esac
+}
+port_ok "$2" || {
+	echo "not a modem port" >&2
+	exit 1
+}
+
 # rpcd stops a call that runs into its exec timeout by sending SIGKILL to the
 # pid it started: exec atinout so that pid is atinout itself, not a shell
 # whose pipeline child keeps running. The command goes in as typed.

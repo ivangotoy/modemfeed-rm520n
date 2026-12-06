@@ -324,6 +324,20 @@ for c in '-n' 'AT+X="a\tb\\c"'; do
 		"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" "$c" /dev/ttyUSB2
 	ok "AT command $c sent" "$(cat "$WORK/log.stdin")" "$c"
 done
+# the port is opened for writing: only modem port names reach atinout
+: > "$WORK/log"
+for p in /etc/rc.local /dev/ttyUSB /dev/ttyUSB0/../../etc/rc.local /dev/ttyACMx /dev/wwanat0 /dev/wwan0at /dev/wwan0atat1 ../ttyUSB0; do
+	env -i PATH="$WORK/bin2:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
+		"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" ATI "$p" 2> /dev/null
+	echo "rc $?" >> "$WORK/log"
+done
+ok "other files refused" "$(grep -c '^atinout' "$WORK/log")|$(grep -c '^rc 1$' "$WORK/log")" "0|8"
+: > "$WORK/log"
+for p in /dev/ttyUSB10 /dev/ttyACM0 /dev/wwan0at1; do
+	env -i PATH="$WORK/bin2:$WORK/bin" STUB_LOG="$WORK/log" "$SH" \
+		"$TOP/luci/applications/luci-app-atinout/root/usr/bin/luci-app-atinout" ATI "$p"
+done
+ok "modem ports accepted" "$(grep '^atinout' "$WORK/log" | tr '\n' '|')" "atinout - /dev/ttyUSB10 -|atinout - /dev/ttyACM0 -|atinout - /dev/wwan0at1 -|"
 # rpcd kills the helper pid with SIGKILL when its exec timeout expires
 # (rpcd file.c rpc_file_exec_timeout_cb): atinout must be that pid and die
 # with it, not a pipeline child left holding the port.
