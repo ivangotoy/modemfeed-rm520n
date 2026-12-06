@@ -38,7 +38,7 @@ define Package/deepbot/install
 		$(1)/usr/bin/deepbot.lua
 	$(INSTALL_BIN)  ./files/etc/init.d/deepbot \
 		$(1)/etc/init.d/deepbot
-	$(INSTALL_DATA) ./files/etc/config/deepbot \
+	$(INSTALL_CONF) ./files/etc/config/deepbot \
 		$(1)/etc/config/deepbot
 endef
 

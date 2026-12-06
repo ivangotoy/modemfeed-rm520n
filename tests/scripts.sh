@@ -434,6 +434,11 @@ dnsd_start() {
 		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
 		. "$0"; start_service' "$TOP/packages/net/dnsd/files/dnsd.init" > /dev/null 2>&1)
 }
+# deepbot keeps the Telegram bot token and the DeepSeek API key in
+# /etc/config/deepbot; the package installs it 0600 (INSTALL_CONF).
+new_case deepbot-config-mode
+ok "deepbot config installed with INSTALL_CONF" "$(grep -c '^	$(INSTALL_CONF) ./files/etc/config/deepbot \\$' "$TOP/packages/net/deepbot/Makefile")" 1
+
 new_case dnsd-init
 mkdir -p "$WORK/dncwd"
 : > "$WORK/dncwd/example-file"
