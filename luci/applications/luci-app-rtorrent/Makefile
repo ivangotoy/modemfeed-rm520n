@@ -18,10 +18,6 @@ define Package//luci-app-rtorrent/conffiles
 	/etc/rtorrent.conf
 endef
 
-define Package/luci-app-rtorrent/postinst
-	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
-endef
-
 define Package/luci-app-rtorrent/postrm
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
 endef

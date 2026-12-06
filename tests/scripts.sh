@@ -266,6 +266,17 @@ run_extract "$WORK/code" 'get_vars; echo "$modem_gpio|$sim_gpio|$sim_value"'
 ok "options read" "$(cat "$WORK/out")" "gpio5|gpio6;echo injected > $WORK/injected|1"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
+# LuCI packages with an rpcd ACL file: a package postinst replaces the
+# luci.mk one that reloads rpcd, so it must reload rpcd itself, or a new or
+# changed ACL is not used until rpcd restarts.
+new_case luci-postinst-rpcd
+bad=
+for d in "$TOP"/luci/*/*/root/usr/share/rpcd/acl.d; do
+	m=${d%/root/usr/share/rpcd/acl.d}/Makefile
+	grep -q '^define Package/.*/postinst' "$m" && ! grep -q 'rpcd' "$m" && bad="$bad ${m#"$TOP"/}"
+done
+ok "postinst without rpcd reload" "$bad" ""
+
 # luci-app-smstools3 msg_control delete: rpcd runs it as root with a file
 # name from the browser; it must stay inside the spool directories.
 new_case msg-control-delete
