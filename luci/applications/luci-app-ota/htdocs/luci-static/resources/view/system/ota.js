@@ -58,7 +58,7 @@ return view.extend({
             E('pre', {
                 'style': 'white-space: pre-wrap; max-height: 60vh; overflow-y: auto; ' +
                          'background: #f5f5f5; padding: 10px; border-radius: 3px; color: black;'
-            }, this.changelog || _('(empty)')),
+            }, [ this.changelog || _('(empty)') ]),
             E('div', { 'class': 'right' }, [
                 E('button', {
                     'class': 'btn cbi-button',
