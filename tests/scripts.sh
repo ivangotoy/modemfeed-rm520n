@@ -1314,6 +1314,19 @@ done > "$WORK/out"
 ok "unescaped names" "$(grep -c '<img src=x' "$WORK/out")" 0
 ok "escaped names" "$(grep -c '&#60;img src=x onerror=alert(1)&#62;&#38;' "$WORK/out")" 7
 
+# luci-app-rtorrent xmlrpc: string parameters (download directory, tags,
+# RSS rule values) are XML text; "&" and "<" must be escaped or the
+# request is not well-formed and rtorrent rejects it
+new_case rtorrent-xmlrpc-string
+{
+	echo 'package.preload["lxp"] = function() return {} end'
+	echo 'package.preload["lxp.lom"] = function() return { parse = function() end } end'
+	echo "package.preload['xmlrpc'] = assert(loadfile('$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/xmlrpc/init.lua'))"
+	echo 'io.write(require("xmlrpc").clEncode("d.directory.set", "/mnt/TV & Films <1>"))'
+} > "$WORK/xr.lua"
+lua_run "$WORK/xr.lua"
+ok "string parameter" "$(grep -o '<string>.*</string>' "$WORK/out")" '<string>/mnt/TV &amp; Films &lt;1&gt;</string>'
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post

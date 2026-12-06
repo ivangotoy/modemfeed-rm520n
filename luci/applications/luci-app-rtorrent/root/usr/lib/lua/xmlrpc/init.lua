@@ -317,7 +317,9 @@ formats.table = formats.struct
 local toxml = {}
 toxml.double = function (v,t) return format (formats.double, v) end
 toxml.int = function (v,t) return format (formats.int, v) end
-toxml.string = function (v,t) return format (formats.string, v) end
+-- string values are XML text: escape the markup characters
+local xml_char = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }
+toxml.string = function (v,t) return format (formats.string, (gsub (format ("%s", v), "[&<>]", xml_char))) end
 toxml.base64 = function (v,t) return format (formats.base64, v) end
 
 ---------------------------------------------------------------------
