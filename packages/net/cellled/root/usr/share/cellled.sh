@@ -155,6 +155,8 @@ get_param(){
 	SECTIONS=$(uci show cellled | awk -F [\]\[\@=] '/=rssi_led/{print $3}')
 	TIMEOUT=$(uci -q get cellled.@device[0].timeout)
 	if [ -z $RSSI ]; then
+		# /usr/bin/cellled starts this script again right away
+		sleep $TIMEOUT
         	exit 2
 	fi
 }
