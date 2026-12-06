@@ -265,7 +265,7 @@ end
 
 -- Remove personal limit, revert to global default
 local function reset_user_limit(user_id)
-    db:exec(string.format("DELETE FROM user_limits WHERE user_id=%d", user_id))
+    db:exec(string.format("DELETE FROM user_limits WHERE user_id=%.0f", user_id))
 end
 
 -- ===== USER RATE LIMITS =====
@@ -293,7 +293,7 @@ local function set_user_rate_limit(user_id, rate_limit, set_by)
 end
 
 local function reset_user_rate_limit(user_id)
-    db:exec(string.format("DELETE FROM user_rate_limits WHERE user_id=%d", user_id))
+    db:exec(string.format("DELETE FROM user_rate_limits WHERE user_id=%.0f", user_id))
 end
 
 local function get_all_user_rate_limits()
@@ -385,17 +385,17 @@ local function save_message(user_id, role, content, tokens)
 
     local today = os.date("%Y-%m-%d")
     db:exec(string.format(
-        "INSERT OR IGNORE INTO token_usage (user_id, date, tokens_used) VALUES (%d,'%s',0)",
+        "INSERT OR IGNORE INTO token_usage (user_id, date, tokens_used) VALUES (%.0f,'%s',0)",
         user_id, today
     ))
     db:exec(string.format(
-        "UPDATE token_usage SET tokens_used=tokens_used+%d WHERE user_id=%d AND date='%s'",
+        "UPDATE token_usage SET tokens_used=tokens_used+%d WHERE user_id=%.0f AND date='%s'",
         tokens, user_id, today
     ))
 end
 
 local function clear_user_conversation(user_id)
-    db:exec(string.format("DELETE FROM conversations WHERE user_id=%d", user_id))
+    db:exec(string.format("DELETE FROM conversations WHERE user_id=%.0f", user_id))
 end
 
 local function get_daily_token_usage(user_id)
@@ -421,7 +421,7 @@ local function add_allowed_user(user_id, added_by)
 end
 
 local function remove_allowed_user(user_id)
-    db:exec(string.format("DELETE FROM allowed_users WHERE user_id=%d", user_id))
+    db:exec(string.format("DELETE FROM allowed_users WHERE user_id=%.0f", user_id))
 end
 
 local function get_allowed_users_full()
@@ -637,7 +637,7 @@ local function call_deepseek(user_id, prompt)
         local reply_tokens = usage.completion_tokens or estimate_tokens(ai_reply)
         save_message(user_id, "assistant", ai_reply, reply_tokens)
         if #prompt < 100 then cache_set(cache_key, data) end
-        info(string.format("AI OK user=%d tokens=%d/%d model=%s",
+        info(string.format("AI OK user=%.0f tokens=%d/%d model=%s",
             user_id, daily_usage + reply_tokens, user_limit, data.model or AI_MODEL))
         return data
     else
@@ -750,7 +750,7 @@ local function handle_whoami(msg)
     send_message(msg.chat.id,
         string.format(
             "🆔 *Your Telegram ID*\n\n"
-            .. "• ID: `%d`\n"
+            .. "• ID: `%.0f`\n"
             .. "• Username: @%s\n"
             .. "• Name: %s\n\n"
             .. "Share this ID with admin to be added to whitelist.",
@@ -795,7 +795,7 @@ local function handle_allowed(msg)
     local lines = { string.format("👥 *Allowed Users* (%d):\n", #users) }
     for i, u in ipairs(users) do
         local date_str = (u.added_at or ""):match("(%d+-%d+-%d+)") or "?"
-        lines[#lines+1] = string.format("%d. `%d` — %s", i, u.user_id, date_str)
+        lines[#lines+1] = string.format("%d. `%.0f` — %s", i, u.user_id, date_str)
         if #table.concat(lines, "\n") > 3500 then
             lines[#lines+1] = "*... and more*"
             break
@@ -838,7 +838,7 @@ local function handle_limit(msg, text)
         for _, u in ipairs(limits) do
             local pct = string.format("%.0f%%", u.used_today / u.daily_limit * 100)
             lines[#lines+1] = string.format(
-                "• `%d` — limit: *%d* | today: %d (%s)",
+                "• `%.0f` — limit: *%d* | today: %d (%s)",
                 u.user_id, u.daily_limit, u.used_today, pct
             )
         end
@@ -856,9 +856,9 @@ local function handle_limit(msg, text)
             return
         end
         set_user_limit(set_uid, set_lim, user_id)
-        info(string.format("User limit: user=%d limit=%d set_by=%d", set_uid, set_lim, user_id))
+        info(string.format("User limit: user=%.0f limit=%d set_by=%.0f", set_uid, set_lim, user_id))
         send_message(msg.chat.id,
-            string.format("✅ User `%d` daily limit set to *%d* tokens", set_uid, set_lim),
+            string.format("✅ User `%.0f` daily limit set to *%d* tokens", set_uid, set_lim),
             msg.message_id
         )
         return
@@ -869,10 +869,10 @@ local function handle_limit(msg, text)
     if reset_uid then
         reset_uid = tonumber(reset_uid)
         reset_user_limit(reset_uid)
-        info(string.format("User limit reset: user=%d by=%d", reset_uid, user_id))
+        info(string.format("User limit reset: user=%.0f by=%.0f", reset_uid, user_id))
         send_message(msg.chat.id,
             string.format(
-                "🔄 User `%d` limit reset to global default (*%d* tokens/day)",
+                "🔄 User `%.0f` limit reset to global default (*%d* tokens/day)",
                 reset_uid, TOKEN_LIMIT_PER_DAY
             ),
             msg.message_id
@@ -890,9 +890,9 @@ local function handle_limit(msg, text)
             return
         end
         set_user_rate_limit(rate_uid, rate_val, user_id)
-        info(string.format("User rate: user=%d rate=%d set_by=%d", rate_uid, rate_val, user_id))
+        info(string.format("User rate: user=%.0f rate=%d set_by=%.0f", rate_uid, rate_val, user_id))
         send_message(msg.chat.id,
-            string.format("✅ User `%d` rate limit set to *%d* req/min", rate_uid, rate_val),
+            string.format("✅ User `%.0f` rate limit set to *%d* req/min", rate_uid, rate_val),
             msg.message_id
         )
         return
@@ -903,10 +903,10 @@ local function handle_limit(msg, text)
     if rate_reset_uid then
         rate_reset_uid = tonumber(rate_reset_uid)
         reset_user_rate_limit(rate_reset_uid)
-        info(string.format("User rate reset: user=%d by=%d", rate_reset_uid, user_id))
+        info(string.format("User rate reset: user=%.0f by=%.0f", rate_reset_uid, user_id))
         send_message(msg.chat.id,
             string.format(
-                "🔄 User `%d` rate reset to global default (*%d* req/min)",
+                "🔄 User `%.0f` rate reset to global default (*%d* req/min)",
                 rate_reset_uid, RATE_LIMIT
             ),
             msg.message_id
@@ -926,7 +926,7 @@ local function handle_limit(msg, text)
         end
         local lines = { string.format("📊 *Per-user Rate Limits*\n_(Global default: %d req/min)_\n", RATE_LIMIT) }
         for _, u in ipairs(rates) do
-            lines[#lines+1] = string.format("• `%d` — *%d* req/min", u.user_id, u.rate_limit)
+            lines[#lines+1] = string.format("• `%.0f` — *%d* req/min", u.user_id, u.rate_limit)
         end
         send_message(msg.chat.id, table.concat(lines, "\n"), msg.message_id)
         return
@@ -1051,7 +1051,7 @@ local function handle_text(msg, clean_text)
 
     local text = normalize_text(clean_text or msg.text or "")
     if text == "" then return end
-    info(string.format("handle_text user=%d chat=%d text=%q",
+    info(string.format("handle_text user=%.0f chat=%.0f text=%q",
         user_id, chat_id, text:sub(1, 80)))
 
     local rate_ok, user_rate = check_rate(user_id)
