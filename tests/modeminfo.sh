@@ -597,5 +597,13 @@ add_modem 0 ttyUSB2 1e0e9001 simcom-lte-nosim.txt
 run_modeminfo
 expect 1 "mode=LTE" "firmware=--" "iccid=--" "lac=1A2B" "rsrp=-95" "sinr=10" "arfcn=1300" "enbid=43969" "cell=47"
 
+# HUAWEI WCDMA: SINR comes from the ^HCSQ fields (the WCDMA branch read an
+# array that was never set), and the LTE-only RSRP/RSRQ stay unset. The
+# fixture follows the field positions the HUAWEI script reads.
+new_case huawei-wcdma
+add_modem 0 ttyUSB2 12d11506 huawei-wcdma.txt
+run_modeminfo
+expect 1 "mode=WCDMA" "lac=1A2B" "cid=ABC12F" "sinr=8" "rsrp=--" "rsrq=--"
+
 echo "modeminfo parser tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
