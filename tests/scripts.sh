@@ -1535,5 +1535,11 @@ new_case deepbot-id-format
 ok "ids formatted with %d" "$(grep -nE 'user_id=%d|user=%d|chat=%d|by=%d|set_by=%d|`%d`|VALUES [(]%d,' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua" | cut -d: -f1 | tr '\n' ' ')" ""
 ok "ids formatted with %.0f" "$(grep -cE 'user_id=%[.]0f|user=%[.]0f|chat=%[.]0f|`%[.]0f`|VALUES [(]%[.]0f,' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 20
 
+# nat64: the ICMPv6 checksum of a 4->6 translated packet is the upstream
+# csum_ipv6_magic over the pseudo-header and the ICMPv6 data; no patch may
+# sum the struct sk_buff itself (csum_partial(dst, ...))
+new_case nat64-icmpv6-checksum
+ok "checksum over the skb struct" "$(cat "$TOP"/packages/net/nat64/patches/*.patch 2> /dev/null | grep -c '^+.*csum_partial(dst,')" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
