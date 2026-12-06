@@ -55,6 +55,8 @@ endef
 define Package/libopenssl-gost-provider/description
   GOST cryptographic algorithms implementation
   for OpenSSL 3.x provider interface.
+  GOST TLS 1.2 cipher suites need libopenssl-gost-engine:
+  libssl offers them only through the legacy ENGINE methods.
 endef
 
 define Package/gost-utils

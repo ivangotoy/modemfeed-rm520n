@@ -1843,5 +1843,11 @@ ok "config written 0600" "$(grep -c 'fs.write(config_name, value, 0o600)' "$TOP/
 new_case conffiles-declared
 ok "conffiles entries" "$(cat "$TOP/packages/net/torrserver/Makefile" "$TOP/packages/net/totd/Makefile" "$TOP/packages/net/mwan3-autobalancer/Makefile" "$TOP/packages/net/mwan3-ledhelper/Makefile" | awk '/^define Package\/.*\/conffiles$/ { on = 1; next } on && /^endef/ { on = 0 } on { printf "%s ", $0 }')" "/etc/config/torrserver /etc/config/totd /etc/config/mwan3_autobalancer /etc/config/mwan3_led /etc/config/mwan3_led "
 
+# libopenssl-gost provider: libssl 3.5 offers the GOST TLS 1.2 suites only
+# through legacy ENGINE ASN1 methods, so the description says GOST TLS needs
+# the engine package
+new_case gost-provider-tls-note
+ok "provider description names the engine for TLS" "$(awk '/^define Package\/libopenssl-gost-provider\/description$/ { on = 1; next } on && /^endef/ { exit } on && /GOST TLS 1.2 cipher suites need libopenssl-gost-engine/ { n++ } END { print n + 0 }' "$TOP/packages/libs/libopenssl-gost/Makefile")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
