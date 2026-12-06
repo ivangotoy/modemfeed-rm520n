@@ -1403,6 +1403,11 @@ ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
 ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
 fi
 
+# Config files that hold credentials are installed 0600 (INSTALL_CONF,
+# rules.mk:396); their readers run as root.
+new_case secret-config-modes
+ok "3proxy.cfg (auth users and passwords)" "$(grep -c 'chmod 0600 $(1)/etc/3proxy.cfg$' "$TOP/packages/net/3proxy/Makefile")" 1
+
 # 3proxy runs under procd, which tracks the started process and kills the
 # instance cgroup when it exits (procd service/instance.c:1538-1543): the
 # shipped config must not make 3proxy fork into the background ("daemon",
