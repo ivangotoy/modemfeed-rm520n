@@ -1812,5 +1812,10 @@ env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
 	. "$0"; start_service' "$WORK/mab.init" > /dev/null 2>&1
 ok "config file watched" "$(grep -c '^param file /etc/config/mwan3_autobalancer$' "$WORK/log")" 1
 
+# n2n: every package calls Package/n2n/Default; the define was named
+# .../default, so the call expanded to nothing (no TITLE/SECTION/+libcap)
+new_case n2n-default-define
+ok "called define exists" "$(grep -c '^define Package/n2n/Default$' "$TOP/packages/net/n2n/Makefile")|$(grep -c 'call Package/n2n/Default)' "$TOP/packages/net/n2n/Makefile")" "1|4"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

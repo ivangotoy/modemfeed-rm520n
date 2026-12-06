@@ -36,7 +36,7 @@ PKG_FIXUP:=autoreconf
 
 include $(INCLUDE_DIR)/package.mk
 
-define Package/$(PKG_NAME)/default
+define Package/n2n/Default
   SECTION:=net
   CATEGORY:=Network
   TITLE:=N2N Peer-to-peer VPN
