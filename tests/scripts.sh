@@ -1786,5 +1786,14 @@ else
 fi
 ok "ARCH cleared for src/Makefile" "$(grep -c '^MAKE_FLAGS += ARCH=$' "$TOP/packages/utils/qminfo/Makefile")" 1
 
+# imei_generator: "-m" without a value read argv past argc (strlen(NULL))
+new_case imei-generator-m-no-value
+if command -v cc > /dev/null 2>&1 && cc -o "$WORK/imeigen" "$TOP/packages/telephony/imei_generator/src/imei_generator.c" 2> /dev/null; then
+	"$WORK/imeigen" -m > /dev/null 2>&1
+	ok "exit status of -m without a value" "$?" 255
+else
+	echo "SKIP imei-generator-m-no-value: no C compiler"
+fi
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

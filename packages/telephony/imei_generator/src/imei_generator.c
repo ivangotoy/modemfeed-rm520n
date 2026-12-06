@@ -92,7 +92,11 @@ int main(int argc, const char *argv[]) {
         else if (strcmp(argv[i], "-m") == 0)
         {
             manual = 1;
-            i++;
+            if (++i >= argc)
+            {
+                printUsage();
+                return -1;
+            }
 
             if (strlen(argv[i]) == 8)
             {
