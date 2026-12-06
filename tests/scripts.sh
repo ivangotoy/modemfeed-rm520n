@@ -1163,7 +1163,9 @@ t2s_setup() {
 }
 t2s_setup socks5 'pa"ss\x'
 ok "socks5: password on the command line" "$(grep '^run ' "$WORK/log" | grep -c -e 'pa"ss' -e exampleuser)" 0
-ok "socks5: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "socks5://exampleuser:pa\"ss\\x@198.51.100.7:1080"'
+# user info is percent-encoded: Go url.Parse (tun2socks engine/parse.go:81)
+# rejects '"' and '\' there
+ok "socks5: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "socks5://exampleuser:pa%22ss%5Cx@198.51.100.7:1080"'
 ok "socks5: YAML mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
 ok "socks5: other flags kept" "$(grep -c -e '^run t2s0 /usr/sbin/tun2socks --device t2s0 --config .* --loglevel error$' "$WORK/log")" 1
 t2s_setup ss example-pass

@@ -128,6 +128,21 @@ getaddr() {
 # it override them (main.go:52-58), "proxy" is the only key written. Mode
 # 0600, written to a temp file in the same directory and renamed; prints the
 # file name.
+# Percent-encode a URL user info part: tun2socks reads the proxy with Go
+# url.Parse, which rejects user info with characters such as '"', '\' or
+# '#' and ends it at '/' or '@'; unreserved characters stay as they are.
+t2s_urlenc() {
+	printf '%s' "$1" | od -An -v -tx1 | awk '{
+		for (i = 1; i <= NF; i++) {
+			d = (index("0123456789abcdef", substr($i, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr($i, 2, 1)) - 1
+			if ((d >= 48 && d <= 57) || (d >= 65 && d <= 90) || (d >= 97 && d <= 122) || d == 45 || d == 46 || d == 95 || d == 126)
+				printf "%c", d
+			else
+				printf "%%%s", toupper($i)
+		}
+	}'
+}
+
 t2s_proxy_conf() {
 	local conf="/var/run/t2s-$1.yaml" tmp
 	case "$2" in
@@ -155,18 +170,20 @@ proto_t2s_setup(){
 	[ "$proxy" = "" ] && proxy=socks5
 	[ "$loglevel" = "" ] && loglevel=error
 	[ "$host" ] && {
+		local u_user u_pass u_enc
+		u_user=$(t2s_urlenc "$username"); u_pass=$(t2s_urlenc "$password"); u_enc=$(t2s_urlenc "$encrypt")
 		case "$proxy" in
 			http) ARGS="--proxy ${proxy}://${host}" ;;
 			socks4)
 				[ "$username" ] && {
-					ARGS="--proxy ${proxy}://${username}@${host}"
+					ARGS="--proxy ${proxy}://${u_user}@${host}"
 				} || {
 					ARGS="--proxy ${proxy}://${host}"
 				}
 			;;
 			socks5)
 				[ "$username" -a "$password" ] && {
-					ARGS="--proxy ${proxy}://${username}:${password}@${host}"
+					ARGS="--proxy ${proxy}://${u_user}:${u_pass}@${host}"
 				} || {
 					ARGS="--proxy ${proxy}://${host}"
 				}
@@ -183,9 +200,9 @@ proto_t2s_setup(){
 						}
 					} || {
 						[ "$obfs_host" ] && {
-							ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}/?obfs=http;obfs-host=$obfs_host"
+							ARGS="--proxy ${proxy}://${u_enc}:${u_pass}@${host}/?obfs=http;obfs-host=$obfs_host"
 						} || {
-							ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}"
+							ARGS="--proxy ${proxy}://${u_enc}:${u_pass}@${host}"
 						}
 					}
 				} || {
@@ -202,7 +219,7 @@ proto_t2s_setup(){
 					}
 				} || {
 					[ "$username" -a "$password" ] && {
-						ARGS="--proxy ${proxy}://${username}:${password}@${host}"
+						ARGS="--proxy ${proxy}://${u_user}:${u_pass}@${host}"
 					} || {
 						proto_notify_error "$interface" CONFIGURE_FAILED
 						proto_set_available "$interface" 0
@@ -211,7 +228,7 @@ proto_t2s_setup(){
 			;;
 			relay)
 				[ "$username" -a "$password" ] && {
-					ARGS="--proxy ${proxy}://${username}:${password}@${host}/\<nodelay=false\>"
+					ARGS="--proxy ${proxy}://${u_user}:${u_pass}@${host}/\<nodelay=false\>"
 				} || {
 					ARGS="--proxy ${proxy}://${host}/\<nodelay=false\>"
 				}
