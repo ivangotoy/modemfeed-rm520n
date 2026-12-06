@@ -12,12 +12,12 @@ get_data(){
 			PORT=$(uci -q get cellled.@device[0].device_qmi)
 			QMICTL="qmicli -p -d $PORT"
 			RSSIDB=$($QMICTL --nas-get-signal-info | awk -F [\'\:\ ] '/RSSI:/{print $4}')
-			RSSI=$(echo $RSSIDB |awk '{printf "%d\n", (100*(1-(-51 - $1)/(-50 - -113)))}')
+			RSSI=$(echo $RSSIDB |awk 'NF {printf "%d\n", (100*(1-(-51 - $1)/(-50 - -113)))}')
 		;;
 		uqmi)
 			PORT=$(uci -q get cellled.@device[0].device_qmi)
 			RSSIDB=$(uqmi -d ${PORT} --get-signal-info | jsonfilter -e '@["rssi"]')
-			RSSI=$(echo $RSSIDB |awk '{printf "%d\n", (100*(1-(-51 - $1)/(-51 - -113)))}')
+			RSSI=$(echo $RSSIDB |awk 'NF {printf "%d\n", (100*(1-(-51 - $1)/(-51 - -113)))}')
 		;;
 		serial)
 			PORT=$(uci -q get cellled.@device[0].device)

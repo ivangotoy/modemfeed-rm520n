@@ -1489,5 +1489,22 @@ printf '%s\n' 'cellled.@device[0].use_pwm=1' > "$WORK/uci"
 run_extract "$WORK/rgb.sh" 'TYPE=poor STATE=true LED_ON=55; if_rgb; echo "$R $G $B"'
 ok "PWM level" "$(cat "$WORK/out")" "255 0 200"
 
+# cellled.sh: an empty qmicli/uqmi answer is no signal value (awk used to
+# turn the empty line into RSSI 180, capped to 100: full-signal LEDs with
+# no modem)
+new_case cellled-empty-qmi
+for t in qmicli uqmi; do
+	printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$t" > "$WORK/bin/$t"
+	chmod 755 "$WORK/bin/$t"
+done
+for dt in qmi uqmi; do
+	printf '%s\n' "cellled.@device[0].data_type=$dt" 'cellled.@device[0].device_qmi=/dev/cdc-wdm0' 'cellled.@device[0].timeout=5' > "$WORK/uci"
+	: > "$WORK/log"
+	extract packages/net/cellled/root/usr/share/cellled.sh '^get_data[(][)]' '^}' > "$WORK/gd.sh"
+	run_extract "$WORK/gd.sh" 'get_data; echo "rssi=$RSSI"'
+	ok "$dt: empty answer" "$(grep -c -e '^qmicli ' -e '^uqmi ' "$WORK/log")|$(grep '^rssi=' "$WORK/out")" "1|rssi="
+done
+rm -f "$WORK/bin/qmicli" "$WORK/bin/uqmi"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
