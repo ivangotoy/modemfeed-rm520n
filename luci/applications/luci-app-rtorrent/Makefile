@@ -12,7 +12,7 @@ LUCI_DEPENDS:=+rtorrent-rpc +luaexpat +luasocket +luasec +screen
 LUCI_DEPENDS+=+luci-lib-httpprotoutils
 
 PKG_VERSION:=0.1.7
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 PKG_LICENSE:=GPLv3
 # the pages are Lua CBI forms (luci.cbi)
 LUCI_DEPENDS+=+luci-compat

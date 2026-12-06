@@ -1930,6 +1930,7 @@ rm -f "$WORK/bin/ttyd" "$WORK/bin/netstat"
 new_case rtorrent-scgi-unix
 RTC="$TOP/luci/applications/luci-app-rtorrent/root/etc/rtorrent.conf"
 ok "rtorrent.conf socket" "$(grep -c '^scgi_port' "$RTC")|$(sed -n '/^system.umask.set = 0077$/{n;p;}' "$RTC")" "0|scgi_local = /var/run/rtorrent.sock"
+ok "stale socket removed before bind" "$(sed -n '/^execute.nothrow = rm,-f,\/var\/run\/rtorrent.sock$/{n;p;}' "$RTC")" "system.umask.set = 0077"
 if [ -n "$LUA" ]; then
 	mkdir -p "$WORK/lua/socket" "$WORK/lua/xmlrpc"
 	cp "$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/xmlrpc/scgi.lua" "$WORK/lua/xmlrpc/scgi.lua"
