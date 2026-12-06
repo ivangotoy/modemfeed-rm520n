@@ -1167,6 +1167,9 @@ ok "socks5: YAML mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
 ok "socks5: other flags kept" "$(grep -c -e '^run t2s0 /usr/sbin/tun2socks --device t2s0 --config .* --loglevel error$' "$WORK/log")" 1
 t2s_setup ss example-pass
 ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
+# relay authenticates with the username, not the ss cipher name
+t2s_setup relay example-pass
+ok "relay: YAML user" "$(grep -c '"relay://exampleuser:example-pass@198.51.100.7:1080' "$WORK/log.yaml")" 1
 ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
 
 # vless-core.init: one procd instance per enabled "vless-core" section. The

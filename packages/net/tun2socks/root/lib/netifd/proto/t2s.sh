@@ -211,7 +211,7 @@ proto_t2s_setup(){
 			;;
 			relay)
 				[ "$username" -a "$password" ] && {
-					ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}/\<nodelay=false\>"
+					ARGS="--proxy ${proxy}://${username}:${password}@${host}/\<nodelay=false\>"
 				} || {
 					ARGS="--proxy ${proxy}://${host}/\<nodelay=false\>"
 				}
