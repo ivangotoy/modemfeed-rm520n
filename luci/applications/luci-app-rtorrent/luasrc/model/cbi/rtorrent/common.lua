@@ -10,7 +10,7 @@ local dispatcher = require "luci.dispatcher"
 require "luci.model.cbi.rtorrent.string"
 
 local string, os, io, math, assert = string, os, io, math, assert
-local ipairs, table, unpack, tonumber = ipairs, table, unpack, tonumber
+local ipairs, table, unpack, tonumber, tostring = ipairs, table, unpack, tonumber, tostring
 
 local COOKIES_FILE = "/etc/cookies.txt"
 

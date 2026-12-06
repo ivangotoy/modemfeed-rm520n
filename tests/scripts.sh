@@ -1286,6 +1286,21 @@ ok "URL run as shell code" "$(cat "$WORK/injected" 2> /dev/null && echo injected
 ok "URL as one wget argument" "$(grep -c "^wget .*--output-document=- http://192.0.2.5/a.torrent?x=1&y=2;echo injected > $WORK/injected\$" "$WORK/log")" 1
 ok "wget output returned" "$(cat "$WORK/out")" '{"ok":true}'
 
+# the same wget through the installed module: common.lua runs under
+# module() without package.seeall, so every global it calls must be one
+# of its locals
+new_case rtorrent-common-module
+{
+	echo 'for _, m in ipairs({"socket.http", "ssl.https", "ssl", "ltn12", "nixio.fs", "luci.dispatcher", "luci.model.cbi.rtorrent.string"}) do package.preload[m] = function() return {} end end'
+	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/common.lua'))"
+	echo 'local popen = io.popen; io.popen = function(c, m) return popen((c:gsub("^/usr/bin/wget ", "wget ")), m) end'
+	echo 'local common = require "luci.model.cbi.rtorrent.common"'
+	echo 'local ok, res = pcall(common.wget, "http://192.0.2.5/b.torrent")'
+	echo 'io.write(tostring(ok), " ", tostring(res))'
+} > "$WORK/rtm.lua"
+lua_run "$WORK/rtm.lua"
+ok "wget through the module" "$(cat "$WORK/out")|$(grep -c '^wget .*--output-document=- http://192.0.2.5/b.torrent$' "$WORK/log")" 'true {"ok":true}|1'
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
