@@ -242,6 +242,15 @@ new_case fibocom-fm150
 add_modem 0 ttyUSB2 2cb70104 fibocom-fm150.txt
 run_modeminfo
 expect 1 "mode=LTE" "lac=6699" "cid=11256111" "arfcn=1300" "pci=123"
+# FM150/NL952 print LAC and CID in decimal: eNB ID and cell come from the
+# decimal CID, and decimail must not convert them a second time.
+expect 1 "enbid=43969" "cell=47"
+
+new_case fibocom-fm150-decimail
+add_modem 0 ttyUSB2 2cb70104 fibocom-fm150.txt
+uci_add "modeminfo.@general[0].decimail=1"
+run_modeminfo
+expect 1 "lac=6699" "cid=11256111" "enbid=43969" "cell=47"
 
 # Carrier aggregation lines ("SCC1 info:", "SCC1:") must match with gawk,
 # which has no \d in regular expressions.

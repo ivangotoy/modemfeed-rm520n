@@ -56,9 +56,19 @@ function modem_data(){
 
 	if [ "$MODE" = "LTE" ]; then
 		RSRQ=${5}; RSRP=${6}; PCI=${8}; BWDx=${9}; BWDL=${10}; PCICA=${12}; PCH=${13}; LTE_CA=${11}
-		ENBx=$(echo $CID | sed -e 's/..$//')
-		CELL=$(printf %d 0x${CID: -2})
-		ENBID=$(printf %d 0x$ENBx)
+		case "$MODEL" in
+		*952*|*FM*) # the awk above already printed LAC and CID in decimal
+			case "$CID" in
+			''|*[!0-9]*) ;;
+			*) CELL=$((CID % 256)); ENBID=$((CID / 256)) ;;
+			esac
+			;;
+		*)
+			ENBx=$(echo $CID | sed -e 's/..$//')
+			CELL=$(printf %d 0x${CID: -2})
+			ENBID=$(printf %d 0x$ENBx)
+			;;
+		esac
 
 		if [ "$EARFCN" = "$PCH" ] && [ "$PCI" = "$PCICA" ]; then
 			OIFS="$IFS"; IFS="|" # Get LTE-A bandwith and CA bands
@@ -96,7 +106,12 @@ function modem_data(){
 		TECH=${4}
 		[ "x$TECH" != "x" ] && MODE="$TECH"
 	fi
-	if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
-		LAC=$(printf %d 0x$LAC); CID=$(printf %d 0x$CID)
-	fi
+	case "$MODEL" in
+	*952*|*FM*) ;;
+	*)
+		if [ "$(uci -q get modeminfo.@general[0].decimail)" = "1" ]; then
+			LAC=$(printf %d 0x$LAC); CID=$(printf %d 0x$CID)
+		fi
+		;;
+	esac
 }
