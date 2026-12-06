@@ -1857,5 +1857,11 @@ printf '%s\n' "network.vpn1=interface" "network.vpn1.askpass_file=/etc/openvpn/p
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/luci/protocols/luci-proto-openvpn/root/etc/uci-defaults/50-luci-proto-openvpn-askpass" > /dev/null 2>&1
 ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "network.vpn1.askpass=/etc/openvpn/pass network.vpn2.askpass=/etc/new "
 
+# ndpi-netfilter: xt_ndpi does not build without the conntrack destroy hook
+# kernel patch or livepatch (src/main.c #error), which OpenWrt kernels lack;
+# both packages depend on BROKEN so they are not offered
+new_case ndpi-broken
+ok "packages depend on BROKEN" "$(grep -c '^  DEPENDS:=@BROKEN ' "$TOP/packages/net/ndpi-netfilter/Makefile")" 2
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

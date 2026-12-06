@@ -14,7 +14,7 @@ PKG_NAME:=ndpi-netfilter
 PKG_REV:=4c1a23b0539ec15296029b149c53f5946d8b7280
 PKG_REV_SHORT=$(shell echo $(PKG_REV) | cut -c1-6)
 PKG_VERSION:=2026.03.30-flow_info-4~$(PKG_REV_SHORT)
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.bz2
@@ -33,7 +33,7 @@ define Package/iptables-mod-ndpi
   CATEGORY:=Network
   TITLE:=ndpi successor of nDPI
   URL:=http://www.ntop.org/products/ndpi/
-  DEPENDS:=+iptables +iptables-mod-conntrack-extra +kmod-ipt-ndpi +libpcap
+  DEPENDS:=@BROKEN +iptables +iptables-mod-conntrack-extra +kmod-ipt-ndpi +libpcap
   MAINTAINER:=Konstantine Shevlakov <shevlakov@132lan.ru>
 endef
 
@@ -77,7 +77,10 @@ endef
 define KernelPackage/ipt-ndpi
   SUBMENU:=Netfilter Extensions
   TITLE:= nDPI net netfilter module
-  DEPENDS:=+kmod-nf-conntrack +kmod-nf-conntrack-netlink +kmod-ipt-compat-xtables +libpcap
+  # xt_ndpi needs CONFIG_NF_CONNTRACK_DESTROY_HOOK (nDPI kernel-patch/) or
+  # CONFIG_LIVEPATCH (src/main.c #error otherwise); OpenWrt kernels have
+  # neither and no Kconfig symbol selects them, so the module is BROKEN
+  DEPENDS:=@BROKEN +kmod-nf-conntrack +kmod-nf-conntrack-netlink +kmod-ipt-compat-xtables +libpcap
   FILES:= $(PKG_BUILD_DIR)/ndpi-netfilter/src/xt_ndpi.ko
   KCONFIG:=\
 	CONFIG_NF_CONNTRACK=y \
