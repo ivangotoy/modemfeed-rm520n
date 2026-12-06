@@ -2,7 +2,9 @@
 	"luci-app-rtorrent": {
 		"description": "Grant access to the rTorrent pages",
 		"write": {
-			"uci": [ "rtorrent" ]
+			"uci": {
+				"rtorrent": [ "read", "write" ]
+			}
 		}
 	}
 }

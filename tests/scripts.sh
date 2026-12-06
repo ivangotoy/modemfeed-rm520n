@@ -565,7 +565,7 @@ ok "main: query read before the slot check, TCP client closed when dropped" "$(a
 # read; a login with read access only gets 403 (dispatcher.uc
 # check_acl_depends returns null).
 new_case rtorrent-acl-no-read
-ok "ACL read section" "$(grep -c '"read"' "$TOP/luci/applications/luci-app-rtorrent/root/usr/share/rpcd/acl.d/luci-app-rtorrent.json")" 0
+ok "ACL read section" "$(grep -c '"read": *{' "$TOP/luci/applications/luci-app-rtorrent/root/usr/share/rpcd/acl.d/luci-app-rtorrent.json")" 0
 
 # telegrambot plugins: parameters typed in the chat are data; a "*" is not
 # expanded against the working directory (stub opkg, uci and ping log their
@@ -584,6 +584,11 @@ done
 ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
 	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|ifconfig *|"
 
+# luci-app-rtorrent ACL (write section only): the pages read uci rtorrent
+# through the login session, so the write section grants the uci "read"
+# function too (rpcd session.c, table notation).
+new_case rtorrent-acl-uci-read
+ok "write section grants uci read and write" "$(grep -c '^				"rtorrent": \[ "read", "write" \]$' "$TOP/luci/applications/luci-app-rtorrent/root/usr/share/rpcd/acl.d/luci-app-rtorrent.json")" 1
 
 # telegrambot wll_list.sh: the DHCP host name in /tmp/dhcp.leases is chosen
 # by the LAN client; it must not run as shell code in awk system() nor act
