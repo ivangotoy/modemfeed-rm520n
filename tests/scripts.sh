@@ -1898,5 +1898,30 @@ else
 fi
 rm -f "$WORK/bin/socat" "$WORK/bin/logger"
 
+# luci.qemu-vms console_open: the writable ttyd console listens on the LAN
+# device only (lo without one) and requires a per-session credential, which
+# is returned to LuCI and kept in a 0600 file
+new_case qemu-vms-ttyd
+extract luci/applications/luci-app-qemu-vms/root/usr/libexec/rpcd/luci.qemu-vms '^console_open' '^}$' > "$WORK/ttyd.sh"
+mkdir -p "$WORK/qv"
+printf '%s\n' '#!/bin/sh' 'echo "ttyd $*" >> "$STUB_LOG"' > "$WORK/bin/ttyd"
+printf '%s\n' '#!/bin/sh' ':' > "$WORK/bin/netstat"
+chmod 755 "$WORK/bin/ttyd" "$WORK/bin/netstat"
+if command -v python3 > /dev/null 2>&1 && python3 -c 'import os,socket,sys; os.chdir(sys.argv[1]); s=socket.socket(socket.AF_UNIX); s.bind("qemu-vm1.sock")' "$WORK/qv"; then
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+		STATUS_DIR=$1
+		json_init() { :; }; json_dump() { :; }
+		json_add_boolean() { echo "json $1=$2"; }; json_add_int() { echo "json $1=$2"; }; json_add_string() { echo "json $1=$2"; }
+		find_free_port() { echo 8123; }
+		network_get_device() { eval "$1=br-lan"; }
+		. "$0"; console_open vm1; wait' "$WORK/ttyd.sh" "$WORK/qv" > "$WORK/out" 2>&1
+	pw=$(cat "$WORK/qv/vm1.ttyd.cred" 2> /dev/null)
+	ok "ttyd argv" "$(sed "s/$pw/PW/" "$WORK/log")" "ttyd -W -i br-lan -p 8123 -c vm:PW -o /usr/bin/vm-console vm1"
+	ok "password 24 hex, file 0600, returned" "$(printf '%s' "$pw" | grep -c '^[0-9a-f]\{24\}$')|$(ls -l "$WORK/qv/vm1.ttyd.cred" | sed 's/^\(..........\).*/\1/')|$(grep -c "^json password=$pw$" "$WORK/out")" "1|-rw-------|1"
+else
+	echo "SKIP qemu-vms-ttyd: no python3 to make a socket"
+fi
+rm -f "$WORK/bin/ttyd" "$WORK/bin/netstat"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

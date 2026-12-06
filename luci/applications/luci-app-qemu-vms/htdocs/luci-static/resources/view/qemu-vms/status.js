@@ -350,6 +350,8 @@ return view.extend({
 				}),
 				E('p', { 'class': 'cbi-value-description' },
 					_('ttyd console (port %s, ephemeral) must be reachable from your browser \u2014 same requirement as any other port opened directly on the router.').format(res.port)),
+				E('p', { 'class': 'cbi-value-description' },
+					_('Console login: user %s, password %s (valid until the console is closed).').format(res.username, res.password)),
 				E('div', { 'class': 'right', 'style': 'margin-top: 1em' }, [
 					E('button', { 'class': 'btn', 'click': ui.hideModal }, _('Close'))
 				])

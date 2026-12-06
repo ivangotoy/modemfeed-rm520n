@@ -89,6 +89,8 @@ console_open() {
 	local sock="$STATUS_DIR/qemu-$vm.sock"
 	local pidfile="$STATUS_DIR/$vm.ttyd.pid"
 	local portfile="$STATUS_DIR/$vm.ttyd.port"
+	local credfile="$STATUS_DIR/$vm.ttyd.cred"
+	local dev pass
 
 	json_init
 	if [ ! -S "$sock" ]; then
@@ -101,9 +103,11 @@ console_open() {
 	mkdir -p "$STATUS_DIR"
 
 	# reuse an already-running ttyd session for this VM, if present
-	if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+	if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null && [ -f "$credfile" ]; then
 		json_add_boolean "success" 1
 		json_add_int "port" "$(cat "$portfile")"
+		json_add_string "username" "vm"
+		json_add_string "password" "$(cat "$credfile")"
 		json_dump
 		return
 	fi
@@ -116,12 +120,28 @@ console_open() {
 		return
 	}
 
-	ttyd -W -p "$port" -o /usr/bin/vm-console "$vm" >/dev/null 2>&1 &
+	# writable root console: listen only on the LAN device (lo without one)
+	# and require a per-session credential that LuCI hands to the browser
+	[ -f /lib/functions/network.sh ] && . /lib/functions/network.sh
+	network_get_device dev lan 2>/dev/null || dev=
+	[ -n "$dev" ] || dev=lo
+	pass="$(hexdump -n 12 -v -e '1/1 "%02x"' /dev/urandom)"
+	[ "${#pass}" -eq 24 ] || {
+		json_add_boolean "success" 0
+		json_add_string "error" "Cannot create a console password"
+		json_dump
+		return
+	}
+	(umask 077; echo "$pass" > "$credfile")
+
+	ttyd -W -i "$dev" -p "$port" -c "vm:$pass" -o /usr/bin/vm-console "$vm" >/dev/null 2>&1 &
 	echo $! > "$pidfile"
 	echo "$port" > "$portfile"
 
 	json_add_boolean "success" 1
 	json_add_int "port" "$port"
+	json_add_string "username" "vm"
+	json_add_string "password" "$pass"
 	json_dump
 }
 
@@ -136,7 +156,7 @@ console_close() {
 		[ -n "$pid" ] && kill "$pid" 2>/dev/null
 		rm -f "$pidfile"
 	fi
-	rm -f "$STATUS_DIR/$vm.ttyd.port"
+	rm -f "$STATUS_DIR/$vm.ttyd.port" "$STATUS_DIR/$vm.ttyd.cred"
 
 	json_add_boolean "success" 1
 	json_dump
