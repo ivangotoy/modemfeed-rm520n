@@ -25,9 +25,10 @@ String.prototype.format = function() {
 	return this.replace(/%s/g, () => String(args.shift()));
 };
 
+let modal = null;
 const deps = {
-	L: {}, dom: {}, ui: { createHandlerFn: () => () => {} },
-	rpc: { declare: () => () => Promise.resolve({}) },
+	L: {}, dom: {}, ui: { createHandlerFn: () => () => {}, showModal: (t, c) => { modal = c; }, hideModal: () => {} },
+	rpc: { declare: () => () => Promise.resolve({ log: EVIL }) },
 	uci: { sections: () => [] },
 	view: { extend: o => o },
 	E, _: s => s
@@ -43,5 +44,15 @@ const usb = html(view.renderUsbTable([ { bus: '001', dev: '002', id: '1d6b:0002'
 ok('USB table rendered', usb.indexOf('1d6b:0002') >= 0);
 ok('USB description is escaped', usb.indexOf('<img') < 0);
 
-console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// the instance log holds QEMU's stderr, which quotes names taken from
+// disk images: the log modal shows it as text
+const statusDeps = Object.assign({}, deps, { poll: {}, form: {}, fs: {}, network: {} });
+const statusNames = Object.keys(statusDeps);
+const status = new Function(...statusNames, fs.readFileSync(path.join(path.dirname(VIEW), 'status.js'), 'utf8'))(...statusNames.map(n => statusDeps[n]));
+status.handleLog('vm1').then(() => {
+	const log = modal ? modal.map(html).join('') : '';
+	ok('log modal rendered', log.indexOf('<pre>') >= 0);
+	ok('log text is escaped', log.indexOf('<img') < 0);
+	console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+});

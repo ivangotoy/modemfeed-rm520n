@@ -289,7 +289,7 @@ return view.extend({
 			ui.showModal(_('Instanse log: %s').format(name), [
 				E('pre', {
 					'style': 'max-height: 60vh; overflow: auto; white-space: pre-wrap; font-size: 12px;'
-				}, res.log || _('(empty)')),
+				}, [ res.log || _('(empty)') ]),
 				E('div', { 'class': 'right' }, [
 					E('button', {
 						'class': 'btn',
