@@ -1849,5 +1849,13 @@ ok "conffiles entries" "$(cat "$TOP/packages/net/torrserver/Makefile" "$TOP/pack
 new_case gost-provider-tls-note
 ok "provider description names the engine for TLS" "$(awk '/^define Package\/libopenssl-gost-provider\/description$/ { on = 1; next } on && /^endef/ { exit } on && /GOST TLS 1.2 cipher suites need libopenssl-gost-engine/ { n++ } END { print n + 0 }' "$TOP/packages/libs/libopenssl-gost/Makefile")" 1
 
+# luci-proto-openvpn: the option is askpass, the name the openvpn netifd
+# proto reads (openvpn.sh); uci-defaults moves an old askpass_file value
+new_case openvpn-askpass
+ok "LuCI option name" "$(grep -c -e "name: 'askpass'," "$TOP/luci/protocols/luci-proto-openvpn/htdocs/luci-static/resources/protocol/openvpn.js")|$(grep -c askpass_file "$TOP/luci/protocols/luci-proto-openvpn/htdocs/luci-static/resources/protocol/openvpn.js")" "1|0"
+printf '%s\n' "network.vpn1=interface" "network.vpn1.askpass_file=/etc/openvpn/pass" "network.vpn2=interface" "network.vpn2.askpass_file=/etc/old" "network.vpn2.askpass=/etc/new" > "$WORK/uci"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/luci/protocols/luci-proto-openvpn/root/etc/uci-defaults/50-luci-proto-openvpn-askpass" > /dev/null 2>&1
+ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "network.vpn1.askpass=/etc/openvpn/pass network.vpn2.askpass=/etc/new "
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

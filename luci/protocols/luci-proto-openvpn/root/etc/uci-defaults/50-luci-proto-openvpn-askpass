@@ -1,0 +1,10 @@
+#!/bin/sh
+# The LuCI option askpass_file is now askpass, the name the openvpn
+# netifd proto reads: move existing values over.
+for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)\.askpass_file=.*/\1/p"); do
+	v=$(uci -q get "network.$s.askpass_file")
+	uci -q get "network.$s.askpass" > /dev/null || uci set "network.$s.askpass=$v"
+	uci -q delete "network.$s.askpass_file"
+done
+uci commit network
+exit 0

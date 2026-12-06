@@ -17,6 +17,10 @@ set)
 	echo "$1" >> "$UCI_DB.new"
 	mv "$UCI_DB.new" "$UCI_DB"
 	;;
+delete)
+	awk -v k="$1=" 'index($0, k) != 1' "$UCI_DB" > "$UCI_DB.new"
+	mv "$UCI_DB.new" "$UCI_DB"
+	;;
 commit)
 	;;
 *)
