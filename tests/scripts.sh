@@ -1731,5 +1731,13 @@ ok "spool message renamed" "$([ -f "$WORK/spool/sms/incoming/GSM1.led" ] || ls "
 new_case ifb-shaper-leaf-retain
 ok "leaf_qdisc kept while split" "$(awk '/s.option\(form.Value, .leaf_qdisc.,/ { on = 1; next } on && /^\t\to = s.option/ { exit } on && /o.retain = true;/ { n++ } END { print n + 0 }' "$TOP/luci/applications/luci-app-ifb-shaper/htdocs/luci-static/resources/view/ifb-shaper/config.js")" 1
 
+# luci-proto-hev2socks: the socket path placeholder is the socket vless-core
+# makes for its shipped section (vless-core.init default
+# /var/run/vless-core-<section>.sock), not a path nothing creates
+new_case h2s-socket-placeholder
+v_sect=$(sed -n "s/^config vless-core '\(.*\)'$/\1/p" "$TOP/packages/net/vless-core-cli/files/vless-core.config")
+v_def=$(sed -n 's#.*config_get listen_socket "$cfg" listen_socket "\(.*\)"$#\1#p' "$TOP/packages/net/vless-core-cli/files/vless-core.init" | sed "s/\$cfg/$v_sect/")
+ok "placeholder is the vless-core default socket" "$(grep -c "o.placeholder = '$v_def';" "$TOP/luci/protocols/luci-proto-hev2socks/htdocs/luci-static/resources/protocol/h2s.js")|$v_def" "1|/var/run/vless-core-main.sock"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

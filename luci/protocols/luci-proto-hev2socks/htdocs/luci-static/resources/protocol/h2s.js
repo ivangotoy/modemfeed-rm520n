@@ -42,7 +42,7 @@ return network.registerProtocol('h2s', {
 		o = s.taboption('general', form.Value, 'socket', _('SOCKS5 socket path'),
 			_('Absolute path to the Unix socket of the SOCKS5 server'));
 		o.depends('use_socket', '1');
-		o.placeholder = '/var/run/vless-core.sock';
+		o.placeholder = '/var/run/vless-core-main.sock';
 		o.rmempty = false;
 		o.validate = function(section_id, value) {
 			if (value == null || value == '')
