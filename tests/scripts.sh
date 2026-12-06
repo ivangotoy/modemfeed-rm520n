@@ -1760,5 +1760,11 @@ env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" H2S_use_socket=1 H2S_socket=/var/ru
 	. "$0"; proto_h2s_setup h2s0' "$WORK/h2s.sh" > /dev/null 2>&1
 ok "Unix socket mode refused" "$(cat "$WORK/log")" "error h2s0 UNIX_SOCKET_UNSUPPORTED"
 
+# luci-theme-dashboard ACL: the dashboard reads only /proc/net/arp; a
+# /proc/*/net/arp grant also let the session read the ARP table of every
+# process's network namespace
+new_case dashboard-acl-arp
+ok "file read grants" "$(sed -n 's/^\t*"\(\/proc\/[^"]*\)": \[ "read" \],\{0,1\}$/\1/p' "$TOP/luci/themes/luci-theme-dashboard/root/usr/share/rpcd/acl.d/luci-theme-dashboard.json" | tr '\n' ' ')" "/proc/net/arp "
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
