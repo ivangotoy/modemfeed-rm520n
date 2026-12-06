@@ -1828,5 +1828,10 @@ env -i PATH="$WORK/bin" "$SH" -c '
 	. "$0"; start; stop' "$WORK/natflow.init" > /dev/null 2>&1
 ok "no files at the control node paths" "$(ls "$WORK/natdev" | wc -l | tr -d ' ')" 0
 
+# ndpi-netfilter 0001: "grep -qc" prints no count, so the ifeq (...,1) that
+# enables USE_HACK_USERID could never match
+new_case ndpi-userid-count
+ok "userid probe prints the count" "$(grep -c '^+ifeq.*grep -qc userid' "$TOP"/packages/net/ndpi-netfilter/patches/0001*)|$(grep -c '^+ifeq.*grep -c userid' "$TOP"/packages/net/ndpi-netfilter/patches/0001*)" "0|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
