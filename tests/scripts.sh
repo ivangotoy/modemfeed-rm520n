@@ -1482,7 +1482,7 @@ new_case rtorrent-rss-requires
 RTL=$TOP/luci/applications/luci-app-rtorrent
 {
 	echo "package.path = '$RTL/root/usr/lib/lua/?.lua;$RTL/root/usr/lib/lua/?/init.lua;' .. package.path"
-	echo 'for _, m in ipairs({"socket", "socket.http", "ssl.https", "ssl", "ltn12", "lxp", "lxp.lom", "nixio", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
+	echo 'for _, m in ipairs({"socket", "socket.unix", "socket.http", "ssl.https", "ssl", "ltn12", "lxp", "lxp.lom", "nixio", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
 	echo 'package.preload["luci.model.uci"] = function() return { cursor = function() return { foreach = function() end, get = function() end } end } end'
 	echo 'package.preload["luci.http.date"] = function() return { to_unix = function() return 0 end } end'
 	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTL/luasrc/model/cbi/rtorrent/common.lua'))"
@@ -1922,6 +1922,40 @@ else
 	echo "SKIP qemu-vms-ttyd: no python3 to make a socket"
 fi
 rm -f "$WORK/bin/ttyd" "$WORK/bin/netstat"
+
+# luci-app-rtorrent: rtorrent (root) takes XML-RPC on a 0600 Unix socket
+# (scgi_local under umask 077), not on TCP 127.0.0.1:5000 where any local
+# user could send execute commands; LuCI connects with luasocket unix and
+# falls back to the TCP port for an /etc/rtorrent.conf kept from before
+new_case rtorrent-scgi-unix
+RTC="$TOP/luci/applications/luci-app-rtorrent/root/etc/rtorrent.conf"
+ok "rtorrent.conf socket" "$(grep -c '^scgi_port' "$RTC")|$(sed -n '/^system.umask.set = 0077$/{n;p;}' "$RTC")" "0|scgi_local = /var/run/rtorrent.sock"
+if [ -n "$LUA" ]; then
+	mkdir -p "$WORK/lua/socket" "$WORK/lua/xmlrpc"
+	cp "$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/xmlrpc/scgi.lua" "$WORK/lua/xmlrpc/scgi.lua"
+	cp "$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/rtorrent.lua" "$WORK/lua/rtorrent.lua"
+	cat > "$WORK/lua/socket.lua" << 'EOS'
+local M = {}
+function M.connect(a, p) io.write("tcp " .. a .. ":" .. tostring(p) .. "\n"); return nil end
+function M.skip(n, ...) return select(n + 1, ...) end
+return M
+EOS
+	cat > "$WORK/lua/socket/unix.lua" << 'EOS'
+local up = os.getenv("UNIX_UP") == "1"
+local s = {}
+function s:connect(path) io.write("unix " .. path .. "\n"); return up and 1 or nil end
+function s:close() end
+function s:send() end
+function s:receive() return nil, "closed" end
+return { stream = function() return setmetatable({}, { __index = s }) end }
+EOS
+	printf '%s\n' 'return { clEncode = function() return "" end, clDecode = function(b) return true, b end }' > "$WORK/lua/xmlrpc.lua"
+	rt() { UNIX_UP=$1 LUA_PATH="$WORK/lua/?.lua" "$LUA" -e 'local r = require "rtorrent"; pcall(r.call, "system.pid")' 2>&1 | tr '\n' ' '; }
+	ok "unix socket first, TCP fallback" "$(rt 0)" "unix /var/run/rtorrent.sock tcp localhost:5000 "
+	ok "no TCP when the socket answers" "$(rt 1)" "unix /var/run/rtorrent.sock "
+else
+	echo "SKIP rtorrent-scgi-unix lua part: no lua interpreter"
+fi
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

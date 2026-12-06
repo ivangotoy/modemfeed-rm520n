@@ -34,7 +34,9 @@ opkg install rtorrent-rpc
 directory = /path/to/downloads/
 session = /path/to/session/
 
-scgi_port = 127.0.0.1:5000
+system.umask.set = 0077
+scgi_local = /var/run/rtorrent.sock
+system.umask.set = 0022
 
 schedule = rss_downloader,300,300,"execute=/usr/lib/lua/rss_downloader.lua"
 ```

@@ -8,6 +8,10 @@ local socket = require "socket"
 local xmlrpc = require "xmlrpc"
 local scgi = require "xmlrpc.scgi"
 
+-- rtorrent.conf: scgi_local, socket mode 0600 (any local user could send
+-- execute commands to the TCP port, and rtorrent runs as root)
+local SCGI_SOCKET = "/var/run/rtorrent.sock"
+-- an /etc/rtorrent.conf kept from an older version still uses scgi_port
 local SCGI_ADDRESS = "localhost"
 local SCGI_PORT = 5000
 
@@ -44,12 +48,15 @@ function format(method_type, res, methods)
 end
 
 function call(method, ...)
-	local ok, res = scgi.call(SCGI_ADDRESS, SCGI_PORT, method, ...)
+	local ok, res = scgi.call(SCGI_SOCKET, nil, method, ...)
 	if not ok and res == "socket connect failed" then
-		assert(ok, "\n\nFailed to connect to rtorrent: rpc port not reachable!\n"
+		ok, res = scgi.call(SCGI_ADDRESS, SCGI_PORT, method, ...)
+	end
+	if not ok and res == "socket connect failed" then
+		assert(ok, "\n\nFailed to connect to rtorrent: rpc socket not reachable!\n"
 			.. "Possible reasons:\n"
 			.. "- not the rpc version of rtorrent is installed\n"
-			.. "- scgi port is not defined in .rtorrent.rc (scgi_port = 127.0.0.1:5000)\n"
+			.. "- scgi socket is not defined in /etc/rtorrent.conf (scgi_local = " .. SCGI_SOCKET .. ")\n"
 			.. "- rtorrent is not running (ps | grep rtorrent)\n")
 	end
 	assert(ok, string.format("XML-RPC call failed on client: %s", tostring(res)))

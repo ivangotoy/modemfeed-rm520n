@@ -5,6 +5,7 @@
 local error, tonumber, tostring, unpack = error, tonumber, tostring, unpack
 
 local socket= require"socket"
+local unix= require"socket.unix"
 local string= require"string"
 local xmlrpc= require"xmlrpc"
 
@@ -12,15 +13,25 @@ module("xmlrpc.scgi")
 
 ---------------------------------------------------------------------
 -- Call a remote method.
--- @param addr String with the address of the SCGI server.
--- @param port The port of the SCGI server.
+-- @param addr String with the address of the SCGI server, or the path of
+--	its Unix socket (starting with "/").
+-- @param port The port of the SCGI server (unused for a Unix socket).
 -- @param method String with the name of the method to be called.
 -- @return Table with the response(could be a `fault' or a `params'
 --	XML-RPC element).
 ---------------------------------------------------------------------
 function call(addr, port, method, ...)
 	local request_body = xmlrpc.clEncode(method, ...)
-	local sock = socket.connect(addr, port)
+	local sock
+	if addr:sub(1, 1) == "/" then
+		sock = (unix.stream or unix)()
+		if sock and not sock:connect(addr) then
+			sock:close()
+			sock = nil
+		end
+	else
+		sock = socket.connect(addr, port)
+	end
 	if sock == nil then
 		return false, "socket connect failed"
 	end
