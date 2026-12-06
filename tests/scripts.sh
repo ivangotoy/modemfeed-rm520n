@@ -1724,5 +1724,12 @@ ok "dot-dot path kept" "$([ -f "$WORK/ledvictim" ] && echo kept)" kept
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" "$SH" "$WORK/led.sh" RECEIVED "$WORK/spool/sms/incoming/GSM1.led" > /dev/null 2>&1
 ok "spool message renamed" "$([ -f "$WORK/spool/sms/incoming/GSM1.led" ] || ls "$WORK/spool/sms/incoming" | grep -c '_GSM1.led$')" 1
 
+# luci-app-ifb-shaper: leaf_qdisc is hidden while "Split" is on (it is on
+# whenever one direction has its own qdisc), and form.js deletes a hidden
+# option on save unless it has .retain; the init still uses leaf_qdisc for
+# the direction left empty
+new_case ifb-shaper-leaf-retain
+ok "leaf_qdisc kept while split" "$(awk '/s.option\(form.Value, .leaf_qdisc.,/ { on = 1; next } on && /^\t\to = s.option/ { exit } on && /o.retain = true;/ { n++ } END { print n + 0 }' "$TOP/luci/applications/luci-app-ifb-shaper/htdocs/luci-static/resources/view/ifb-shaper/config.js")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

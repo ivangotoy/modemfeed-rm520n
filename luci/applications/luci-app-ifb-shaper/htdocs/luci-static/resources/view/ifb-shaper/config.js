@@ -238,6 +238,8 @@ return view.extend({
 		o.placeholder = 'fq_codel limit 1024 flows 128';
 		addLeafChoices(o, []);
 		o.depends('leaf_split', '0');
+		/* kept while split: the fallback of a direction left empty */
+		o.retain = true;
 		o.modalonly = true;
 
 		o = s.option(form.Value, 'leaf_qdisc_down', _('Leaf qdisc, download'),
