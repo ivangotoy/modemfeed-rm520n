@@ -1361,6 +1361,13 @@ ok "redirect without a Location" "$(grep '^nolocation' "$WORK/out" | tr '\t' ' '
 new_case rtorrent-rss-exec
 ok "rss_downloader.lua executable" "$([ -x "$TOP/luci/applications/luci-app-rtorrent/root/usr/lib/lua/rss_downloader.lua" ] && echo yes)|$(grep -c '^schedule = rss_downloader,300,300,"execute2=/usr/lib/lua/rss_downloader.lua"$' "$TOP/luci/applications/luci-app-rtorrent/root/etc/rtorrent.conf")" "yes|1"
 
+# ndpi-netfilter 0002: the MurmurHash tail switch must fall through from
+# case 3 to 2 to 1 (only case 1 mixes the tail into the hash); a break
+# there makes keys that differ in their last 2-3 bytes hash the same
+new_case ndpi-murmurhash-tail
+P=packages/net/ndpi-netfilter/patches/0002-fix-build-murmurhash.patch
+ok "tail switch" "$(awk '/^ *case [0-9]:/ { c = $2 } /^\+ *break;/ { printf "break-after-%s ", c } /^\+ *__attribute__\(\(__fallthrough__\)\);/ { printf "fall-after-%s ", c }' "$TOP/$P")" "fall-after-3: fall-after-2: break-after-1: "
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
