@@ -51,7 +51,7 @@ for _, r in ipairs(list) do
 	end
 end
 
-f = SimpleForm("rtorrent", details["name"])
+f = SimpleForm("rtorrent", common.html_escape(details["name"]))
 f.redirect = luci.dispatcher.build_url("admin/rtorrent/main")
 
 if #list > 1 then add_summary(list) end

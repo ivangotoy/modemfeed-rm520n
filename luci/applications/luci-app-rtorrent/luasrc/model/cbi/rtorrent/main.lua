@@ -101,7 +101,7 @@ end
 function format.name(d, v)
 	total["name"] = (total["name"] or 0) + 1
 	local url = luci.dispatcher.build_url("admin/rtorrent/files/" .. d["hash"])
-	return "<a href=\"%s\">%s</a>" % {url, v}
+	return "<a href=\"%s\">%s</a>" % {url, common.html_escape(v)}
 end
 
 function format.size_bytes(d, v)

@@ -22,13 +22,13 @@ function format.icon(r, v)
 end
 
 function format.dir(r, v)
-	return "<img style=\"vertical-align: text-top;\" src=\"/luci-static/resources/icons/filetypes/dir.png\" /> " .. v
+	return "<img style=\"vertical-align: text-top;\" src=\"/luci-static/resources/icons/filetypes/dir.png\" /> " .. common.html_escape(v)
 end
 
 function format.file(r, v)
 	total["name"] = (total["name"] or 0) + 1
 	local url = luci.dispatcher.build_url("admin/rtorrent/download/") .. nixio.bin.b64encode(r["frozen_path"])
-	local link = r["chunks_percent"] == 100 and "<a href=\"" .. url .. "\">" .. v .. "</a>" or v
+	local link = r["chunks_percent"] == 100 and "<a href=\"" .. url .. "\">" .. common.html_escape(v) .. "</a>" or common.html_escape(v)
 	return "<img style=\"vertical-align: middle;\" src=\"" .. format["icon"](r, v) .. "\" /> " .. link
 end
 
@@ -89,7 +89,7 @@ for _, r in ipairs(files) do
 	end
 end
 
-f = SimpleForm("rtorrent", details["name"])
+f = SimpleForm("rtorrent", common.html_escape(details["name"]))
 f.redirect = luci.dispatcher.build_url("admin/rtorrent/main")
 if nixio.fs.stat(details["base_path"], "type") == "dir" and table.getn(list) > 1 then
 	f.cancel = "Download all"

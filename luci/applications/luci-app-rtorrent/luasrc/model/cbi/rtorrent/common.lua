@@ -62,6 +62,12 @@ function div(body, ...)
 	end
 end
 
+-- text for an HTML page: torrent and file names come from the .torrent
+-- file or, for magnet links, from the swarm
+function html_escape(s)
+	return (tostring(s):gsub("[&<>\"']", function(c) return "&#" .. c:byte() .. ";" end))
+end
+
 -- shell single-quoted word: the URL comes from the Add Torrent form or an
 -- RSS feed and must reach wget as data, not as shell code
 local function shell_quote(s)

@@ -7,7 +7,7 @@ local common = require "luci.model.cbi.rtorrent.common"
 local hash = arg[1]
 local details = rtorrent.batchcall({"name", "custom1", "timestamp.started", "timestamp.finished"}, hash, "d.")
 
-f = SimpleForm("rtorrent", details["name"])
+f = SimpleForm("rtorrent", common.html_escape(details["name"]))
 f.redirect = luci.dispatcher.build_url("admin/rtorrent/main")
 
 t = f:section(Table, list)

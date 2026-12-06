@@ -1301,6 +1301,19 @@ new_case rtorrent-common-module
 lua_run "$WORK/rtm.lua"
 ok "wget through the module" "$(cat "$WORK/out")|$(grep -c '^wget .*--output-document=- http://192.0.2.5/b.torrent$' "$WORK/log")" 'true {"ok":true}|1'
 
+# luci-app-rtorrent pages: torrent and file names come from the .torrent
+# (or the swarm, for magnet links) and go into raw HTML: the name column
+# and the page title; both escaped
+new_case rtorrent-names-html
+RTP="$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent"
+for p in main torrent/files torrent/info torrent/trackers torrent/peers; do
+	h=AB12
+	[ $p = main ] && h=
+	"$LUA" "$TOP/tests/lib/rtorrent-pages.lua" "$RTP/$p.lua" "$RTP/common.lua" $h 2>&1 | sed "s#^#$p #"
+done > "$WORK/out"
+ok "unescaped names" "$(grep -c '<img src=x' "$WORK/out")" 0
+ok "escaped names" "$(grep -c '&#60;img src=x onerror=alert(1)&#62;&#38;' "$WORK/out")" 7
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
