@@ -1863,5 +1863,40 @@ ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "
 new_case ndpi-broken
 ok "packages depend on BROKEN" "$(grep -c '^  DEPENDS:=@BROKEN ' "$TOP/packages/net/ndpi-netfilter/Makefile")" 2
 
+# qemu-vms VNC: no password by default, so it listens on 127.0.0.1 unless
+# vnc_listen is set; with vnc_password_file it adds password=on and
+# vnc-password.sh sets the password over QMP from a 0600 file (never argv)
+new_case qemu-vms-vnc
+extract packages/utils/qemu-vms/root/etc/init.d/qemu-vms '^	local vnc_opts=""$' '^	fi$' > "$WORK/vnc.sh"
+vnc_args() {
+	env -i PATH="$WORK/bin" display_type=vnc vnc_port=5902 vnc_listen="$1" vnc_password_file="$2" \
+		"$SH" -c 'logger() { :; }; f() { . "$0"; echo "$vnc_opts"; }; f' "$WORK/vnc.sh"
+}
+ok "default listen" "$(vnc_args 127.0.0.1 '')" "-vnc 127.0.0.1:2,websocket=127.0.0.1:6902"
+ok "with password file" "$(vnc_args 192.0.2.1 /etc/qemu-vms/vm.vncpw)" "-vnc 192.0.2.1:2,websocket=192.0.2.1:6902,password=on"
+ok "vnc_listen default 127.0.0.1" "$(grep -c '^	config_get vnc_listen "$cfg" vnc_listen 127.0.0.1$' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms")" 1
+cat > "$WORK/bin/socat" << 'EOS'
+#!/bin/sh
+cat >> "$STUB_LOG.qmp"
+echo '{"return": {}}'
+EOS
+printf '%s\n' '#!/bin/sh' 'echo "logger $*" >> "$STUB_LOG"' > "$WORK/bin/logger"
+chmod 755 "$WORK/bin/socat" "$WORK/bin/logger"
+mkdir -p "$WORK/qmp"
+printf 'a"b\\c\n' > "$WORK/qmp/pw"
+chmod 600 "$WORK/qmp/pw"
+if command -v python3 > /dev/null 2>&1; then
+	python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])' "$WORK/qmp/sock"
+	rm -f "$WORK/log.qmp"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
+	ok "password sent over QMP" "$(sed -n 2p "$WORK/log.qmp")" '{"execute":"change-vnc-password","arguments":{"password":"a\"b\\c"}}'
+	chmod 644 "$WORK/qmp/pw"; rm -f "$WORK/log.qmp"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
+	ok "file not 0600 refused" "$?|$([ -f "$WORK/log.qmp" ] && echo sent)" "1|"
+else
+	echo "SKIP qemu-vms-vnc QMP part: no python3 to make a socket"
+fi
+rm -f "$WORK/bin/socat" "$WORK/bin/logger"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
