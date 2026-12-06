@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=opera-proxy
 PKG_VERSION:=1.24.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 
 PKG_MAINTAINER:=Konstantine Shevlakov <shevlakov@132lan.ru>
 PKG_LICENSE:=MIT
@@ -23,27 +23,36 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 
 ifeq ($(ARCH),mips)
   GOARCH_SUFFIX:=mips
+  PKG_HASH:=015ae3c3f37af5ae17e851e6c959260290e46fd4ac3a4278608746598e076d8b
 else ifeq ($(ARCH),mipsel)
   GOARCH_SUFFIX:=mipsle
+  PKG_HASH:=0a1cd2bcc8f14667786e15bc5e1ccfd4f768c0f0e24e5e851a89170027862ab4
 else ifeq ($(ARCH),mips64)
   GOARCH_SUFFIX:=mips64
+  PKG_HASH:=774d765d4b4d1ac38565690fe7821c60fe8914d6886797ee97ac48e4bd6ea0cc
 else ifeq ($(ARCH),mips64el)
   GOARCH_SUFFIX:=mips64le
+  PKG_HASH:=806deeeefb1ed924519d8bbbc3c15189766056cc2d779d7ce464bc292d86be09
 else ifeq ($(ARCH),aarch64)
   GOARCH_SUFFIX:=arm64
+  PKG_HASH:=195953405674ee02d6e3363a28daef711478397575531b9e14b939a4c4b8440d
 else ifeq ($(ARCH),arm)
   GOARCH_SUFFIX:=arm
+  PKG_HASH:=a3ad4909def196534d4de211ac086a66443e4a5b80194dbf731f23b914260ba9
 else ifeq ($(ARCH),x86_64)
   GOARCH_SUFFIX:=amd64
+  PKG_HASH:=88b4d079f781bdfa9e6d66fb5cd777689b8dc6c2ad504f51c0a072f78646cdb2
 else ifeq ($(ARCH),i386)
   GOARCH_SUFFIX:=386
+  PKG_HASH:=30f89d28c667a7c62fec49fe9def1dc59a78cfea3ed29c967e35e2c173e19a1e
 else
+  # no release asset for this architecture: the download fails
   GOARCH_SUFFIX:=$(ARCH)
+  PKG_HASH:=
 endif
 
 PKG_SOURCE_URL:=https://github.com/Alexey71/opera-proxy/releases/download/v$(PKG_VERSION)
 PKG_SOURCE:=opera-proxy.linux-$(GOARCH_SUFFIX)
-PKG_HASH:=skip
 PKG_BUILD_DEPENDS:=upx/host
 
 include $(INCLUDE_DIR)/package.mk

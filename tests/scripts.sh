@@ -1957,5 +1957,11 @@ else
 	echo "SKIP rtorrent-scgi-unix lua part: no lua interpreter"
 fi
 
+# opera-proxy installs a prebuilt release binary: every architecture with a
+# release asset has its own PKG_HASH, and no PKG_HASH:=skip is left
+new_case opera-proxy-hash
+OPM="$TOP/packages/net/opera-proxy/Makefile"
+ok "per-arch hashes" "$(awk '/GOARCH_SUFFIX:=[a-z0-9]+$/ { a = $0; sub(/.*:=/, "", a) } /PKG_HASH:=[0-9a-f]{64}$/ && a { printf "%s ", a; a = "" }' "$OPM")|$(grep -c 'PKG_HASH:=skip' "$OPM")" "mips mipsle mips64 mips64le arm64 arm amd64 386 |0"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
