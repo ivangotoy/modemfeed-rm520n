@@ -153,7 +153,7 @@ get_param(){
 	LED_ON=0
 	RGB_LED=$(uci -q get cellled.@device[0].rgb_led)
 	SECTIONS=$(uci show cellled | awk -F [\]\[\@=] '/=rssi_led/{print $3}')
-	TIMEOUT=$(uci -q get cellled.@device[0].timeout)
+	TIMEOUT=$(uci -q get cellled.@device[0].timeout || echo 5)
 	if [ -z $RSSI ]; then
 		# /usr/bin/cellled starts this script again right away
 		sleep $TIMEOUT

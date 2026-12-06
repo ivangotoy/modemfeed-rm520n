@@ -1506,5 +1506,16 @@ for dt in qmi uqmi; do
 done
 rm -f "$WORK/bin/qmicli" "$WORK/bin/uqmi"
 
+# cellled.sh without a timeout option (the LuCI field can be cleared):
+# "sleep" with no argument returns at once and the daemon spins; the
+# shipped default of 5 s applies
+new_case cellled-no-timeout
+printf '#!/bin/sh\necho "mmcli $*" >> "$STUB_LOG"\n' > "$WORK/bin/mmcli"
+chmod 755 "$WORK/bin/mmcli"
+printf '%s\n' 'cellled.@device[0].data_type=mm' 'cellled.@device[0].device_mm=0' > "$WORK/uci"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/net/cellled/root/usr/share/cellled.sh" > "$WORK/out" 2>&1
+ok "default wait" "$(grep '^sleep' "$WORK/log")" "sleep 5"
+rm -f "$WORK/bin/mmcli"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
