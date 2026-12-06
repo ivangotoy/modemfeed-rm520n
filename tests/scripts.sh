@@ -489,6 +489,12 @@ microdns_start() {
 		procd_append_param() { [ "$1" = command ] && { shift; printf "%s\n" "$@" >> "$CMDF"; }; :; }
 		. "$0"; start_service' "$TOP/packages/net/microdns/files/microdns.init" > /dev/null 2>&1
 }
+# luci-app-rtorrent shipped an XML-RPC CGI whose Basic-auth password was
+# fixed in the public source; the CGI and its rpc() handler are removed.
+new_case rtorrent-no-cgi
+RTL=luci/applications/luci-app-rtorrent
+ok "CGI and fixed credential" "$(ls "$TOP/$RTL/htdocs/cgi-bin" 2> /dev/null | grep -c .)|$(grep -c -e 'HTTP_AUTH' -e '^function rpc(' "$TOP/$RTL/root/usr/lib/lua/rtorrent.lua")" "0|0"
+
 new_case microdns-defaults
 MDC=$TOP/packages/net/microdns/files/microdns.config
 ok "shipped enabled and resolv" "$(sed -n "s/^[[:space:]]*option enabled '\\(.*\\)'$/\\1/p" "$MDC")|$(sed -n "s/^[[:space:]]*option resolv '\\(.*\\)'$/\\1/p" "$MDC")" "0|/tmp/resolv.conf.d/resolv.conf.auto"
