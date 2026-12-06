@@ -555,6 +555,13 @@ ok "main: query read before the slot check, TCP client closed when dropped" "$(a
 ' "$MDNS")" "udp tcp"
 
 
+# luci-app-rtorrent: the Lua form pages act on a POST (add torrents, change
+# settings) without checking the ACL level, so the ACL grants nothing for
+# read; a login with read access only gets 403 (dispatcher.uc
+# check_acl_depends returns null).
+new_case rtorrent-acl-no-read
+ok "ACL read section" "$(grep -c '"read"' "$TOP/luci/applications/luci-app-rtorrent/root/usr/share/rpcd/acl.d/luci-app-rtorrent.json")" 0
+
 # telegrambot plugins: parameters typed in the chat are data; a "*" is not
 # expanded against the working directory (stub opkg, uci and ping log their
 # arguments; the test passes the words with pathname expansion off).
