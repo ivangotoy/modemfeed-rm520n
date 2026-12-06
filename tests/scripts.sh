@@ -347,6 +347,11 @@ new_case telegrambot-command-check
 run_extract "$WORK/code" ''
 ok "two bot_command entities" "$(cat "$WORK/out")" command
 
+# libopenssl-gost engine and provider install a modules.cnf.d file and
+# restart /etc/init.d/openssl; both come only with libopenssl-conf.
+new_case gost-openssl-conf-dependency
+ok "engine and provider depend on libopenssl-conf" "$(awk '/^define Package\/libopenssl-gost-(engine|provider)$/ { on = 1 } on && /^endef$/ { on = 0 } on && /^  DEPENDS:=.*\+libopenssl-conf/ { n++ } END { print n + 0 }' "$TOP/packages/libs/libopenssl-gost/Makefile")" 2
+
 # luci-app-atinout helper: the AT command reaches atinout unchanged; "*" in
 # a command such as AT*CNTI=0 is not glob-expanded against the cwd.
 new_case atinout-helper

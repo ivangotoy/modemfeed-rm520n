@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=libopenssl-gost
 PKG_VERSION:=3.0.5
-PKG_RELEASE:=5
+PKG_RELEASE:=6
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/gost-engine/engine.git
@@ -36,7 +36,7 @@ define Package/libopenssl-gost-engine
   CATEGORY:=Libraries
   TITLE:=OpenSSL GOST Engine
   URL:=https://github.com/gost-engine/engine
-  DEPENDS:=+libopenssl
+  DEPENDS:=+libopenssl +libopenssl-conf
 endef
 
 define Package/libopenssl-gost-engine/description
@@ -49,7 +49,7 @@ define Package/libopenssl-gost-provider
   CATEGORY:=Libraries
   TITLE:=OpenSSL GOST Provider
   URL:=https://github.com/gost-engine/engine
-  DEPENDS:=+libopenssl
+  DEPENDS:=+libopenssl +libopenssl-conf
 endef
 
 define Package/libopenssl-gost-provider/description
