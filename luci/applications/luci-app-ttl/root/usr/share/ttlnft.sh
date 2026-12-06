@@ -97,10 +97,13 @@ method_proxy(){
     done
 }
 
-# init tables and chains
+# init tables and chains; the mangle and nat tables are shared with
+# iptables-nft and other packages: remove only the chains made here
 for fml in ip ip6; do
-    nft delete table $fml mangle 2>/dev/null
-    nft delete table $fml nat 2>/dev/null
+    for ch in mangle:TTLFIX mangle:TTL_OUT mangle:TTL_POST nat:PROXY nat:FIXPROXY; do
+        nft flush chain $fml ${ch%%:*} ${ch#*:} 2>/dev/null
+        nft delete chain $fml ${ch%%:*} ${ch#*:} 2>/dev/null
+    done
 
     nft add table $fml mangle
     nft add chain $fml mangle TTLFIX { type filter hook prerouting priority -150 \; }

@@ -1415,6 +1415,17 @@ new_case themes-data-page
 ok "unescaped data-page" "$(grep -rn 'data-page=' "$TOP"/luci/themes/*/luasrc/view/themes/*/header.htm | grep -v 'data-page="<%= pcdata(table.concat(disp.context.requestpath, "-")) %>"' | sed "s#$TOP/##")" ""
 ok "themes checked" "$(grep -rl 'data-page=' "$TOP"/luci/themes/*/luasrc/view/themes/*/header.htm | grep -c .)" 4
 
+# luci-app-ttl nftables backend: the ip/ip6 mangle and nat tables are
+# shared (iptables-nft, mwan3, other packages keep rules there); a run
+# removes only the chains it makes, never the tables
+new_case ttl-nft-shared-tables
+printf '#!/bin/sh\necho "nft $*" >> "$STUB_LOG"\n' > "$WORK/bin/nft"
+chmod 755 "$WORK/bin/nft"
+run_extract "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" ""
+ok "tables deleted" "$(grep -c '^nft delete table' "$WORK/log")" 0
+ok "own chains removed, then made" "$(grep -e '^nft flush chain ip ' -e '^nft delete chain ip ' "$WORK/log" | tr '\n' '|')" "nft flush chain ip mangle TTLFIX|nft delete chain ip mangle TTLFIX|nft flush chain ip mangle TTL_OUT|nft delete chain ip mangle TTL_OUT|nft flush chain ip mangle TTL_POST|nft delete chain ip mangle TTL_POST|nft flush chain ip nat PROXY|nft delete chain ip nat PROXY|nft flush chain ip nat FIXPROXY|nft delete chain ip nat FIXPROXY|"
+rm -f "$WORK/bin/nft"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
