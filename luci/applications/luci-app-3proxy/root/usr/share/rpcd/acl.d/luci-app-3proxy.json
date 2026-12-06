@@ -3,14 +3,14 @@
 		"description": "Grant UCI access for luci-app-3proxy",
 		"read": {
 			"file": {
-				"/etc/3proxy.cfg": [ "read" ],
-				"/etc/init.d/3proxy": [ "exec" ]
+				"/etc/3proxy.cfg": [ "read" ]
 			},
 			"uci": [ "3proxy" ]
 		},
 		"write": {
 			"file": {
-				"/etc/3proxy.cfg": [ "write" ]
+				"/etc/3proxy.cfg": [ "write" ],
+				"/etc/init.d/3proxy": [ "exec" ]
 			},
 			"uci": [ "3proxy" ]
 		}

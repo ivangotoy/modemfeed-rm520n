@@ -4,12 +4,12 @@
 		"read": {
    			"cgi-io": [ "exec" ],
     			"file": {
-				"/usr/bin/luci-app-atinout": [ "exec" ],
 				"/etc/atcommands.user": [ "read" ]
 			}
 		},
 		"write": {
 			"file": {
+				"/usr/bin/luci-app-atinout": [ "exec" ],
 				"/etc/atcommands.user": [ "write" ]
 			}
 		}

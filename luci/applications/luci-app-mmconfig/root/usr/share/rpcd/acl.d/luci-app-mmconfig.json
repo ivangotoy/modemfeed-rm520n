@@ -2,17 +2,16 @@
 	"luci-app-mmconfig": {
 		"description": "Grant access to mmconfig configuration",
 		"read": {
-			"file": {
-				"/etc/init.d/mmconfig": [ "exec" ]
-			},
 			"cgi-io": [ "exec" ], 
 			"ubus": {
-				"file": [ "exec" ],
 				"uci": [ "changes", "get" ]
 			},
 			"uci": [ "mmconfig" ]
 		},
 		"write": {
+			"file": {
+				"/etc/init.d/mmconfig": [ "exec" ]
+			},
 			"cgi-io": [ "exec" ],
 			"ubus": {
 				"file": [ "exec" ],

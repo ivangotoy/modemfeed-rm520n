@@ -36,6 +36,23 @@ function sources(dir) {
 	return out;
 }
 
+// The read section of an ACL is for logins that may only look: it must not
+// grant exec of a root helper that changes state (init scripts, AT commands,
+// mmcli, mkdir). READ_EXEC lists the read-only helpers that may stay there.
+const READ_EXEC = [ '/usr/bin/modeminfo' ];
+for (const group of [ 'luci/applications', 'luci/protocols' ]) {
+	for (const app of fs.readdirSync(path.join(TOP, group))) {
+		const acldir = path.join(TOP, group, app, 'root/usr/share/rpcd/acl.d');
+		if (!fs.existsSync(acldir))
+			continue;
+		for (const f of fs.readdirSync(acldir))
+			for (const [ name, def ] of Object.entries(JSON.parse(fs.readFileSync(path.join(acldir, f), 'utf8'))))
+				for (const [ grant, perms ] of Object.entries((def.read || {}).file || {}))
+					if (perms.includes('exec'))
+						ok(app + ' read: exec grant ' + grant + ' is a read-only helper', READ_EXEC.includes(grant));
+	}
+}
+
 for (const group of [ 'luci/applications', 'luci/protocols' ]) {
 	for (const app of fs.readdirSync(path.join(TOP, group))) {
 		const dir = path.join(TOP, group, app);
