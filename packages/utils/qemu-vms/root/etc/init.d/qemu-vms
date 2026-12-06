@@ -429,7 +429,7 @@ release_pci() {
 					logger -t qemu-vms "release_pci: restored $dev_name to $orig_driver"
 				else
 					logger -t qemu-vms "WARNING: release_pci: failed to rebind $dev_name to $orig_driver"
-					logger -t qemu-vms "WARNING: release_pci: will need reoot host to bind original driver $$orig_driver"
+					logger -t qemu-vms "WARNING: release_pci: will need to reboot the host to bind original driver $orig_driver"
 					fi
 			fi
 			rm -f "$orig_file"

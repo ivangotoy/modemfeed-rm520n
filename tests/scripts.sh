@@ -1795,5 +1795,9 @@ else
 	echo "SKIP imei-generator-m-no-value: no C compiler"
 fi
 
+# qemu-vms release_pci warning printed the shell PID ($$) before the driver name
+new_case qemu-vms-release-pci-log
+ok "no \$\$ in qemu-vms log lines" "$(grep -c 'logger .*\$\$' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms")" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
