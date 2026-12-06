@@ -104,12 +104,12 @@ function overview() {
 }
 
 // Network page poll: LAC/CID and ARFCN cells must be filled as text.
-async function network() {
+async function network(extra, check) {
 	const els = {};
 	const el = id => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {},
 		closest: () => null, querySelector: () => null, setAttribute() {} });
 	let pollFn;
-	const modem = Object.assign({}, MODEM, { lac: EVIL, cid: '1F2E3D', arfcn: '1300', enbid: '', reg: '1' });
+	const modem = Object.assign({}, MODEM, { lac: EVIL, cid: '1F2E3D', arfcn: '1300', enbid: '', reg: '1' }, extra);
 	const deps = {
 		L: L(),
 		baseclass: {}, form: {}, ui: {}, dom: {}, widgets: {},
@@ -124,6 +124,8 @@ async function network() {
 	const view = load('view/modem/main.js', deps);
 	await view.load();
 	await pollFn();
+	if (check)
+		return check(els);
 	ok('main.js: LAC/CID cell filled', (els.lac0 || {}).textContent.indexOf('1F2E3D') >= 0
 		|| (els.lac0 || {}).innerHTML.indexOf('1F2E3D') >= 0);
 	ok('main.js: LAC/CID is not inserted as HTML', (els.lac0 || {}).innerHTML.indexOf('<img') < 0);
@@ -172,6 +174,9 @@ async function intervals() {
 	overview();
 	acl();
 	await network();
+	// 5G SA: both backends send the NR-ARFCN in "arfcn" (none sends nr_arfcn)
+	await network({ mode: '5GNR', arfcn: '627264' }, els =>
+		ok('main.js: 5G NR channel shown with its frequency', /^627264 \(\d+\.\d MHz\)$/.test((els.arfcn0 || {}).textContent)));
 	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);

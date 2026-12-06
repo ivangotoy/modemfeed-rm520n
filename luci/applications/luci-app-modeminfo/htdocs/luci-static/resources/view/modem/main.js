@@ -346,7 +346,8 @@ return view.extend({
 					const modem   = json.modem[i];
 					const netmode = modem.mode  || '';
 					const rfcn    = modem.arfcn || 0;
-					const nrArfcn = modem.nr_arfcn || 0;
+					// the backends send the NR-ARFCN of a 5G SA cell in "arfcn"
+					const nrArfcn = modem.nr_arfcn || (netmode === '5GNR' ? rfcn : 0);
 
 					// Band / Frequency
 					let lteBand = '', nrBand = '';
