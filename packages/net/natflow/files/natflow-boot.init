@@ -104,6 +104,8 @@ start() {
 	local enabled debug hwnat hwnat_wed_disabled delay_pkts
 	local go_slowpath_if_no_qos ifname_group_type tc_classid_mode
 
+	# kmod-natflow not loaded: writing would create regular files in /dev
+	[ -c "$CTL" ] || return 1
 	config_load natflow
 
 	config_get_bool enabled main enabled 1
@@ -149,6 +151,7 @@ start() {
 }
 
 stop() {
+	[ -c "$CTL" ] || return 0
 	echo "disabled=1" >"$CTL"
 }
 

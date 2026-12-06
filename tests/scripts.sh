@@ -1817,5 +1817,16 @@ ok "config file watched" "$(grep -c '^param file /etc/config/mwan3_autobalancer$
 new_case n2n-default-define
 ok "called define exists" "$(grep -c '^define Package/n2n/Default$' "$TOP/packages/net/n2n/Makefile")|$(grep -c 'call Package/n2n/Default)' "$TOP/packages/net/n2n/Makefile")" "1|4"
 
+# natflow-boot: with kmod-natflow not loaded, start/stop wrote regular
+# files at the /dev control node paths (the hotplug script then exits early)
+new_case natflow-no-kmod
+mkdir -p "$WORK/natdev"
+sed -e '/^#!/d' -e "s#/dev/natflow_#$WORK/natdev/natflow_#g" "$TOP/packages/net/natflow/files/natflow-boot.init" > "$WORK/natflow.init"
+env -i PATH="$WORK/bin" "$SH" -c '
+	config_load() { :; }; config_get_bool() { eval "$1=1"; }; config_get() { eval "$1=\"\$4\""; }
+	config_foreach() { :; }; config_list_foreach() { :; }
+	. "$0"; start; stop' "$WORK/natflow.init" > /dev/null 2>&1
+ok "no files at the control node paths" "$(ls "$WORK/natdev" | wc -l | tr -d ' ')" 0
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
