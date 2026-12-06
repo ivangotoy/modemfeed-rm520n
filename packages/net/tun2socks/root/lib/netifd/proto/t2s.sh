@@ -175,15 +175,15 @@ proto_t2s_setup(){
 				#check_encrypt
 				[ "$encrypt" -a "$password" ] && {
 					[ "$base64enc" = "1" ] && {
-						base64gen=$(echo ${encrypt}:${password} | base64)
+						base64gen=$(printf '%s' "${encrypt}:${password}" | base64 | tr -d '\n=' | tr '+/' '-_')
 						[ "$obfs_host" ] && {
-							ARGS="--proxy ${proxy}://${base64gen}@${host}/\<\?obfs=http\;obfs-host=$obfs_host\>"
+							ARGS="--proxy ${proxy}://${base64gen}@${host}/?obfs=http;obfs-host=$obfs_host"
 						} || {
 							ARGS="--proxy ${proxy}://${base64gen}@${host}"
 						}
 					} || {
 						[ "$obfs_host" ] && {
-							ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}/\<\?obfs=http\;obfs-host=$obfs_host\>"
+							ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}/?obfs=http;obfs-host=$obfs_host"
 						} || {
 							ARGS="--proxy ${proxy}://${encrypt}:${password}@${host}"
 						}

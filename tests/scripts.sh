@@ -18,7 +18,7 @@ CASE=
 
 mkdir "$WORK/bin"
 cp "$TOP"/tests/stubs/* "$WORK/bin/"
-for t in awk cat chmod cp grep ls mkdir mktemp mv rm sed sha256sum tr; do
+for t in awk base64 cat chmod cp grep ls mkdir mktemp mv od rm sed sha256sum tr; do
 	p=$(command -v "$t") || continue
 	case "$p" in /*) ln -s "$p" "$WORK/bin/$t" ;; esac
 done
@@ -1142,6 +1142,7 @@ t2s_setup() {
 	: > "$WORK/log"
 	rm -f "$WORK/log.yaml"
 	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host=198.51.100.7:1080 T2S_proxy="$1" \
+		T2S_base64enc="${T2S_base64enc-}" T2S_obfs_host="${T2S_obfs_host-}" \
 		T2S_username=exampleuser T2S_password="$2" T2S_encrypt=aes-128-gcm T2S_ip_manual=1 T2S_loglevel=error "$SH" -c '
 		INCLUDE_ONLY=1
 		json_get_vars() { for v; do eval "$v=\${T2S_$v-}"; done; }
@@ -1167,6 +1168,13 @@ ok "socks5: YAML mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
 ok "socks5: other flags kept" "$(grep -c -e '^run t2s0 /usr/sbin/tun2socks --device t2s0 --config .* --loglevel error$' "$WORK/log")" 1
 t2s_setup ss example-pass
 ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-128-gcm:example-pass@198.51.100.7:1080"'
+# ss base64 user info is URL-safe base64 of "cipher:password" without
+# padding or newline (tun2socks decodes it with base64.RawURLEncoding,
+# proxy/shadowsocks/shadowsocks.go:137), and the simple-obfs options are a
+# plain ";"-separated query (shadowsocks.go:145-160).
+T2S_base64enc=1 T2S_obfs_host=example.org t2s_setup ss 'a??>'
+ok "ss base64: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" \
+	'proxy: "ss://YWVzLTEyOC1nY206YT8_Pg@198.51.100.7:1080/?obfs=http;obfs-host=example.org"'
 # relay authenticates with the username, not the ss cipher name
 t2s_setup relay example-pass
 ok "relay: YAML user" "$(grep -c '"relay://exampleuser:example-pass@198.51.100.7:1080' "$WORK/log.yaml")" 1
