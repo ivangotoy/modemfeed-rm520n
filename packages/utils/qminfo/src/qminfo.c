@@ -691,14 +691,16 @@ static void on_signal_info(QmiClientNas *client, GAsyncResult *res, gpointer ud)
         }
 
         if (got_nr) {
-            info.nr_rsrp     = nr_rsrp;
-            info.nr_rsrq     = nr_rsrq;
+            /* here RSRP is in dBm and RSRQ in dB; the nr_* fields are in
+               0.1 units, as the cell location info fills them */
+            info.nr_rsrp     = nr_rsrp > -32700 ? nr_rsrp * 10 : nr_rsrp;
+            info.nr_rsrq     = nr_rsrq > -32700 ? nr_rsrq * 10 : nr_rsrq;
             info.nr_snr      = nr_snr;
             info.has_nr_rsrp = TRUE;
             info.is_nr       = TRUE;
             if (!info.has_rsrp) {
                 info.rsrp     = nr_rsrp;
-                info.rsrq     = (gint8)(nr_rsrq / 10);
+                info.rsrq     = (gint8)nr_rsrq;
                 info.sinr     = nr_snr;
                 info.has_rsrp = TRUE;
                 info.has_rsrq = info.has_nr_rsrq;

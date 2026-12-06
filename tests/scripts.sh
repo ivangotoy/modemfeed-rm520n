@@ -1368,6 +1368,14 @@ new_case ndpi-murmurhash-tail
 P=packages/net/ndpi-netfilter/patches/0002-fix-build-murmurhash.patch
 ok "tail switch" "$(awk '/^ *case [0-9]:/ { c = $2 } /^\+ *break;/ { printf "break-after-%s ", c } /^\+ *__attribute__\(\(__fallthrough__\)\);/ { printf "fall-after-%s ", c }' "$TOP/$P")" "fall-after-3: fall-after-2: break-after-1: "
 
+# qminfo: NAS Get Signal Info gives 5G RSRP in dBm and RSRQ in dB (SNR
+# in 0.1 dB); the nr_* fields are 0.1 units (as the cell location info
+# fills them) and are divided by 10 on output
+new_case qminfo-nr-signal-units
+Q=packages/utils/qminfo/src/qminfo.c
+fn_body "$TOP/$Q" on_signal_info > "$WORK/sig"
+ok "NR RSRP/RSRQ stored" "$(grep -E '^ +info\.(nr_rsrp|nr_rsrq|rsrq) +=.*nr_rsr' "$WORK/sig" | tr -s ' ' | tr '\n' '|')" " info.nr_rsrp = nr_rsrp > -32700 ? nr_rsrp * 10 : nr_rsrp;| info.nr_rsrq = nr_rsrq > -32700 ? nr_rsrq * 10 : nr_rsrq;| info.rsrq = (gint8)nr_rsrq;|"
+
 # deepbot curl_post: token (URL) and API key (header) not on the curl
 # command line, values with quotes stay data, temp files removed.
 new_case deepbot-curl-post
