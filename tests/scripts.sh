@@ -902,6 +902,15 @@ ok "instance with enabled unset" "$(grep -c '^procd_open_instance' "$WORK/log")"
 # procd tracks the process it started: the daemon must not put its poll
 # loop in the background and exit.
 ok "daemon loop in the foreground" "$(tail -n 1 "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot")" "done"
+# luci-app-smstools3 uci-defaults creates /etc/config/smstools3, which holds
+# the SIM PIN (option pin); it is created readable by root only.
+new_case smstools3-config-mode
+mkdir -p "$WORK/smsud/etc/config" "$WORK/binsu"
+for t in touch chmod; do p=$(command -v "$t") && ln -sf "$p" "$WORK/binsu/$t"; done
+sed "s#/etc/#$WORK/smsud/etc/#g" "$TOP/luci/applications/luci-app-smstools3/root/etc/uci-defaults/63_luci-app-smstools3" > "$WORK/smsud/63"
+env -i PATH="$WORK/binsu:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c 'umask 022; . "$0"' "$WORK/smsud/63" > /dev/null 2>&1
+ok "config mode" "$(ls -l "$WORK/smsud/etc/config/smstools3" 2> /dev/null | sed "s/ .*//")" "-rw-------"
+
 # luci-app-smstools3 smstools3.user example (SMS to Telegram): the SMS text
 # is URL-encoded as one field, the token is not on the command line and
 # curl has timeouts. /usr/bin/curl is the stub curl above.

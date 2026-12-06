@@ -2,6 +2,8 @@
 
 if [ ! -f /etc/config/smstools3 ]; then
         touch /etc/config/smstools3
+	# holds the SIM PIN
+	chmod 600 /etc/config/smstools3
 	touch /etc/smstools3.user
 	touch /etc/smstools3.pb
         uci add smstools3 sms
