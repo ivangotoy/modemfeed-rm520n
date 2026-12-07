@@ -83,10 +83,11 @@ Peer-to-peer N2N VPN  benchmarks
 endef
 
 
+# configure with the OpenWrt target (--host, --build, CC, CFLAGS): a bare
+# ./configure probed the build host
 define Build/Configure
-	( cd $(PKG_BUILD_DIR); \
-	./autogen.sh; \
-	./configure )
+	( cd $(PKG_BUILD_DIR); ./autogen.sh )
+	$(call Build/Configure/Default)
 endef
 
 define Package/n2n-edge/conffiles

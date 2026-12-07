@@ -98,6 +98,8 @@ The ttl-proxy-ipv6 case runs the proxy method of both luci-app-ttl
 backends with an IPv6 lan address and an [ipv6]:port proxy.
 The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
+The n2n-configure-target case checks that n2n runs configure through
+Build/Configure/Default.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

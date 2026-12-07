@@ -2395,5 +2395,12 @@ ok "InformationBufferLength clamped" "$(grep -c 'pDone->InformationBufferLength 
 ok "FUNCTION_ERROR reply to a command fails it" "$(grep -c 'if (is_expected && req_type == MBIM_COMMAND_MSG && resp_type != MBIM_COMMAND_DONE)' "$WORK/qctx")" "1"
 ok "service and CID counts bounded" "$(grep -c 'svc_count = svc_max;' "$WORK/qprot")|$(grep -c 'cid_count = cid_max;' "$WORK/qprot")|$(grep -c 'if (offset > info_len || size > info_len - offset ||' "$WORK/qprot")" "1|1|1"
 
+# n2n: configure runs with the OpenWrt target arguments (a bare
+# ./configure probed the build host: "checking for gcc... gcc", "cross
+# compiling... no"); the SDK build log shows the configure lines
+new_case n2n-configure-target
+awk '/^define Build\/Configure$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/n2n/Makefile" > "$WORK/n2ncfg"
+ok "Build/Configure: default call|bare configure" "$(grep -c '^	\$(call Build/Configure/Default)$' "$WORK/n2ncfg")|$(grep -c '\./configure' "$WORK/n2ncfg")" "1|0"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
