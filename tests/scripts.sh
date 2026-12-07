@@ -2238,6 +2238,20 @@ new_case opera-proxy-hash
 OPM="$TOP/packages/net/opera-proxy/Makefile"
 ok "per-arch hashes" "$(awk '/GOARCH_SUFFIX:=[a-z0-9]+$/ { a = $0; sub(/.*:=/, "", a) } /PKG_HASH:=[0-9a-f]{64}$/ && a { printf "%s ", a; a = "" }' "$OPM")|$(grep -c 'PKG_HASH:=skip' "$OPM")" "mips mipsle mips64 mips64le arm64 arm amd64 386 |0"
 
+# opera-proxy: the "args" option is split into one argument per word (as
+# one argument "-a x -b y" was a single unknown flag), without globbing
+new_case opera-proxy-args
+extract packages/net/opera-proxy/files/opera-proxy.init '^start_service[(][)]' '^}' > "$WORK/op.sh"
+mkdir -p "$WORK/opdir"; : > "$WORK/opdir/-x-glob"
+(cd "$WORK/opdir" && env -i PATH="$WORK/bin" "$SH" -c '
+	config_load() { :; }
+	config_get() { case $3 in args) eval "$1=\"-api-proxy http://192.0.2.7:3128 -x*\"" ;; *) eval "$1=\$4" ;; esac; }
+	config_get_bool() { eval "$1=0"; }
+	procd_open_instance() { :; }; procd_close_instance() { :; }; procd_set_param() { :; }
+	procd_append_param() { shift; for a; do printf "[%s]" "$a"; done; }
+	. "$0"; start_service' "$WORK/op.sh") > "$WORK/out" 2>&1
+ok "argv" "$(cat "$WORK/out")" "[-country][EU][-bind-address][127.0.0.1:18080][-verbosity][20][-timeout][10s][-api-proxy][http://192.0.2.7:3128][-x*]"
+
 # n2n: the git source is pinned to a commit with a mirror hash (it tracked
 # the dev branch with PKG_MIRROR_HASH:=skip, so every build could differ)
 new_case n2n-pinned

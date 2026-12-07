@@ -27,7 +27,13 @@ start_service() {
 	[ -n "$timeout" ] && procd_append_param command -timeout "$timeout"
 	[ "$socks_mode" = "1" ] && procd_append_param command -socks-mode
 	[ -n "$fake_sni" ] && procd_append_param command -fake-SNI "$fake_sni"
-	[ -n "$args" ] && procd_append_param command "$args"
+	# extra flags: one word per argument (as one argument the flag parser
+	# took the whole string as a single unknown flag); no globbing
+	if [ -n "$args" ]; then
+		set -f
+		procd_append_param command $args
+		set +f
+	fi
 
 	procd_set_param respawn ${respawn_threshold:-3600} ${respawn_timeout:-5} ${respawn_retry:-5}
 	procd_set_param stdout 1
