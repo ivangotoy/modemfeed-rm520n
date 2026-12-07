@@ -1778,6 +1778,32 @@ ok "chains made" "$(grep -c -e '-N TTLFIX$' -e '-N PROXY$' "$WORK/log")" "4"
 ok "hooks added" "$(grep -c -e '-I PREROUTING -j TTLFIX$' -e '-I PREROUTING -j PROXY$' "$WORK/log")" "4"
 rm -f "$WORK/bin/iptables" "$WORK/bin/ip6tables"
 
+# luci-app-ttl proxy method with IPv6: nft and iptables need [addr]:port
+# for an IPv6 DNAT target (the nft backend wrote addr:3128 for the lan
+# address), and the port of a "[ipv6]:port" proxy is after the last ":"
+new_case ttl-proxy-ipv6
+for t in nft iptables ip6tables; do printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$t" > "$WORK/bin/$t"; chmod 755 "$WORK/bin/$t"; done
+p=$(command -v head) && ln -s "$p" "$WORK/bin/head"
+# ttlipt.sh keeps ip6tables only with /lib/modules/$(uname -r)/ip6table_nat.ko:
+# the copy run here looks for it in the work dir
+mkdir -p "$WORK/kmod" && : > "$WORK/kmod/ip6table_nat.ko"
+sed "s#/lib/modules/\$(uname -r)#$WORK/kmod#" "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlipt.sh" > "$WORK/ttlipt.sh"
+ttl_proxy() {
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+		validate_ports() { :; }; validate_proxy() { :; }; validate_iface() { :; }; ifstatus() { :; }
+		jsonfilter() { case "$2" in *ipv6*) echo 2001:db8::1 ;; *) echo 192.0.2.1 ;; esac; }
+		. "$1"; : > "$STUB_LOG"
+		method=proxy ports=all inet=ipv6 family=ip6 IPT=ip6tables ifn=lan DEV=br-lan iface= proxy="$2"
+		method_proxy' sh "$1" "$2"
+}
+ttl_proxy "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" ""
+ok "nft lan address" "$(grep -o 'dnat to .*' "$WORK/log")" "dnat to [2001:db8::1]:3128"
+ttl_proxy "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" "[2001:db8::5]:8080"
+ok "nft [ipv6]:port proxy" "$(grep -o 'daddr != [^ ]*' "$WORK/log")|$(grep -o 'dnat to .*' "$WORK/log")" "daddr != 2001:db8::5|dnat to [2001:db8::5]:8080"
+ttl_proxy "$WORK/ttlipt.sh" "[2001:db8::5]:8080"
+ok "ip6tables [ipv6]:port proxy" "$(grep -o '! -d [^ ]*' "$WORK/log" | head -n 1)|$(grep -o 'to-destination .*' "$WORK/log")" "! -d 2001:db8::5|to-destination [2001:db8::5]:8080"
+rm -f "$WORK/bin/nft" "$WORK/bin/iptables" "$WORK/bin/ip6tables" "$WORK/bin/head"
+
 # cellled.sh: /usr/bin/cellled runs it again as soon as it ends; with no
 # signal value (no modem, modem busy, mmcli error) it must still wait the
 # configured timeout before it ends, or the daemon spins

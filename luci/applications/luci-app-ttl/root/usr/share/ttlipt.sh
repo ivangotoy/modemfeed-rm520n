@@ -49,10 +49,13 @@ method_proxy(){
 
 	for T in $IPT; do
 		[ "$proxy" ] && {
+			# address:port or [ipv6]:port: the port is after the last ":"
 			IPADDR=${proxy%:*}
+			IPADDR=${IPADDR#[}
+			IPADDR=${IPADDR%]}
 			case $T in
-				iptables) END=${IPADDR}:${proxy#*:} ;;
-				ip6tables) END="[${IPADDR}]:${proxy#*:}" ;;
+				iptables) END=${IPADDR}:${proxy##*:} ;;
+				ip6tables) END="[${IPADDR}]:${proxy##*:}" ;;
 			esac
 	        } || {
 			case $T in

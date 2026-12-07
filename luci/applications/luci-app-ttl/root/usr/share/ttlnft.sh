@@ -47,8 +47,14 @@ method_proxy(){
         [ "$fam" = "ip" ] && [ "$inet" = "ipv6" ] && continue
 
 	[ "$proxy" ] && {
+		# address[:port] or [ipv6]:port: the port is after the last ":"
 		IPADDR=${proxy%:*}
-		END=${IPADDR}:${proxy#*:}
+		IPADDR=${IPADDR#[}
+		IPADDR=${IPADDR%]}
+		case $fam in
+			ip6) END="[${IPADDR}]:${proxy##*:}" ;;
+			*) END="${IPADDR}:${proxy##*:}" ;;
+		esac
 	} || {
 	        # get ipaddress from iface if not defined
 		case $fam in
@@ -58,7 +64,8 @@ method_proxy(){
 			;;
 			ip6)
 				IPADDR=$(ifstatus "$ifn" | jsonfilter -e '@["ipv6-prefix-assignment"][*]["local-address"]["address"]' | head -n1)
-				END="${IPADDR}:3128"
+				# nft needs [addr]:port for an IPv6 address with a port
+				END="[${IPADDR}]:3128"
 			;;
 		esac
 	}
