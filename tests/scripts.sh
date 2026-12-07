@@ -2281,5 +2281,15 @@ ok "switches read but not in PKG_CONFIG_DEPENDS" "$(for c in $(grep -o 'CONFIG_A
 new_case n2n-pinned
 ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/net/n2n/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/net/n2n/Makefile")" "1|1"
 
+# qemu-vms: the shipped example VMs were enabled (started at boot with
+# images that do not exist) and vm_example named pci_passthrough 'wifi_ap'
+# as an option: no such section, and config_list_foreach skips options
+new_case qemu-vms-example-config
+QC="$TOP/packages/utils/qemu-vms/root/etc/config/qemu-vms"
+ok "example VMs enabled" "$(grep -c "option enabled '1'" "$QC")" "0"
+ok "passthrough lists name sections" "$(awk -F"'" '$1 ~ /^config pci-passthrough / { pci[$2] = 1 } $1 ~ /^config usb-passthrough / { usb[$2] = 1 }
+	$1 ~ /^[ \t]*(option|list) (pci|usb)_passthrough / { split($1, w, " "); t = w[2] == "pci_passthrough" ? "pci" : "usb"; r[++n] = w[1] " " t " " $2 }
+	END { for (i = 1; i <= n; i++) { split(r[i], x, " "); okd = x[1] == "list" && (x[2] == "pci" ? x[3] in pci : x[3] in usb); printf "%s ", okd ? "ok" : r[i] } }' "$QC")" "ok ok "
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -80,6 +80,8 @@ The opera-proxy-args case runs the init script's start_service with stub
 procd calls.
 The accel-ppp-config-depends case checks that every Config.in switch the
 accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+The qemu-vms-example-config case checks that the shipped example VMs are
+disabled and that their passthrough lists name existing sections.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
