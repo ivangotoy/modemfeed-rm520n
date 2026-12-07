@@ -1919,14 +1919,6 @@ ok "spool message renamed" "$([ -f "$WORK/spool/sms/incoming/GSM1.led" ] || ls "
 new_case ifb-shaper-leaf-retain
 ok "leaf_qdisc kept while split" "$(awk '/s.option\(form.Value, .leaf_qdisc.,/ { on = 1; next } on && /^\t\to = s.option/ { exit } on && /o.retain = true;/ { n++ } END { print n + 0 }' "$TOP/luci/applications/luci-app-ifb-shaper/htdocs/luci-static/resources/view/ifb-shaper/config.js")" 1
 
-# luci-proto-hev2socks: the socket path placeholder is the socket vless-core
-# makes for its shipped section (vless-core.init default
-# /var/run/vless-core-<section>.sock), not a path nothing creates
-new_case h2s-socket-placeholder
-v_sect=$(sed -n "s/^config vless-core '\(.*\)'$/\1/p" "$TOP/packages/net/vless-core-cli/files/vless-core.config")
-v_def=$(sed -n 's#.*config_get listen_socket "$cfg" listen_socket "\(.*\)"$#\1#p' "$TOP/packages/net/vless-core-cli/files/vless-core.init" | sed "s/\$cfg/$v_sect/")
-ok "placeholder is the vless-core default socket" "$(grep -c "o.placeholder = '$v_def';" "$TOP/luci/protocols/luci-proto-hev2socks/htdocs/luci-static/resources/protocol/h2s.js")|$v_def" "1|/var/run/vless-core-main.sock"
-
 # luci-proto-hev2socks h2s.sh: hev-socks5-tunnel has no Unix socket client
 # (the configured address is resolved to an IPv4/IPv6 sockaddr), so the
 # Unix socket mode reports an error instead of starting a tunnel that
@@ -2466,6 +2458,14 @@ ok "device that is a prefix of another" "$(grep -c '^mmconfig.modem2.device=/sys
 # it commits only mmconfig (a bare "uci commit" committed every config's
 # pending changes)
 ok "commits" "$(grep '^uci commit' "$WORK/log" | sort -u | tr '\n' '|')" "uci commit mmconfig|"
+
+# luci-proto-hev2socks h2s.js: the form offers no Unix socket mode; h2s.sh
+# refuses use_socket (UNIX_SOCKET_UNSUPPORTED, hev-socks5-tunnel takes an
+# IPv4/IPv6 socks5.address only), and server and port show without it
+new_case h2s-ui-no-socket
+H2SJS=$TOP/luci/protocols/luci-proto-hev2socks/htdocs/luci-static/resources/protocol/h2s.js
+ok "backend refuses use_socket" "$(grep -c 'proto_notify_error "$interface" UNIX_SOCKET_UNSUPPORTED' "$TOP/luci/protocols/luci-proto-hev2socks/root/lib/netifd/proto/h2s.sh")" 1
+ok "use_socket and socket options|use_socket depends" "$(grep -c -E "form\.[A-Za-z]+, '(use_socket|socket)'" "$H2SJS")|$(grep -c "depends('use_socket'" "$H2SJS")" "0|0"
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

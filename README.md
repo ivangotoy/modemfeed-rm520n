@@ -128,6 +128,8 @@ band VIII channel.
 It checks that the setup page lists the serial ports sorted.
 The mmconfig-check-modems case runs the luci-app-mmconfig init script's
 check_modems with stub mmcli for no modem and for a new modem.
+The h2s-ui-no-socket case checks that the luci-proto-hev2socks form
+offers no Unix socket mode, which h2s.sh refuses.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
