@@ -2339,7 +2339,10 @@ done)" ""
 # LuCI templates: character references end with ";" (lightblue and merona
 # footers had "&nbsp" followed by text)
 new_case html-entities
-ok "references without ;" "$(grep -rnoE '&[a-z]+[^a-z;]' "$TOP"/luci --include='*.htm' --include='*.ut' | grep -E '&(nbsp|copy|amp|lt|gt|quot)[^;]' | sed "s#$TOP/##")" ""
+ok "references without ;" "$(find "$TOP/luci" -name '*.htm' -o -name '*.ut' | sort | while IFS= read -r f; do
+	grep -noE '&(nbsp|copy|amp|lt|gt|quot)([^a-z;]|$)' "$f" | sed "s#^#${f#"$TOP"/}:#"
+done)" ""
+ok "templates checked" "$(find "$TOP/luci" -name '*.htm' | grep -c footer)" 5
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
