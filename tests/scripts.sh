@@ -2427,5 +2427,38 @@ new_case torrserver-go-build
 awk '/^define Build\/Compile$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/torrserver/Makefile" > "$WORK/tscomp"
 ok "go clean|go mod tidy|go build" "$(grep -c 'GO_HOST) clean' "$WORK/tscomp")|$(grep -c 'GO_HOST) mod tidy' "$WORK/tscomp")|$(grep -c 'GO_HOST) build' "$WORK/tscomp")" "0|0|1"
 
+# luci-app-mmconfig init check_modems: "No modems were found" from mmcli -L
+# is not a modem (its "No" made a section with an empty device), and a new
+# section gets a name no section has (the name was the last "uci show" line
+# plus one, so with modem2 listed before modem1 the new modem overwrote
+# modem2's device). mmcli and jsonfilter are stubs, uci is tests/stubs/uci.
+new_case mmconfig-check-modems
+mkdir -p "$WORK/binmm"
+cat > "$WORK/binmm/mmcli" << 'EOS'
+#!/bin/sh
+[ "$1" = -L ] && { printf '%s\n' "$MM_LIST"; exit 0; }
+case "$2" in
+*/Modem/*) printf '/sys/devices/example/usb1/1-%s\n' "${2##*/}" ;;
+*) echo "error: invalid modem string '$2'" >&2; exit 1 ;;
+esac
+EOS
+printf '#!/bin/sh\ncat\n' > "$WORK/binmm/jsonfilter"
+chmod 755 "$WORK/binmm/mmcli" "$WORK/binmm/jsonfilter"
+extract luci/applications/luci-app-mmconfig/root/etc/init.d/mmconfig '^check_modems\(\)' '^}' > "$WORK/code"
+mm_run() { # MM_LIST
+	env -i PATH="$WORK/binmm:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" MM_LIST="$1" \
+		"$SH" -c '. "$1"; check_modems' sh "$WORK/code" > /dev/null 2>&1
+}
+mm_run 'No modems were found'
+ok "no modems: config" "$(tr '\n' '|' < "$WORK/uci")" ""
+cat > "$WORK/uci" << 'EOS'
+mmconfig.modem2=modem
+mmconfig.modem2.device=/sys/devices/example/usb1/1-2
+mmconfig.modem1=modem
+mmconfig.modem1.device=/sys/devices/example/usb1/1-1
+EOS
+mm_run '    /org/freedesktop/ModemManager1/Modem/3 [Example] Modem'
+ok "new modem: config" "$(tr '\n' '|' < "$WORK/uci")" "mmconfig.modem2=modem|mmconfig.modem2.device=/sys/devices/example/usb1/1-2|mmconfig.modem1=modem|mmconfig.modem1.device=/sys/devices/example/usb1/1-1|mmconfig.modem3=modem|mmconfig.modem3.device=/sys/devices/example/usb1/1-3|"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

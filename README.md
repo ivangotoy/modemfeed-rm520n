@@ -126,6 +126,8 @@ It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
 It checks the downlink frequency shown for an LTE band 31 and a UMTS
 band VIII channel.
 It checks that the setup page lists the serial ports sorted.
+The mmconfig-check-modems case runs the luci-app-mmconfig init script's
+check_modems with stub mmcli for no modem and for a new modem.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
