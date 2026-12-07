@@ -281,10 +281,10 @@ return view.extend({
             }
             
             // network preffered
-            o = s.option(form.ListValue, 'preffer', _('Network Mode'));
-            o.rmempty = false;
-            
             if (modemObj && modemObj.generic && modemObj.generic['supported-modes']) {
+                o = s.option(form.ListValue, 'preffer', _('Network Mode'));
+                o.rmempty = false;
+
                 // get from modem supported-modes 
                 modemObj.generic['supported-modes'].forEach(function(mode) {
                     o.value(mode, mode);
@@ -297,10 +297,9 @@ return view.extend({
                    o.default = currentModeText;
 	      }
             } else {
-                // If not aviable
-                o.value('', _('Not Available'));
-		o.default = '';
-		o.readonly = true;
+                // If not aviable: shown only, a stored mode is kept
+                o = s.option(form.DummyValue, 'preffer', _('Network Mode'));
+                o.default = _('Not Available');
             }
 
             // bands select

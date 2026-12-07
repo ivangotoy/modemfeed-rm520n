@@ -43,6 +43,40 @@ const out = panel({ generic: { manufacturer: EVIL, model: EVIL, 'current-modes':
 ok('panel rendered', out.indexOf('modem-operator') >= 0);
 ok('operator, model and modes escaped', out.indexOf('<img') < 0 && out.indexOf('&#60;img') >= 0);
 
+// Network Mode without supported-modes from ModemManager (no modem, or the
+// helper failed): Save must not be refused ("must not be empty") and a
+// stored preffer must stay. The block from "// network preffered" to
+// "// bands select" is run with stand-ins; save() follows LuCI form.js
+// AbstractValue.parse: a select shows the stored value only when it is a
+// choice (else its first choice), DummyValue writes and removes nothing.
+const pstart = src.indexOf('// network preffered');
+const pend = src.indexOf('// bands select', pstart);
+ok('network mode block found', pstart >= 0 && pend > pstart);
+function modeOption(modemObj, section) {
+	let opt;
+	const s = { option: (cls, name) => (opt = { cls, name, choices: [], value(k) { this.choices.push(k); } }) };
+	new Function('modemObj', 'section', 'currentModeText', 's', 'form', '_', 'var o;' + src.slice(pstart, pend))(
+		modemObj, section, '', s, { ListValue: 'ListValue', DummyValue: 'DummyValue' }, x => x);
+	return opt;
+}
+function save(o, stored) {
+	const dummy = o.cls === 'DummyValue';
+	const fval = dummy ? (stored != null ? stored : o.default)
+		: (o.choices.includes(stored) ? stored : o.choices[0]);
+	if (fval == null || fval === '' || (fval == o.default && (o.optional || o.rmempty))) {
+		if (o.rmempty !== false || o.optional)
+			return dummy ? 'kept' : 'removed';
+		return 'refused';
+	}
+	return (fval === stored || dummy) ? 'kept' : 'written ' + fval;
+}
+const nomodes = modeOption({ generic: {} }, {});
+ok('no supported-modes, nothing stored: Save not refused', save(nomodes, undefined) !== 'refused');
+ok('no supported-modes, stored mode kept', save(modeOption(null, { preffer: '4g' }), '4g') === 'kept');
+const modes = modeOption({ generic: { 'supported-modes': [ 'allowed: 4g; preferred: none' ] } }, {});
+ok('supported-modes: mode list stored', modes.cls === 'ListValue' && modes.rmempty === false &&
+	save(modes, undefined) === 'written allowed: 4g; preferred: none');
+
 // ACL: bands.js runs mmcli only through luci-proto-modemmanager's helper,
 // whose own ACL grants cgi-io exec and the mmcli commands; the view calls
 // no ubus file exec and no init script (cgi-io exec, ubus file exec and
