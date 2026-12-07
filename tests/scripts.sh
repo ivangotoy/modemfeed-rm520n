@@ -2459,6 +2459,10 @@ mmconfig.modem1.device=/sys/devices/example/usb1/1-1
 EOS
 mm_run '    /org/freedesktop/ModemManager1/Modem/3 [Example] Modem'
 ok "new modem: config" "$(tr '\n' '|' < "$WORK/uci")" "mmconfig.modem2=modem|mmconfig.modem2.device=/sys/devices/example/usb1/1-2|mmconfig.modem1=modem|mmconfig.modem1.device=/sys/devices/example/usb1/1-1|mmconfig.modem3=modem|mmconfig.modem3.device=/sys/devices/example/usb1/1-3|"
+# a modem on 1-1 is new when only 1-1.2 has a section (uci show quotes values)
+printf '%s\n' "mmconfig.modem1=modem" "mmconfig.modem1.device='/sys/devices/example/usb1/1-1.2'" > "$WORK/uci"
+mm_run '    /org/freedesktop/ModemManager1/Modem/1 [Example] Modem'
+ok "device that is a prefix of another" "$(grep -c '^mmconfig.modem2.device=/sys/devices/example/usb1/1-1$' "$WORK/uci")" 1
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -9,7 +9,9 @@ check_modems(){
 	        devm=$(mmcli -m ${m} -J | jsonfilter -e '@["modem"]["generic"]["device"]')
 		# "No modems were found" gives "No": no device, no section
 		[ -n "$devm" ] || continue
-        	uci show mmconfig | grep "$devm" || {
+		# a section whose device is exactly this one ("grep $devm" also
+		# matched a longer path: 1-1 in 1-1.2)
+		uci -q show mmconfig | sed "s/'//g" | awk -F= -v d="$devm" '$1 ~ /\.device$/ && $2 == d { f = 1 } END { exit !f }' || {
 	                echo "uci section not found"
 			# the first modemN no section has
 			n=1
