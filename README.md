@@ -117,6 +117,8 @@ The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
 the LAC and CID fields of +CREG.
 The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
 "^CELLINFO: LTE," answer.
+The ch-to-band-rows case checks the ch_to_band rows of B5, n18, n20, n71,
+n257 and n258 against the 3GPP downlink ranges.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

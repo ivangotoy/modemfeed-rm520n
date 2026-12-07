@@ -478,6 +478,20 @@ new_case simcom-a7-ca
 ok "two SCCs" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20;1,1,3350,7,10')" "+1300+3350|30"
 ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20"
 
+# ch_to_band rows from the downlink edges of 3GPP TS 36.101 (EARFCN) and
+# TS 38.101-1/-2 (NR-ARFCN): B5 869-894 MHz, n20 791-821 MHz, n71 617-652
+# MHz, n257 26.5-29.5 GHz, n258 24.25-27.5 GHz. Each channel lies in one row
+# only (find_band's order differs between awk builds); n18 (860-875 MHz)
+# lies inside n26, so its row is checked as text.
+new_case ch-to-band-rows
+C2B=$WORK/root/usr/share/modeminfo/scripts/ch_to_band
+for c in "LTE 2525 5" "5GNR 162000 n20" "5GNR 168000 0" "5GNR 125000 n71" \
+	"5GNR 2090000 n257" "5GNR 2030000 n258"; do
+	set -- $c
+	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
+done
+ok "n18 row" "$(grep -c '"172000-175000:n18"' "$C2B")" 1
+
 # A channel number from the modem reaches the ch_to_band command line that
 # awk runs through sh (FIBOCOM, INTEL, INTEL_FM350, QUALCOMM_LM960, SIMCOM):
 # it must be a number before it gets there, or the modem's answer runs as a
