@@ -173,6 +173,19 @@ async function rssiBar() {
 		!err && bar.firstElementChild && bar.firstElementChild.style.width === '66%');
 }
 
+// The serial port list of the setup page comes sorted.
+function serialPorts() {
+	const declared = [];
+	load('view/modem/setup.js', {
+		L: L(), form: {}, fs: {}, uci: {}, ui: {}, widgets: {}, _: s => s,
+		rpc: { declare: o => { declared.push(o); return () => Promise.resolve(); } },
+		view: { extend: o => o }
+	});
+	const serial = declared.find(o => o.filter && String(o.filter).indexOf('ttyUSB') >= 0);
+	const got = serial ? serial.filter([ { name: 'ttyUSB2' }, { name: 'wwan0at0' }, { name: 'ttyUSB0' }, { name: 'ttyACM0' } ], { path: '/dev/' }) : [];
+	ok('setup.js: serial ports sorted (' + got.join() + ')', got.join() === '/dev/ttyACM0,/dev/ttyUSB0,/dev/ttyUSB2,/dev/wwan0at0');
+}
+
 // The "delay" option of the general section sets the poll interval of the
 // Network and Hardware pages and of the menubar indicator: minimum 5 s, the
 // former interval (LuCI default, indicator 10 s) when unset or invalid.
@@ -232,6 +245,7 @@ async function intervals() {
 			ok('main.js: ' + mode + ' channel ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
 				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
 	await rssiBar();
+	serialPorts();
 	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);

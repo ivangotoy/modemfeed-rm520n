@@ -27,7 +27,7 @@ var callSerialPort = rpc.declare({
 				list[i].name.match(/^ttyUSB/) ||
 				list[i].name.match(/^wwan\d+at\d+/))
 				rv.push(params.path + list[i].name);
-		return rv.sort((a, b) => a.name > b.name);
+		return rv.sort();
 	}
 });
 
