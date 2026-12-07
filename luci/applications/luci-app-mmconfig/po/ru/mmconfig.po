@@ -20,12 +20,6 @@ msgstr "Диапазоны"
 msgid "Access Tech:"
 msgstr "Текущий:"
 
-msgid "Status"
-msgstr "Состояние"
-
-msgid "WARNING"
-msgstr "ПРЕДУПРЕЖДЕНИЕ"
-
 
 msgid "Select bands for modem operation."
 msgstr "Выберите диапазоны для работы модема."
