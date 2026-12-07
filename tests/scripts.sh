@@ -2263,6 +2263,14 @@ mkdir -p "$WORK/opdir"; : > "$WORK/opdir/-x-glob"
 	. "$0"; start_service' "$WORK/op.sh") > "$WORK/out" 2>&1
 ok "argv" "$(cat "$WORK/out")" "[-country][EU][-bind-address][127.0.0.1:18080][-verbosity][20][-timeout][10s][-api-proxy][http://192.0.2.7:3128][-x*]"
 
+# accel-ppp: every Config.in switch the Makefile reads is in
+# PKG_CONFIG_DEPENDS, so changing one rebuilds the package (a stale build
+# kept the old binary while install used the new switch)
+new_case accel-ppp-config-depends
+AM="$TOP/packages/net/accel-ppp/Makefile"
+ok "switches read but not in PKG_CONFIG_DEPENDS" "$(for c in $(grep -o 'CONFIG_ACCEL_PPP_[A-Z_0-9]*' "$AM" | sort -u); do
+	awk -v c="$c" '/^PKG_CONFIG_DEPENDS:=/ { on = 1 } on { for (i = 1; i <= NF; i++) if ($i == c) f = 1 } on && !/\\$/ { on = 0 } END { exit !f }' "$AM" || printf '%s ' "$c"; done)" ""
+
 # n2n: the git source is pinned to a commit with a mirror hash (it tracked
 # the dev branch with PKG_MIRROR_HASH:=skip, so every build could differ)
 new_case n2n-pinned

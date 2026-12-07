@@ -19,6 +19,15 @@ PKG_MAINTAINER:=Konstantine Shevlakov <shevlakov@132lan.ru>
 PKG_LICENSE:=GPL-2.0
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+# the Config.in switches pick cmake options and installed files: a changed
+# switch rebuilds the package
+PKG_CONFIG_DEPENDS:= \
+	CONFIG_ACCEL_PPP_LOG_FILE \
+	CONFIG_ACCEL_PPP_LOG_PGSQL \
+	CONFIG_ACCEL_PPP_LUA \
+	CONFIG_ACCEL_PPP_RADIUS \
+	CONFIG_ACCEL_PPP_SHAPER \
+	CONFIG_ACCEL_PPP_SNMP
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk

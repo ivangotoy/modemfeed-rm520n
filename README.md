@@ -78,6 +78,8 @@ The qminfo-bands case compiles the qminfo band tables with the C compiler
 (skipped without one).
 The opera-proxy-args case runs the init script's start_service with stub
 procd calls.
+The accel-ppp-config-depends case checks that every Config.in switch the
+accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
