@@ -990,6 +990,7 @@ cat > "$WORK/bin5/wget" << 'END'
 out=
 while [ $# -gt 0 ]; do [ "$1" = -O ] && out=$2; shift; done
 if [ "$WGET_MODE" = fail ]; then printf '{"profi' > "$out"; exit 1; fi
+if [ "$WGET_MODE" = new ]; then echo '{"profiles":{"new":{}}}' > "$out"; exit 0; fi
 echo '{"profiles":{}}' > "$out"
 END
 chmod 755 "$WORK/bin5/wget"
@@ -1006,6 +1007,10 @@ ok "files left after failed downloads" "$(ls -A "$WORK/otatmp")" ""
 ota_check ok
 ok "files after downloads" "$(ls -A "$WORK/otatmp" | tr '\n' ' ')" "changelog.txt profiles.json "
 ok "profiles.json content" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{}}'
+# a later check reads the server again: a release published after the
+# first check is seen (the files were kept until a reboot)
+ota_check new
+ok "profiles.json of a later check" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{"new":{}}}'
 
 # luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
 # LED trigger; only "1" enables it. /sys/class/leds is relocated.

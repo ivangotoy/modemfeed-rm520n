@@ -89,9 +89,11 @@ case $1 in
 			echo -e "Check updates from ${URL_BASE}\n"
 		fi
 
-		! [ -f /tmp/profiles.json ] && {
-			fetch ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json /tmp/profiles.json
-		}
+		# every check reads the server again (files kept from an earlier check
+		# hid a release published later until a reboot); "upgrade" uses the
+		# files of the last check
+		rm -f /tmp/profiles.json /tmp/changelog.txt
+		fetch ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json /tmp/profiles.json
 
 		! [ -f /tmp/profiles.json ] && {
 			echo "Updates not available from this server."
@@ -99,11 +101,7 @@ case $1 in
 		}
 
 		[ -f /tmp/profiles.json ] && {
-			[ ! -f /tmp/changelog.txt ] && {
-				fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt
-			} || {
-				:
-			}
+			fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt || :
 		} || {
 			echo "No updates for this board: $BOARD" && remove_files && exit 0
 		}
