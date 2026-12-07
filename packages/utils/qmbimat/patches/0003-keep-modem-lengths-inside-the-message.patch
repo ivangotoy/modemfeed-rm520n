@@ -1,0 +1,133 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenWrt Developer <builder@example.invalid>
+Date: Tue, 8 Dec 2026 12:00:00 +0000
+Subject: [PATCH] qmbimat: keep modem-supplied lengths inside the received
+ message
+
+The read thread split a read into messages by their MessageLength
+without checking that each header and message lies inside the bytes
+read (a MessageLength of 0 looped forever), the DEVICE_SERVICES parser
+trusted DeviceServicesCount and CidCount, and the AT reply was copied
+with an InformationBufferLength larger than the message. A modem or a
+device answering with such lengths made qmbimat read past its buffers.
+
+Check every message of a read against the bytes read, clamp
+InformationBufferLength to the bytes of the message, and bound the
+service count, the service offsets/sizes and the CID count by the
+InformationBuffer.
+---
+ src/mbim_ctx.c      | 37 +++++++++++++++++++++++++++++++++----
+ src/mbim_protocol.c | 14 +++++++++++++-
+ 2 files changed, 46 insertions(+), 5 deletions(-)
+
+diff --git a/src/mbim_ctx.c b/src/mbim_ctx.c
+index d8cfe7b..8dce86c 100755
+--- a/src/mbim_ctx.c
++++ b/src/mbim_ctx.c
+@@ -117,7 +117,6 @@ int wait_ind_state_report(uint32_t seconds)
+ 
+ static void mbim_recv_command(MBIM_MESSAGE_HEADER *pResponse, unsigned size)
+ {
+-    (void)size;
+     pthread_mutex_lock(&mbim_command_mutex);
+ 
+     if (pResponse)
+@@ -147,7 +146,25 @@ static void mbim_recv_command(MBIM_MESSAGE_HEADER *pResponse, unsigned size)
+         {
+             mbim_pResponse = mbim_alloc(le32toh(pResponse->MessageLength) + 1);
+             if (mbim_pResponse)
++            {
+                 memcpy(mbim_pResponse, pResponse, le32toh(pResponse->MessageLength));
++                /* InformationBufferLength comes from the modem: never let it
++                 * reach past the bytes of this message */
++                if (resp_type == MBIM_COMMAND_DONE)
++                {
++                    MBIM_COMMAND_DONE_T *pDone = (MBIM_COMMAND_DONE_T *)mbim_pResponse;
++                    uint32_t hdr = offsetof(MBIM_COMMAND_DONE_T, InformationBuffer);
++                    uint32_t avail = size > hdr ? size - hdr : 0;
++
++                    if (size < hdr)
++                    {
++                        mbim_free(mbim_pResponse);
++                        mbim_pResponse = NULL;
++                    }
++                    else if (le32toh(pDone->InformationBufferLength) > avail)
++                        pDone->InformationBufferLength = htole32(avail);
++                }
++            }
+             pthread_cond_signal(&mbim_command_cond);
+         }
+         else
+@@ -270,16 +287,28 @@ static void *mbim_read_thread(void *param)
+                     mbim_debug("%s read=%d errno: %d (%s)", __func__, (int)nreads, errno, strerror(errno));
+                     break;
+                 }
+-                else if (nreads < (ssize_t)le32toh(pResponse->MessageLength))
++                else if (nreads < (ssize_t)sizeof(MBIM_MESSAGE_HEADER) ||
++                         nreads < (ssize_t)le32toh(pResponse->MessageLength))
+                 {
+                     mbim_debug("error: %s read=%d MessageLength=%u", __func__, (int)nreads, le32toh(pResponse->MessageLength));
+                     break;
+                 }
+-                else if (nreads >= (ssize_t)le32toh(pResponse->MessageLength))
++                else
+                 {
+                     while (nreads > 0)
+                     {
+-                        uint32_t msg_len = le32toh(pResponse->MessageLength);
++                        uint32_t msg_len;
++
++                        /* every message of the read holds a whole header
++                         * and lies inside the bytes read */
++                        if (nreads < (ssize_t)sizeof(MBIM_MESSAGE_HEADER))
++                            break;
++                        msg_len = le32toh(pResponse->MessageLength);
++                        if (msg_len < sizeof(MBIM_MESSAGE_HEADER) || msg_len > (size_t)nreads)
++                        {
++                            mbim_debug("error: %s read=%d MessageLength=%u", __func__, (int)nreads, msg_len);
++                            break;
++                        }
+                         mbim_debug("%s read=%d MessageLength=%u", __func__, (int)nreads, msg_len);
+ 
+                         // coverity[tainted_data:FALSE]
+diff --git a/src/mbim_protocol.c b/src/mbim_protocol.c
+index cdabe86..7bd154d 100755
+--- a/src/mbim_protocol.c
++++ b/src/mbim_protocol.c
+@@ -608,7 +608,14 @@ static int mbim_detect_at_service(void)
+     if (le32toh(pCmdDone->InformationBufferLength) >= sizeof(MBIM_DEVICE_SERVICES_INFO_T)) {
+         MBIM_DEVICE_SERVICES_INFO_T *info =
+             (MBIM_DEVICE_SERVICES_INFO_T *)pCmdDone->InformationBuffer;
++        uint32_t info_len = le32toh(pCmdDone->InformationBufferLength);
+         uint32_t svc_count = le32toh(info->DeviceServicesCount);
++        uint32_t svc_max = (info_len - sizeof(MBIM_DEVICE_SERVICES_INFO_T)) / sizeof(OL_PAIR_LIST);
++
++        /* the counts, offsets and sizes come from the modem: stay inside
++         * the InformationBuffer */
++        if (svc_count > svc_max)
++            svc_count = svc_max;
+ 
+         /* Walk candidate list; pick first one found in device services */
+         for (i = 0; at_service_candidates[i].uuid && !s_at_uuid; i++) {
+@@ -616,7 +623,8 @@ static int mbim_detect_at_service(void)
+             for (s = 0; s < svc_count && !s_at_uuid; s++) {
+                 uint32_t offset = le32toh(info->DeviceServicesRefList[s].offset);
+                 uint32_t size   = le32toh(info->DeviceServicesRefList[s].size);
+-                if (offset + size > le32toh(pCmdDone->InformationBufferLength))
++                if (offset > info_len || size > info_len - offset ||
++                    size < sizeof(MBIM_DEVICE_SERVICE_ELEMENT_T))
+                     continue;
+                 MBIM_DEVICE_SERVICE_ELEMENT_T *elem =
+                     (MBIM_DEVICE_SERVICE_ELEMENT_T *)
+@@ -624,7 +632,11 @@ static int mbim_detect_at_service(void)
+                 if (memcmp(elem->DeviceServiceId.uuid, want->uuid, 16) == 0) {
+                     /* Check the required CID is in the CID list */
+                     uint32_t cid_count = le32toh(elem->CidCount);
++                    uint32_t cid_max = (size - sizeof(MBIM_DEVICE_SERVICE_ELEMENT_T)) / sizeof(uint32_t);
+                     uint32_t c;
++
++                    if (cid_count > cid_max)
++                        cid_count = cid_max;
+                     for (c = 0; c < cid_count; c++) {
+                         if (le32toh(elem->CidList[c]) == at_service_candidates[i].cid) {
+                             s_at_uuid = at_service_candidates[i].uuid;

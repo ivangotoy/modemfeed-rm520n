@@ -2344,5 +2344,19 @@ ok "references without ;" "$(find "$TOP/luci" -name '*.htm' -o -name '*.ut' | so
 done)" ""
 ok "templates checked" "$(find "$TOP/luci" -name '*.htm' | grep -c footer)" 5
 
+# qmbimat (patches/0003, not compiled here): the lengths in a modem reply
+# stay inside the received message. The read loop checks each header and
+# MessageLength against the bytes read (a MessageLength of 0 looped
+# forever), InformationBufferLength is clamped to the message, and the
+# DEVICE_SERVICES parser bounds the service count, offsets/sizes and the
+# CID count by the InformationBuffer.
+new_case qmbimat-lengths
+QP=packages/utils/qmbimat/patches/0003-keep-modem-lengths-inside-the-message.patch
+patch_added $QP src/mbim_ctx.c > "$WORK/qctx"
+patch_added $QP src/mbim_protocol.c > "$WORK/qprot"
+ok "read loop bounds" "$(grep -c 'if (msg_len < sizeof(MBIM_MESSAGE_HEADER) || msg_len > (size_t)nreads)' "$WORK/qctx")|$(grep -c 'if (nreads < (ssize_t)sizeof(MBIM_MESSAGE_HEADER))' "$WORK/qctx")" "1|1"
+ok "InformationBufferLength clamped" "$(grep -c 'pDone->InformationBufferLength = htole32(avail);' "$WORK/qctx")" "1"
+ok "service and CID counts bounded" "$(grep -c 'svc_count = svc_max;' "$WORK/qprot")|$(grep -c 'cid_count = cid_max;' "$WORK/qprot")|$(grep -c 'if (offset > info_len || size > info_len - offset ||' "$WORK/qprot")" "1|1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -88,6 +88,8 @@ The themes-postrm case checks that every theme removes the luci.themes
 entry its uci-defaults script adds.
 The html-entities case checks that the character references of the LuCI
 templates end with a semicolon.
+The qmbimat-lengths case checks, from the patch text, that qmbimat bounds
+the lengths of a modem reply by the received message.
 The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
