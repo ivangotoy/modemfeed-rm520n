@@ -608,6 +608,14 @@ add_modem 0 ttyUSB2 1e0e9001 simcom-lte-nosim.txt
 run_modeminfo
 expect 1 "mode=LTE" "firmware=--" "iccid=--" "lac=1A2B" "rsrp=-95" "sinr=10" "arfcn=1300" "enbid=43969" "cell=47"
 
+# HUAWEI without ^HFREQINFO: the channel comes from ^MONSC, the fourth
+# comma field (the script reads the PCI from the sixth); the fixture follows
+# the field positions the HUAWEI script reads.
+new_case huawei-monsc-arfcn
+add_modem 0 ttyUSB2 12d11506 huawei-wcdma.txt
+run_modeminfo
+expect 1 "mode=WCDMA" "arfcn=10700"
+
 # HUAWEI WCDMA: SINR comes from the ^HCSQ fields (the WCDMA branch read an
 # array that was never set), and the LTE-only RSRP/RSRQ stay unset. The
 # fixture follows the field positions the HUAWEI script reads.

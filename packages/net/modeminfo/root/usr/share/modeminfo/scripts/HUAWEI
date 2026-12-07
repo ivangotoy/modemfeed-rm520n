@@ -52,7 +52,7 @@ function modem_data(){
 		}
 		/^\^MONSC/{ split($0, r, ",")
 			pci=r[6]
-			if (earfcn !~ "") earfcn=r[5]
+			if (earfcn == "") earfcn=r[4]
 		}
 		/^\^HCSQ:/{split($0, r, ",")
 			rssi=-121+r[2]
