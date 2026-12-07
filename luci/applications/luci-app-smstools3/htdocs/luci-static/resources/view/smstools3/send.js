@@ -19,11 +19,14 @@ return view.extend({
                 for (var i = 0; i < buttons.length; i++)
                         buttons[i].setAttribute('disabled', 'true');
 
+                // send_sms exits 1 when no modem is configured or the message
+                // cannot be queued: report what it says
                 return fs.exec(exec, args).then(function(res) {
-
-                        res.stdout = res.stdout?.replace(/(?=\n)$|\s*|\s*$|\n\n+/gm, "") || '';
-                        res.stderr = res.stderr?.replace(/(?=\n)$|\s*|\s*$|\n\n+/gm, "") || '';
-
+                        if (res.code === 0)
+                                ui.addNotification(null, E('p', _('Message sent')), 'info');
+                        else
+                                ui.addNotification(null, E('p', _('Message not sent: %s').format(
+                                        (res.stdout || '').trim().split('\n').pop() || (res.stderr || '').trim() || res.code)), 'error');
                 }).catch(function(err) {
                         ui.addNotification(null, E('p', [ err ]))
                 }).finally(function() {
@@ -43,10 +46,8 @@ return view.extend({
                         return false;
                 } else if ( phone.length < 6 && Number(phone) && !phone.startsWith('+') )  {
                         // send short numbers
-                        ui.addNotification(null, E('p', _('Message sent')), 'info');
                         return this.handleCommand('/usr/bin/send_sms', [ 's'+phone, smstext, modem ]);
                 } else {
-                        ui.addNotification(null, E('p', _('Message sent')), 'info');
                         return this.handleCommand('/usr/bin/send_sms', [ phone, smstext, modem ]);
                 }
         },

@@ -74,5 +74,34 @@ ok('out.js: line breaks of the message kept (white-space: pre-wrap)',
 	ok('ACL read section grants no ubus file exec', !((rd.ubus || {}).file || []).includes('exec'));
 }
 
-console.log('luci-app-smstools3 view tests: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// send.js reports the result of send_sms: "Message sent" only for exit
+// code 0, else its last output line (it said "Message sent" before the
+// call and ignored the exit code)
+String.prototype.format = function() {
+	const args = Array.prototype.slice.call(arguments);
+	return this.replace(/%s/g, () => String(args.shift()));
+};
+function sendWith(res) {
+	const notes = [];
+	const deps = {
+		L: {}, dom: {}, form: {}, uci: {},
+		fs: { exec: () => Promise.resolve(res) },
+		ui: { createHandlerFn: () => () => {}, addNotification: (t, m, c) => notes.push(c + ': ' + html(m)) },
+		view: { extend: o => o },
+		E, _: s => s
+	};
+	const fields = { textvalue: 'hello', phonevalue: '+491700000003', modemvalue: 'GSM1' };
+	global.document = { querySelectorAll: () => [], getElementById: id => ({ value: fields[id] }) };
+	const names = Object.keys(deps);
+	const view = new Function(...names, fs.readFileSync(path.join(VIEWS, 'send.js'), 'utf8'))(...names.map(n => deps[n]));
+	return view.handleGo().then(() => notes);
+}
+sendWith({ code: 1, stdout: 'Text: hello\nError: No modems found in configuration and no modem specified.\n', stderr: '' }).then(n1 => {
+	ok('send.js: failed send reported (' + n1.join(' / ') + ')', n1.length === 1 && n1[0].indexOf('error: ') === 0 &&
+		n1[0].indexOf('No modems found') > 0 && n1[0].indexOf('Message sent') < 0);
+	return sendWith({ code: 0, stdout: 'Message queued: /var/spool/sms/outgoing/send_x\n', stderr: '' });
+}).then(n0 => {
+	ok('send.js: sent message reported (' + n0.join(' / ') + ')', n0.length === 1 && n0[0].indexOf('info: ') === 0 && n0[0].indexOf('Message sent') > 0);
+	console.log('luci-app-smstools3 view tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+});
