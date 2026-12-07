@@ -77,6 +77,30 @@ const modes = modeOption({ generic: { 'supported-modes': [ 'allowed: 4g; preferr
 ok('supported-modes: mode list stored', modes.cls === 'ListValue' && modes.rmempty === false &&
 	save(modes, undefined) === 'written allowed: 4g; preferred: none');
 
+// No modem section in /etc/config/mmconfig: the hint must reach the page.
+// A form.NamedSection renders its options only for a uci section of that
+// name (form.js CBINamedSection.renderContents), so a hint in a NamedSection
+// 'info' that the config does not have never shows; the map description
+// does. The block from "if (configSections.length === 0)" to
+// "return m.render();" is run with stand-ins.
+const wstart = src.indexOf('if (configSections.length === 0)');
+const wend = src.indexOf('return m.render();', wstart);
+ok('no-config block found', wstart >= 0 && wend > wstart);
+{
+	const sections = [];
+	const map = { description: 'Select bands for modem operation.', section(cls, name) {
+		const sec = { name, opts: [], option() { const o = {}; this.opts.push(o); return o; } };
+		sections.push(sec);
+		return sec;
+	} };
+	new Function('configSections', 'm', 'form', '_', src.slice(wstart, wend))(
+		[], map, { NamedSection: 'NamedSection', DummyValue: 'DummyValue' }, x => x);
+	// no uci section exists in this case: only the description is shown
+	const shown = map.description;
+	ok('no-config hint shown', shown.includes('/etc/init.d/mmconfig start'));
+	ok('no-config hint: code element closed', shown.includes('<code>/etc/init.d/mmconfig start</code>'));
+}
+
 // ACL: bands.js runs mmcli only through luci-proto-modemmanager's helper,
 // whose own ACL grants cgi-io exec and the mmcli commands; the view calls
 // no ubus file exec and no init script (cgi-io exec, ubus file exec and

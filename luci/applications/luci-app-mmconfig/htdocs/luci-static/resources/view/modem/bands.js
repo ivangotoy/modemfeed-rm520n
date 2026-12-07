@@ -335,14 +335,10 @@ return view.extend({
             }
         });
         
-        if (configSections.length === 0) {
-            var s = m.section(form.NamedSection, 'info', _('WARNING'));
-            s.anonymous = true;
-            
-            var o = s.option(form.DummyValue, '_message', _('Status'));
-            o.default = _('No modem configuration found. Run <code>/etc/init.d/mmconfig start<code>');
-            o.rawhtml = false;
-        }
+        // a NamedSection 'info' rendered nothing: the config has no such section
+        if (configSections.length === 0)
+            m.description += '<div class="alert-message warning">' +
+                _('No modem configuration found. Run <code>/etc/init.d/mmconfig start</code>') + '</div>';
         
         return m.render();
     },

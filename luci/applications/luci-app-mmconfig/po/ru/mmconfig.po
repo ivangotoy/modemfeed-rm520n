@@ -36,6 +36,6 @@ msgstr "Выбранные диапазоны являются рекоменд�
 msgid "If all bands are deselected, the modems default band configuration will be used."
 msgstr "Если снять все флажки, будет использоваться конфигурация диапазонов модема по умолчанию."
 
-msgid "No modem configuration found. Run <code>/etc/init.d/mmconfig start<code>"
+msgid "No modem configuration found. Run <code>/etc/init.d/mmconfig start</code>"
 msgstr "Не найдена конфигурация. Перезапустите скрипт <code>/etc/init.d/mmconfig start</code>"
 
