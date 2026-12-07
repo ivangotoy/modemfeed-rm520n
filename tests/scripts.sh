@@ -1987,6 +1987,29 @@ ok "bridges deleted" "$(grep 'ip link delete' "$WORK/log" | tr '\n' ' ')" "ip li
 ok "record left" "$(tr '\n' ' ' < "$QN/run/created-bridges")" "br-tap "
 rm -f "$WORK/bin/ip" "$WORK/bin/logger"
 
+# pingcontrol: an interface that never gets a device (modem not attached)
+# counts as lost, so the ifdown/ifup recovery runs (the script waited for
+# l3_device before its first ping, forever, and never recovered it)
+new_case pingcontrol-no-device
+PC="$WORK/pc"
+mkdir -p "$PC/bin"
+printf '%s\n' 'json_load() { J=$1; }' 'json_get_var() { eval "$1=\${L3DEV:-}"; }' > "$PC/jshn.sh"
+sed -e "s#/usr/share/libubox/jshn.sh#$PC/jshn.sh#" -e 's#/bin/ping#ping#g' "$TOP/packages/net/pingcontrol/files/pingcontrol" > "$PC/pingcontrol"
+printf '%s\n' '#!/bin/sh' 'echo "ubus $*" >> "$STUB_LOG"' 'echo "{}"' > "$PC/bin/ubus"
+printf '%s\n' '#!/bin/sh' 'echo "ping $*" >> "$STUB_LOG"' 'exit 1' > "$PC/bin/ping"
+printf '%s\n' '#!/bin/sh' 'echo "logger $*" >> "$STUB_LOG"' > "$PC/bin/logger"
+printf '%s\n' '#!/bin/sh' 'echo reboot >> "$STUB_LOG"' > "$PC/bin/reboot"
+# the 8th sleep ends the endless loop
+printf '%s\n' '#!/bin/sh' 'echo "sleep $*" >> "$STUB_LOG"' '[ "$(grep -c "^sleep" "$STUB_LOG")" -lt 8 ] || kill "$PPID"' > "$PC/bin/sleep"
+chmod 755 "$PC/bin/"*
+p=$(command -v wc) && ln -s "$p" "$PC/bin/wc"
+printf '%s\n' pingcontrol.pc.iface=internet pingcontrol.pc.check_period=30 pingcontrol.pc.testip=192.0.2.1 pingcontrol.pc.sw_before_modres=3 pingcontrol.pc.sw_before_sysres=0 > "$WORK/uci"
+: "$(env -i PATH="$PC/bin:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$PC/pingcontrol" pc 2>&1)"
+ok "ifdown/ifup without a device" "$(grep -c '^ubus call network.interface.internet down$' "$WORK/log")|$(grep -c '^ping' "$WORK/log")" "2|0"
+: > "$WORK/log"
+: "$(env -i PATH="$PC/bin:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" L3DEV=wwan0 "$SH" "$PC/pingcontrol" pc 2>&1)"
+ok "pings on the device" "$(grep -c '^ping -w5 -c1 -s8 -I wwan0 192.0.2.1$' "$WORK/log")|$(grep -c '^ubus call network.interface.internet down$' "$WORK/log")" "6|2"
+
 # luci.qemu-vms console_open: the writable ttyd console listens on the LAN
 # device only (lo without one) and requires a per-session credential, which
 # is returned to LuCI and kept in a 0600 file

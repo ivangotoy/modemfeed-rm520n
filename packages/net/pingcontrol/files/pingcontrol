@@ -26,22 +26,22 @@ let SW_BEFORE_MODRES=SW_BEFORE_MODRES*IP_COUNT
 let SW_BEFORE_SYSRES=SW_BEFORE_SYSRES*IP_COUNT
 
 ubus call network.interface.$IFACE up
-while [[ -z "$IFNAME" ]]; do
-	json_load "$(ubus call network.interface.$IFACE status)"
-	json_get_var IFNAME l3_device
-	sleep $CHECK_PERIOD
-done
+sleep $CHECK_PERIOD
 
 while true; do
+	# an interface without a device (down, modem not attached) counts as
+	# lost, so the ifdown/ifup and reboot steps below still run
+	IFNAME=
+	json_load "$(ubus call network.interface.$IFACE status)"
+	json_get_var IFNAME l3_device
 	for IP in $TESTIP
 	do
-		[ -n "$IFNAME" ] && {
+		if [ -n "$IFNAME" ]; then
 			/bin/ping -w5 -c1 -s8 -I $IFNAME $IP &> /dev/null
 			STATUS=$?
-		} || {
-			/bin/ping -w5 -c1 -s8 $IP &> /dev/null
-			STATUS=$?
-		}
+		else
+			STATUS=1
+		fi
 
 		if [[ "${STATUS}" -eq "0" ]]; then
 			let host_up_count++

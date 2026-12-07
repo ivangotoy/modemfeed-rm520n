@@ -61,6 +61,7 @@ The qemu-vms USB passthrough unbind and release run on a fake sysfs tree.
 qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net.
 The qemu-vms view test saves a new VM that fails a check (no uci section
 is staged).
+pingcontrol runs with stub ubus and ping on an interface without a device.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
