@@ -344,8 +344,10 @@ end
 local function get_user_messages(user_id, limit)
     limit = limit or 10
     local messages = {}
+    -- the newest rows, oldest first (ASC LIMIT kept sending the first rows)
     local stmt = db:prepare(
-        "SELECT role, content FROM conversations WHERE user_id=? ORDER BY timestamp ASC LIMIT ?"
+        "SELECT role, content FROM (SELECT id, role, content FROM conversations WHERE user_id=? " ..
+        "ORDER BY id DESC LIMIT ?) ORDER BY id ASC"
     )
     stmt:bind_values(user_id, limit)
     for row in stmt:nrows() do
@@ -641,6 +643,8 @@ local function call_deepseek(user_id, prompt)
         local ai_reply     = data.choices[1].message.content
         local usage        = data.usage or {}
         local reply_tokens = usage.completion_tokens or estimate_tokens(ai_reply)
+        -- the question too, so the next request has both sides
+        save_message(user_id, "user", prompt)
         save_message(user_id, "assistant", ai_reply, reply_tokens)
         if #prompt < 100 then cache_set(cache_key, data) end
         info(string.format("AI OK user=%.0f tokens=%d/%d model=%s",

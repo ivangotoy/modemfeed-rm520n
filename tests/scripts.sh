@@ -1592,6 +1592,45 @@ new_case deepbot-proxy-log
 } > "$WORK/dbp.lua"
 lua_run "$WORK/dbp.lua"
 ok "proxy line" "$(cat "$WORK/out")" "Proxy: http://***@192.0.2.6:3128"
+
+# deepbot: the context sent to the API is the newest stored rows, oldest
+# first, and holds the user's questions (only the answers were saved, and
+# ORDER BY timestamp ASC LIMIT 10 sent the first ten rows for ever)
+new_case deepbot-history
+{
+	echo 'local sql'
+	echo 'local db = { prepare = function(self, q) sql = q; return { bind_values = function() end, nrows = function() return function() end end, finalize = function() end } end }'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function get_user_messages[(]' '^end'
+	echo 'get_user_messages(7, 3); io.write(sql)'
+} > "$WORK/dbh.lua"
+lua_run "$WORK/dbh.lua"
+SQLITE=$(command -v sqlite3 || true)
+if [ -n "$SQLITE" ]; then
+	sed -e 's/?/7/' -e 's/?/3/' "$WORK/out" > "$WORK/dbh.sql"
+	{
+		echo 'CREATE TABLE conversations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP, tokens INTEGER DEFAULT 0);'
+		for i in 1 2 3 4 5 6; do echo "INSERT INTO conversations (user_id, role, content, timestamp) VALUES (7, 'user', 'm$i', '2026-01-01 00:00:00');"; done
+		echo "INSERT INTO conversations (user_id, role, content) VALUES (8, 'user', 'other');"
+		cat "$WORK/dbh.sql"; echo ';'
+	} | "$SQLITE" > "$WORK/dbh.out"
+	ok "newest rows, oldest first" "$(cut -d'|' -f2 "$WORK/dbh.out" | tr '\n' ' ')" "m4 m5 m6 "
+else
+	echo "SKIP deepbot-history SQL part: no sqlite3"
+fi
+{
+	echo 'local saved = {}'
+	echo 'local function save_message(u, role, c) saved[#saved + 1] = role .. "=" .. c end'
+	echo 'local function cache_get() end local function cache_set() end local function info() end local function err() end'
+	echo 'local function get_daily_token_usage() return 0 end local function get_user_limit() return 1e6 end local function estimate_tokens() return 1 end'
+	echo 'local function get_user_messages() return { { role = "system", content = "s" } } end'
+	echo 'local AI_MODEL, DEEPSEEK_API_URL, DEEPSEEK_API_KEY = "m", "u", "k"'
+	echo 'local json = { encode = function() return "{}" end, decode = function() return { choices = { { message = { content = "answer" } } }, usage = {} } end }'
+	echo 'local function curl_post() return "{}" end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function call_deepseek[(]' '^end'
+	echo 'call_deepseek(7, "question"); io.write(table.concat(saved, " "))'
+} > "$WORK/dbq.lua"
+lua_run "$WORK/dbq.lua"
+ok "question and answer saved" "$(cat "$WORK/out")" "user=question assistant=answer"
 fi
 
 # Config files that hold credentials are installed 0600 (INSTALL_CONF,
