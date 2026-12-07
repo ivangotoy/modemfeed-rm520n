@@ -53,6 +53,8 @@ files has the line counts of its @@ header, tests/lib/patch-hunks.awk;
 and, from the patch text, that the fixed defects of the 3proxy mbedTLS
 backend patch and the libopenssl-gost provider patches stay fixed)
 and a check that no Makefile defines a misnamed `Package.<name>` section.
+The qemu-vms cases run vnc-password.sh against stub QMP replies (an error
+reply fails).
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

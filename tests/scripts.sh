@@ -1878,7 +1878,9 @@ ok "vnc_listen default 127.0.0.1" "$(grep -c '^	config_get vnc_listen "$cfg" vnc
 cat > "$WORK/bin/socat" << 'EOS'
 #!/bin/sh
 cat >> "$STUB_LOG.qmp"
+echo '{"QMP": {"version": {}, "capabilities": []}}'
 echo '{"return": {}}'
+if [ -n "${QMP_ERROR:-}" ]; then echo '{"error": {"class": "GenericError", "desc": "x"}}'; else echo '{"return": {}}'; fi
 EOS
 printf '%s\n' '#!/bin/sh' 'echo "logger $*" >> "$STUB_LOG"' > "$WORK/bin/logger"
 chmod 755 "$WORK/bin/socat" "$WORK/bin/logger"
@@ -1893,6 +1895,14 @@ if command -v python3 > /dev/null 2>&1; then
 	chmod 644 "$WORK/qmp/pw"; rm -f "$WORK/log.qmp"
 	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
 	ok "file not 0600 refused" "$?|$([ -f "$WORK/log.qmp" ] && echo sent)" "1|"
+	# a change-vnc-password error after the qmp_capabilities reply is a
+	# failure (any "return" used to count as success)
+	chmod 600 "$WORK/qmp/pw"; : > "$WORK/log"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" QMP_ERROR=1 "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
+	ok "QMP error reported" "$?|$(grep -c 'setting the VNC password over QMP failed' "$WORK/log")|$(grep -c 'VNC password set' "$WORK/log")" "1|1|0"
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
+	ok "QMP success reported" "$?|$(grep -c "VNC password set" "$WORK/log")" "0|1"
 else
 	echo "SKIP qemu-vms-vnc QMP part: no python3 to make a socket"
 fi

@@ -27,8 +27,11 @@ while [ ! -S "$qmp_sock" ]; do
 	sleep 1
 done
 
-printf '{"execute":"qmp_capabilities"}\n{"execute":"change-vnc-password","arguments":{"password":"%s"}}\n' "$pw" |
-	socat -t 2 - UNIX-CONNECT:"$qmp_sock" | grep -q '"return": *{}.*' || {
+# two replies: qmp_capabilities, then change-vnc-password ({"error": ...}
+# when it failed)
+ret=$(printf '{"execute":"qmp_capabilities"}\n{"execute":"change-vnc-password","arguments":{"password":"%s"}}\n' "$pw" |
+	socat -t 2 - UNIX-CONNECT:"$qmp_sock" | grep -c '"return": *{}')
+[ "$ret" = 2 ] || {
 	logger -t qemu-vms "WARNING: VM '$vm': setting the VNC password over QMP failed"
 	exit 1
 }
