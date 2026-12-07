@@ -103,5 +103,18 @@ const shapes = [
 for (const [ name, re ] of shapes)
 	ok('shape: ' + name + ' as a text child', re.test(src), true);
 
+// ACL: every ubus method the module declares with rpc.declare is granted
+// to a wizard login. rpcd checks each ubus call against the session ACL;
+// luci-base grants uci add/apply/confirm/delete/order/rename/set (write)
+// and changes/get (read), not commit, which setFlags calls directly.
+const LUCI_BASE_UCI = [ 'add', 'apply', 'confirm', 'delete', 'order', 'rename', 'set', 'changes', 'get' ];
+const wacl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'luci/applications/luci-app-wizzard/root/usr/share/rpcd/acl.d/luci-app-wizzard.json'), 'utf8'))['luci-app-wizzard'];
+const granted = (obj, method) => (obj === 'uci' && LUCI_BASE_UCI.includes(method)) ||
+	[ 'read', 'write' ].some(mode => (((wacl[mode] || {}).ubus || {})[obj] || []).includes(method));
+const calls = [ ...src.matchAll(/rpc\.declare\(\{\s*object: '([^']+)',\s*method: '([^']+)'/g) ];
+ok('rpc.declare calls found', calls.length > 0, true);
+for (const [ , obj, method ] of calls)
+	ok('ACL grants ubus ' + obj + ' ' + method, granted(obj, method), true);
+
 console.log('luci-app-wizzard view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

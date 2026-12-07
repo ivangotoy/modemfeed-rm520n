@@ -13,6 +13,7 @@
 		"write": {
 			"ubus": {
 				"luci": [ "setLocaltime", "setPassword" ],
+				"uci": [ "commit" ],
 				"wizzard": [ "hooks" ]
 			},
 			"uci": [ "system", "network", "wireless", "firewall", "mwan3", "wizzard" ]
