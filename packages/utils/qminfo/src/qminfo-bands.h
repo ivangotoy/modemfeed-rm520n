@@ -76,7 +76,7 @@ static inline guint active_band_to_lte_band(QmiNasActiveBand band)
 /* ═══════════════════════════════════════════════════════════════
  * LTE EARFCN → band number (based on 3GPP TS 36.101)
  * ═══════════════════════════════════════════════════════════════ */
-static inline guint earfcn_to_lte_band(guint16 earfcn)
+static inline guint earfcn_to_lte_band(guint32 earfcn)
 {
     if (earfcn <= 599) return 1;
     if (earfcn <= 1199) return 2;
@@ -92,23 +92,24 @@ static inline guint earfcn_to_lte_band(guint16 earfcn)
     if (earfcn <= 5179) return 12;
     if (earfcn <= 5279) return 13;
     if (earfcn <= 5379) return 14;
-    if (earfcn <= 5499) return 17;
-    if (earfcn <= 5699) return 17;
-    if (earfcn <= 5739) return 18;
-    if (earfcn <= 5849) return 19;
-    if (earfcn <= 6149) return 20;
-    if (earfcn <= 6449) return 21;
-    if (earfcn <= 6599) return 22;
-    if (earfcn <= 7399) return 23;
-    if (earfcn <= 7499) return 24;
-    if (earfcn <= 7699) return 25;
-    if (earfcn <= 8039) return 26;
-    if (earfcn <= 8149) return 27;
-    if (earfcn <= 8299) return 28;
-    if (earfcn <= 8339) return 29;
-    if (earfcn <= 8399) return 30;
-    if (earfcn <= 8449) return 31;
-    if (earfcn <= 8549) return 32;
+    if (earfcn <= 5729) return 0;   /* no downlink band */
+    if (earfcn <= 5849) return 17;
+    if (earfcn <= 5999) return 18;
+    if (earfcn <= 6149) return 19;
+    if (earfcn <= 6449) return 20;
+    if (earfcn <= 6599) return 21;
+    if (earfcn <= 7399) return 22;
+    if (earfcn <= 7499) return 0;   /* no downlink band */
+    if (earfcn <= 7699) return 23;
+    if (earfcn <= 8039) return 24;
+    if (earfcn <= 8689) return 25;
+    if (earfcn <= 9039) return 26;
+    if (earfcn <= 9209) return 27;
+    if (earfcn <= 9659) return 28;
+    if (earfcn <= 9769) return 29;
+    if (earfcn <= 9869) return 30;
+    if (earfcn <= 9919) return 31;
+    if (earfcn <= 10359) return 32;
     if (earfcn >= 36000 && earfcn <= 36199) return 33;
     if (earfcn >= 36200 && earfcn <= 36349) return 34;
     if (earfcn >= 36350 && earfcn <= 36949) return 35;
@@ -259,8 +260,9 @@ static inline guint nrarfcn_to_nr_band(guint32 nrarfcn)
     if (nrarfcn >= 285400 && nrarfcn <= 286400) return 51;
     if (nrarfcn >= 496700 && nrarfcn <= 499000) return 53;
     if (nrarfcn >= 334000 && nrarfcn <= 335000) return 54;
-    if (nrarfcn >= 620000 && nrarfcn <= 680000) return 77;
+    /* n78 lies inside n77: check the narrower band first */
     if (nrarfcn >= 620000 && nrarfcn <= 653332) return 78;
+    if (nrarfcn >= 620000 && nrarfcn <= 680000) return 77;
     if (nrarfcn >= 693334 && nrarfcn <= 733333) return 79;
     if (nrarfcn >= 795000 && nrarfcn <= 875000) return 96;
     if (nrarfcn >= 828334 && nrarfcn <= 875000) return 104;

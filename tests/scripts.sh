@@ -1718,6 +1718,26 @@ else
 	echo "SKIP qminfo-jstr: no C compiler"
 fi
 
+# qminfo text mode: the LTE band of an EARFCN follows 3GPP TS 36.101 (the
+# table was shifted from 5380 on, and a guint16 argument cut EARFCNs of
+# band 65 and up), and an n78 channel is n78, not n77
+new_case qminfo-bands
+if [ -n "$CC" ]; then
+	{
+		echo '#include <stdio.h>'
+		echo 'typedef unsigned int guint; typedef unsigned short guint16; typedef unsigned int guint32;'
+		awk '/^static inline guint earfcn_to_lte_band\(/ { on = 1 } on { print } on && /^}/ { exit }' "$TOP/packages/utils/qminfo/src/qminfo-bands.h"
+		awk '/^static inline guint nrarfcn_to_nr_band\(/ { on = 1 } on { print } on && /^}/ { exit }' "$TOP/packages/utils/qminfo/src/qminfo-bands.h"
+		echo 'int main(void) { unsigned e[] = { 300, 5790, 6300, 9310, 66786, 68661 }; int i;'
+		echo ' for (i = 0; i < 6; i++) printf("B%u ", earfcn_to_lte_band(e[i]));'
+		echo ' printf("n%u n%u", nrarfcn_to_nr_band(627264), nrarfcn_to_nr_band(660000)); return 0; }'
+	} > "$WORK/bands.c"
+	"$CC" -o "$WORK/bands" "$WORK/bands.c" > "$WORK/err" 2>&1 && "$WORK/bands" > "$WORK/out"
+	ok "bands" "$(cat "$WORK/out")" "B1 B17 B20 B28 B66 B71 n78 n77"
+else
+	echo "SKIP qminfo-bands: no C compiler"
+fi
+
 # LuCI themes: the request path is chosen by whoever makes the request
 # (also a link to an unknown page, which renders the theme header); it
 # goes into the data-page attribute escaped, in every theme
