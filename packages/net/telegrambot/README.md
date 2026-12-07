@@ -8,7 +8,7 @@ Telegram bot for router with firmware Lede/Openwrt.
   - */wll_list* wifi clients
   - */wifi_list* wifi info
   - */reboot* reboot the device
-  - */wol <mac_address>* wake on lan over the Internet
+  - */wol <interface> <mac_address>* wake on lan over the Internet
   - */wanip* WAN ip address
   - */<script_name>* any scripts in the `plugins` directory
 

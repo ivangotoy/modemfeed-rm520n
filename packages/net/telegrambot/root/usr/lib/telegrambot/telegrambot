@@ -75,7 +75,7 @@ command_start="*/memory* return RAM info
 */leases* current dhcp leases
 */wll_list* wifi clients
 */reboot* reboot the device
-*/wol <mac_address>* wake on lan over the Internet
+*/wol <interface> <mac_address>* wake on lan over the Internet
 */loc* get current location via modemmanager
 */wanip* WAN ip address
 */plugins* aviable commands"

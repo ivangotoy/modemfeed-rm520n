@@ -2467,5 +2467,22 @@ H2SJS=$TOP/luci/protocols/luci-proto-hev2socks/htdocs/luci-static/resources/prot
 ok "backend refuses use_socket" "$(grep -c 'proto_notify_error "$interface" UNIX_SOCKET_UNSUPPORTED' "$TOP/luci/protocols/luci-proto-hev2socks/root/lib/netifd/proto/h2s.sh")" 1
 ok "use_socket and socket options|use_socket depends" "$(grep -c -E "form\.[A-Za-z]+, '(use_socket|socket)'" "$H2SJS")|$(grep -c "depends('use_socket'" "$H2SJS")" "0|0"
 
+# telegrambot /wol: wol.sh needs an interface and a MAC address; one word
+# (the "/wol <mac_address>" the help text showed) ran etherwake with the
+# MAC as interface, because the usage check needed both words missing.
+# etherwake is a stub (the plugin calls it by absolute path).
+new_case telegrambot-wol
+mkdir -p "$WORK/binwol"
+printf '#!/bin/sh\necho "etherwake $*" >> "$STUB_LOG"\n' > "$WORK/binwol/etherwake"
+chmod 755 "$WORK/binwol/etherwake"
+sed "s#/usr/bin/etherwake#$WORK/binwol/etherwake#" \
+	"$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/wol.sh" > "$WORK/wol.sh"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/wol.sh" 02:00:00:00:00:01 > "$WORK/out" 2>&1
+ok "one word: usage|etherwake calls" "$(grep -c 'Usage' "$WORK/out")|$(cat "$WORK/log")" "1|"
+: > "$WORK/log"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/wol.sh" br-lan 02:00:00:00:00:01 > "$WORK/out" 2>&1
+ok "interface and MAC" "$(cat "$WORK/log")" "etherwake -D -i br-lan 02:00:00:00:00:01"
+ok "help text names the interface" "$(grep -c '^\*/wol <interface> <mac_address>\* ' "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot")" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
