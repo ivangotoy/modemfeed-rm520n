@@ -56,5 +56,15 @@ ok('enabled 0 shows unchecked', en.checkedFor('0'), false);
 ok('unchecking stores 0', en.parse(false), 'write 0');
 ok('checking removes the option (daemon default: run)', en.parse(true), 'remove');
 
+// log_file: without the option the daemon sends curl's output to its own
+// fallback (log_file=/dev/null in /usr/lib/telegrambot/telegrambot); the
+// view must not show a default the daemon does not use, and saving an
+// untouched field must not store one.
+const daemon = fs.readFileSync(path.join(__dirname, '..', 'packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot'), 'utf8');
+const fallback = (daemon.match(/^\tlog_file=(\S+)$/m) || [])[1];
+ok('daemon log_file fallback found', fallback, '/dev/null');
+ok('log_file has no default', options.log_file.default, undefined);
+ok('log_file placeholder is the daemon fallback', options.log_file.placeholder, fallback);
+
 console.log('luci-app-telegrambot view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

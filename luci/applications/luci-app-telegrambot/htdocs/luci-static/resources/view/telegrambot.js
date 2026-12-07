@@ -34,7 +34,8 @@ return view.extend({
 		o.default = ('/usr/lib/telegrambot/plugins');
 
 		o = s.option(form.Value, 'log_file', _('Log File'), _('Log File'));
-		o.default = ('/tmp/telegrambot.log');
+		// the daemon logs to /dev/null without this option
+		o.placeholder = '/dev/null';
 
 		return m.render();
 	}
