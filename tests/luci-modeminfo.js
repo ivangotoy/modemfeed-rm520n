@@ -70,19 +70,33 @@ function acl() {
 	const app = path.join(RES, '../../..');
 	const grants = JSON.parse(fs.readFileSync(path.join(app, 'root/usr/share/rpcd/acl.d/luci-app-modeminfo.json'), 'utf8'));
 	const used = new Set();
+	// ubus calls of the views: rpc.declare objects/methods and the fs.*
+	// wrappers of the rpcd file object
+	const calls = new Set();
+	const FS_UBUS = { read: 'read', read_direct: 'read', lines: 'read', trimmed: 'read', write: 'write', remove: 'remove', list: 'list', stat: 'stat', exec: 'exec' };
 	(function walk(dir) {
 		for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
 			const p = path.join(dir, f.name);
 			if (f.isDirectory()) walk(p);
-			else if (p.endsWith('.js'))
-				for (const m of fs.readFileSync(p, 'utf8').matchAll(/fs\.exec(?:_direct)?\(\s*'([^']+)'/g)) used.add(m[1]);
+			else if (p.endsWith('.js')) {
+				const src = fs.readFileSync(p, 'utf8');
+				for (const m of src.matchAll(/fs\.exec(?:_direct)?\(\s*'([^']+)'/g)) used.add(m[1]);
+				for (const m of src.matchAll(/object:\s*'([^']+)',\s*method:\s*'([^']+)'/g)) calls.add(m[1] + '.' + m[2]);
+				for (const m of src.matchAll(/\bfs\.([a-z_]+)\(/g)) if (FS_UBUS[m[1]]) calls.add('file.' + FS_UBUS[m[1]]);
+			}
 		}
 	})(path.join(app, 'htdocs'));
 	for (const [ name, acl ] of Object.entries(grants))
-		for (const mode of [ 'read', 'write' ])
+		for (const mode of [ 'read', 'write' ]) {
 			for (const [ file, perms ] of Object.entries((acl[mode] || {}).file || {}))
 				if (perms.includes('exec'))
 					ok('ACL ' + name + ' ' + mode + ': exec grant ' + file + ' is used by a view', used.has(file));
+			// the ubus grants of the app's own ACL (luci getConntrackHelpers,
+			// file read/write were granted without any caller)
+			for (const [ obj, methods ] of Object.entries((acl[mode] || {}).ubus || {}))
+				for (const meth of methods)
+					ok('ACL ' + name + ' ' + mode + ': ubus grant ' + obj + '.' + meth + ' is called by a view', calls.has(obj + '.' + meth));
+		}
 }
 
 function overview() {

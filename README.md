@@ -38,7 +38,8 @@ scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
 view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
 telegrambot, wizzard), the luci-proto-openvpn option table (one widget per
 uci option, `tests/luci-openvpn.js`), a check
-that every LuCI ACL exec grant has a caller, parser tests that feed made-up
+that every LuCI ACL exec grant has a caller (for luci-app-modeminfo also
+every ubus grant), parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`,
 including the shipped microdns defaults;
