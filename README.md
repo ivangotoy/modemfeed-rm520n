@@ -39,7 +39,8 @@ view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
 telegrambot, wizzard), the luci-proto-openvpn option table (one widget per
 uci option, `tests/luci-openvpn.js`), a check
 that every LuCI ACL exec grant has a caller (for luci-app-modeminfo also
-every ubus grant), parser tests that feed made-up
+every ubus grant), strings inside _() do not count as callers, and the
+luci-app-mmconfig ACL grants no exec, parser tests that feed made-up
 AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
 tests of other packages' scripts with stub commands (`tests/scripts.sh`,
 including the shipped microdns defaults;

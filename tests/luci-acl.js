@@ -30,7 +30,9 @@ function sources(dir) {
 				out += sources(p);
 		}
 		else if (/\.(js|lua|uc|htm|ut)$/.test(f.name)) {
-			out += fs.readFileSync(p, 'utf8');
+			// a path named in a translated message (a hint to the user) is
+			// not a caller: drop the strings inside _()
+			out += fs.readFileSync(p, 'utf8').replace(/\b_\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g, '_(""');
 		}
 	}
 	return out;

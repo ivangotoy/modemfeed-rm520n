@@ -43,5 +43,17 @@ const out = panel({ generic: { manufacturer: EVIL, model: EVIL, 'current-modes':
 ok('panel rendered', out.indexOf('modem-operator') >= 0);
 ok('operator, model and modes escaped', out.indexOf('<img') < 0 && out.indexOf('&#60;img') >= 0);
 
+// ACL: bands.js runs mmcli only through luci-proto-modemmanager's helper,
+// whose own ACL grants cgi-io exec and the mmcli commands; the view calls
+// no ubus file exec and no init script (cgi-io exec, ubus file exec and
+// /etc/init.d/mmconfig exec were granted here without a caller)
+const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'luci/applications/luci-app-mmconfig/root/usr/share/rpcd/acl.d/luci-app-mmconfig.json'), 'utf8'))['luci-app-mmconfig'];
+for (const mode of [ 'read', 'write' ]) {
+	const m = acl[mode] || {};
+	ok('ACL ' + mode + ': no cgi-io exec', !(m['cgi-io'] || []).includes('exec'));
+	ok('ACL ' + mode + ': no ubus file exec', !((m.ubus || {}).file || []).includes('exec'));
+	ok('ACL ' + mode + ': no file exec grants', Object.keys(m.file || {}).length === 0);
+}
+
 console.log('luci-app-mmconfig view tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
