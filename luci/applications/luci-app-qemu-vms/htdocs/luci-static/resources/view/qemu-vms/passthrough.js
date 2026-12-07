@@ -170,7 +170,7 @@ return view.extend({
 		return uci.save().then(function() {
 			ui.hideModal();
 			ui.addNotification(null, E('p',
-				_('PCI passthrough section "%s" created for %s. Device is now detached from the host driver.').format(sectionName, dev.addr)), 'info');
+				_('PCI passthrough section "%s" created for %s. The device is detached from its host driver when a VM that uses it starts.').format(sectionName, dev.addr)), 'info');
 			self.updateView();
 		}).catch(function(err) {
 			ui.addNotification(null, E('p', _('Error saving: ') + err.message), 'error');
