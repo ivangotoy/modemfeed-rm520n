@@ -55,6 +55,8 @@ backend patch and the libopenssl-gost provider patches stay fixed)
 and a check that no Makefile defines a misnamed `Package.<name>` section.
 The qemu-vms cases run vnc-password.sh against stub QMP replies (an error
 reply fails).
+start_vm of the qemu-vms init script runs with stub procd calls (a running
+VM keeps its instance).
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

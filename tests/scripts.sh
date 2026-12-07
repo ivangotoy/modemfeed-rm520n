@@ -1908,6 +1908,35 @@ else
 fi
 rm -f "$WORK/bin/socat" "$WORK/bin/logger"
 
+# qemu-vms start_vm: a VM that is already running still declares its procd
+# instance (with the same command). procd stops every instance a "service
+# set" call leaves out, so "/etc/init.d/qemu-vms start" or "reload" stopped
+# the running VMs; the running VM's passthrough devices are not unbound again
+new_case qemu-vms-start-running
+sed -n '/^host_log()/,/^release_pci()/p' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms" | sed '$d' > "$WORK/qvinit.sh"
+mkdir -p "$WORK/qvs"
+printf '%s\n' '#!/bin/sh' 'sleep 30' > "$WORK/qvs/qemu-system-x86_64"
+"$SH" "$WORK/qvs/qemu-system-x86_64" &
+qpid=$!
+echo "$qpid" > "$WORK/qvs/vm1.pid"
+qv_start() {
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+		STATUS_DIR=$1; LOG_DIR=$1
+		logger() { :; }
+		config_get() { eval "$1=\${3}_\$4"; case $3 in enabled) eval "$1=1";; image) eval "$1=/x.img";; display_type) eval "$1=serial";; vnc_port|vnc_password_file|cdrom) eval "$1=";; *) eval "$1=\${4:-v}";; esac; }
+		config_get_bool() { eval "$1=1"; }
+		config_list_foreach() { echo "foreach $2 $3" >> "$STUB_LOG"; }
+		procd_open_instance() { echo "instance $1"; }
+		procd_set_param() { :; }; procd_close_instance() { :; }
+		. "$0"; start_vm vm1' "$WORK/qvinit.sh" "$WORK/qvs" 2>&1
+}
+ok "running VM declared" "$(qv_start | grep -c '^instance qemu-vm1$')" 1
+ok "passthrough unbinding skipped" "$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" 0
+kill "$qpid" 2> /dev/null
+wait "$qpid" 2> /dev/null
+: > "$WORK/log"
+ok "stopped VM declared" "$(qv_start | grep -c '^instance qemu-vm1$')|$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" "1|1"
+
 # luci.qemu-vms console_open: the writable ttyd console listens on the LAN
 # device only (lo without one) and requires a per-session credential, which
 # is returned to LuCI and kept in a 0600 file
