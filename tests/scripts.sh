@@ -1601,12 +1601,16 @@ ok "AI call -m" "$(grep -c '^    }, payload, 180)$' "$TOP/packages/net/deepbot/f
 # deepbot: the startup line shows the proxy without its user:password
 new_case deepbot-proxy-log
 {
-	echo 'local PROXY_URL = "http://user:example-pass@192.0.2.6:3128"'
-	echo 'local function info(m) io.write(m, "\n") end'
-	grep '^    info("Proxy: "' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua"
+	echo 'local function info(m) io.write(m, "|") end'
+	for u in 'http://user:example-pass@192.0.2.6:3128' 'socks5h://us/er:p@ss@192.0.2.6:1080' 'user:pw@192.0.2.6:8080' 'http://192.0.2.6:3128' ''; do
+		echo "local PROXY_URL = \"$u\""
+		echo 'do'
+		awk '/^    info\("Proxy: "/ { on = 1 } on { print } on && /\)\)$/ { exit }' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua"
+		echo 'end'
+	done
 } > "$WORK/dbp.lua"
 lua_run "$WORK/dbp.lua"
-ok "proxy line" "$(cat "$WORK/out")" "Proxy: http://***@192.0.2.6:3128"
+ok "proxy line" "$(cat "$WORK/out")" "Proxy: http://***@192.0.2.6:3128|Proxy: socks5h://***@192.0.2.6:1080|Proxy: ***@192.0.2.6:8080|Proxy: http://192.0.2.6:3128|Proxy: none|"
 
 # deepbot: the context sent to the API is the newest stored rows, oldest
 # first, and holds the user's questions (only the answers were saved, and

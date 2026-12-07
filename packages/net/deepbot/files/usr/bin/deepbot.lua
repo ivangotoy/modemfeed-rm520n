@@ -1120,7 +1120,9 @@ local function run()
     info("AI Model: "          .. AI_MODEL)
     info("Debug mode: "        .. (DEBUG and "ON" or "OFF"))
     -- without the user:password part of the URL: stderr goes to the system log
-    info("Proxy: "             .. (PROXY_URL ~= "" and PROXY_URL:gsub("//[^/@]*@", "//***@") or "none"))
+    -- (the user info ends at the last "@" and may hold "/" or "@")
+    info("Proxy: "             .. (PROXY_URL == "" and "none" or not PROXY_URL:find("@", 1, true) and PROXY_URL
+        or (PROXY_URL:match("^%a[%w+.-]*://") or "") .. "***@" .. PROXY_URL:match("^.*@(.*)$")))
     info("Group mention only: " .. (GROUP_MENTION_ONLY and "ON" or "OFF"))
     info("Admin ID: "          .. (ADMIN_ID ~= "" and ADMIN_ID or "NOT SET"))
     info("Whitelist mode: "    .. WHITELIST_MODE)
