@@ -97,8 +97,10 @@ method_proxy(){
 	done
 }
 	
-# Create and flush mangle table
-for T in $IPT; do
+# Create and flush mangle table. IPT is set per section later
+# (handle_section): make the chains of every installed iptables variant
+for T in iptables ip6tables; do
+	command -v $T > /dev/null || continue
 	for t in N F; do
 		for c in TTLFIX TTL_OUT TTL_POST; do
 			$T -t mangle -${t} ${c}
@@ -112,7 +114,8 @@ for T in $IPT; do
 done
 
 # Create and flush nat table
-for T in $IPT; do
+for T in iptables ip6tables; do
+	command -v $T > /dev/null || continue
 	for t in N F; do
 		$T -t nat -${t} PROXY
 		$T -t nat -${t} FIXPROXY

@@ -1768,6 +1768,16 @@ ok "tables deleted" "$(grep -c '^nft delete table' "$WORK/log")" 0
 ok "own chains removed, then made" "$(grep -e '^nft flush chain ip ' -e '^nft delete chain ip ' "$WORK/log" | tr '\n' '|')" "nft flush chain ip mangle TTLFIX|nft delete chain ip mangle TTLFIX|nft flush chain ip mangle TTL_OUT|nft delete chain ip mangle TTL_OUT|nft flush chain ip mangle TTL_POST|nft delete chain ip mangle TTL_POST|nft flush chain ip nat PROXY|nft delete chain ip nat PROXY|nft flush chain ip nat FIXPROXY|nft delete chain ip nat FIXPROXY|"
 rm -f "$WORK/bin/nft"
 
+# luci-app-ttl iptables backend: ttl.sh sources ttlipt.sh before any
+# section sets IPT, so the chain setup loops over $IPT ran zero times and
+# no TTLFIX/TTL_OUT/TTL_POST/PROXY/FIXPROXY chain was made or hooked
+new_case ttl-ipt-chains
+for t in iptables ip6tables; do printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$t" > "$WORK/bin/$t"; chmod 755 "$WORK/bin/$t"; done
+run_extract "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlipt.sh" ""
+ok "chains made" "$(grep -c -e '-N TTLFIX$' -e '-N PROXY$' "$WORK/log")" "4"
+ok "hooks added" "$(grep -c -e '-I PREROUTING -j TTLFIX$' -e '-I PREROUTING -j PROXY$' "$WORK/log")" "4"
+rm -f "$WORK/bin/iptables" "$WORK/bin/ip6tables"
+
 # cellled.sh: /usr/bin/cellled runs it again as soon as it ends; with no
 # signal value (no modem, modem busy, mmcli error) it must still wait the
 # configured timeout before it ends, or the daemon spins
