@@ -111,6 +111,10 @@ The huawei-monsc-arfcn case checks that HUAWEI takes the channel from
 ^MONSC when the modem gives no ^HFREQINFO.
 The simcom-bwca case checks that SIMCOM sets BWCA to the aggregated
 bandwidth only.
+The simcom-quoted-cell case checks that SIMCOM strips the quotes of the
++CEREG TAC and cell ID (LAC, CID, eNB ID and cell).
+The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
+the LAC and CID fields of +CREG.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

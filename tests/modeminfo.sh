@@ -614,6 +614,17 @@ add_modem 0 ttyUSB2 1e0e9001 simcom-wcdma.txt
 run_modeminfo
 expect 1 "mode=UMTS" "arfcn=10700" "lac=--" "cid=" "rssi=-73" "sinr=-5"
 
+# SIMCOM: +CEREG/+CREG give <tac>/<lac> and <ci> as quoted strings, and in
+# +CREG: <n>,<stat>,<lac>,<ci> the LAC is the third value, not <stat>.
+new_case simcom-quoted-cell
+add_modem 0 ttyUSB2 1e0e9001 simcom-lte-quoted.txt
+run_modeminfo
+expect 1 "mode=LTE" "lac=1A2B" "cid=ABC12F" "enbid=43969" "cell=47"
+new_case simcom-gsm-creg
+add_modem 0 ttyUSB2 1e0e9001 simcom-gsm.txt
+run_modeminfo
+expect 1 "mode=GSM" "arfcn=60" "lac=1A2B" "cid=ABC12F"
+
 new_case simcom-lte-no-sim
 add_modem 0 ttyUSB2 1e0e9001 simcom-lte-nosim.txt
 run_modeminfo

@@ -31,9 +31,9 @@ modem_data(){
 		} /^\+CPSI:/ && tech ~ /^[1-3]/ { # 2G Mode
 		earfcn = $7
 		} /^\+CEREG:/ && tech ~ /^[4-8]/ { # LTE/3G Mode
-		lac = $4; cid = $5
+		gsub(/"/, ""); lac = $4; cid = $5
 		} /^\+CREG:/ && tech ~ /^[1-3]/ { # 2G Mode
-		lac = $3; cid = $4
+		gsub(/"/, ""); lac = $4; cid = $5
 		} END {OFS="|"; print earfcn, lac, cid, csq_rssi, sinr, rsrp, rsrq, pci, bwdl, bwul}')
 	IFS="$OIFS"; unset OIFS
 	EARFCN=${1}; LAC=${2}; CID=${3}; [ -n "${4}" ] && CSQ_RSSI=${4}
