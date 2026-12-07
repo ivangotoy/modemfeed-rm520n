@@ -989,6 +989,8 @@ cat > "$WORK/bin5/wget" << 'END'
 #!/bin/sh
 out=
 while [ $# -gt 0 ]; do [ "$1" = -O ] && out=$2; shift; done
+# whether the file of the last check is still there while a check downloads
+[ -n "${OTA_SEEN:-}" ] && { [ -f "${out%.part}" ] && echo kept || echo gone; } >> "$OTA_SEEN"
 if [ "$WGET_MODE" = fail ]; then printf '{"profi' > "$out"; exit 1; fi
 if [ "$WGET_MODE" = new ]; then echo '{"profiles":{"new":{}}}' > "$out"; exit 0; fi
 echo '{"profiles":{}}' > "$out"
@@ -1000,7 +1002,7 @@ chmod 755 "$WORK/bin5/wget"
 	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^case [$]1 in' '^esac' | sed "s#/tmp/#$WORK/otatmp/#g"
 } > "$WORK/code"
 ota_check() { # WGET_MODE
-	env -i PATH="$WORK/bin5:$WORK/bin" WGET_MODE="$1" "$SH" -c '. "$0"' "$WORK/code" check > /dev/null 2>&1
+	env -i PATH="$WORK/bin5:$WORK/bin" WGET_MODE="$1" OTA_SEEN="${2:-}" "$SH" -c '. "$0"' "$WORK/code" check > /dev/null 2>&1
 }
 ota_check fail
 ok "files left after failed downloads" "$(ls -A "$WORK/otatmp")" ""
@@ -1009,8 +1011,11 @@ ok "files after downloads" "$(ls -A "$WORK/otatmp" | tr '\n' ' ')" "changelog.tx
 ok "profiles.json content" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{}}'
 # a later check reads the server again: a release published after the
 # first check is seen (the files were kept until a reboot)
-ota_check new
+# the files of the last check stay in place until the new download is
+# complete (an upgrade started meanwhile needs profiles.json)
+ota_check new "$WORK/otaseen"
 ok "profiles.json of a later check" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{"new":{}}}'
+ok "old files kept during the download" "$(tr '\n' ' ' < "$WORK/otaseen")" "kept kept "
 # a check whose downloads fail leaves no file of an earlier check
 ota_check fail
 ok "files left after a failed later check" "$(ls -A "$WORK/otatmp")" ""
