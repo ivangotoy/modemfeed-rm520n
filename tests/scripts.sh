@@ -1560,6 +1560,28 @@ ok "URL, headers and proxy in the curl config" "$(grep '^config ' "$WORK/log" | 
 ok "body sent" "$(grep '^body ' "$WORK/log")" 'body {"text":"hi"}'
 ok "response returned" "$(cat "$WORK/out")" '{"ok":true}'
 ok "temp files left" "$(ls -A "$WORK/luatmp" | grep -c .)" 0
+
+# deepbot: curl gets a transfer time that fits the call. The getUpdates
+# long poll (timeout 30) had -m 30 and was cut at the moment Telegram
+# answered; AI answers taking more than 30 s were lost.
+new_case deepbot-curl-max-time
+{
+	echo 'local PROXY_URL = ""'
+	echo 'local function dbg() end'
+	echo 'local function err(m) io.stderr:write(m, "\n") end'
+	echo "os.tmpname = function() local p = '$WORK/luatmp/t' .. math.random(1e9); io.open(p, 'w'):close(); return p end"
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_cfg_str[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function curl_post[(]' '^end'
+	echo 'local TG_API_BASE = "https://api.telegram.org/botX"'
+	# a body that ends with a newline keeps the stub log one line per call
+	echo 'local json = { encode = function() return "{}\n" end, decode = function() return { ok = true } end }'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function tg_call[(]' '^end'
+	echo 'tg_call("getUpdates", { offset = 0, timeout = 30 }, true)'
+	echo 'tg_call("sendMessage", { chat_id = 1, text = "x" }, true)'
+} > "$WORK/dbm.lua"
+lua_run "$WORK/dbm.lua"
+ok "curl -m of the long poll and of a send" "$(grep '^curl ' "$WORK/log" | sed 's/^curl -s -m \([0-9]*\) .*/\1/' | tr '\n' ' ')" "45 30 "
+ok "AI call -m" "$(grep -c '^    }, payload, 180)$' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 1
 fi
 
 # Config files that hold credentials are installed 0600 (INSTALL_CONF,

@@ -87,7 +87,8 @@ end
 -- user can read them, and not through the shell where a quote in a value
 -- would end the quoting. Body and config are written to os.tmpname() files
 -- (mkstemp: unique, mode 0600) and removed afterwards.
-local function curl_post(url, headers, body)
+-- max_time: seconds for the whole transfer (default 30)
+local function curl_post(url, headers, body, max_time)
     local cfg = { "url = " .. curl_cfg_str(url) }
     for k, v in pairs(headers) do
         cfg[#cfg + 1] = "header = " .. curl_cfg_str(k .. ": " .. v)
@@ -119,7 +120,8 @@ local function curl_post(url, headers, body)
     c:write(table.concat(cfg, "\n"), "\n")
     c:close()
 
-    local cmd = string.format("curl -s -m 30 -X POST -K '%s' --data-binary @'%s'", cfgfile, tmpfile)
+    local cmd = string.format("curl -s -m %d -X POST -K '%s' --data-binary @'%s'",
+        tonumber(max_time) or 30, cfgfile, tmpfile)
     dbg("curl_post CMD: " .. cmd)
 
     local pipe = io.popen(cmd)
@@ -144,10 +146,13 @@ local function tg_call(method, params, silent)
     local body = params and json.encode(params) or "{}"
     if DEBUG then dbg("tg_call " .. method .. " body: " .. body:sub(1, 200)) end
 
+    -- a long poll is held open up to its timeout: give curl 15 s more
+    local max_time = params and params.timeout and params.timeout + 15 or nil
     local resp = curl_post(
         TG_API_BASE .. "/" .. method,
         { ["Content-Type"] = "application/json" },
-        body
+        body,
+        max_time
     )
     if not resp or resp == "" then
         if not silent then err("tg_call " .. method .. ": empty response") end
@@ -610,10 +615,11 @@ local function call_deepseek(user_id, prompt)
         return nil, "Failed to encode request"
     end
 
+    -- a long answer takes longer than 30 s to generate
     local resp_body = curl_post(DEEPSEEK_API_URL, {
         ["Authorization"] = "Bearer " .. DEEPSEEK_API_KEY,
         ["Content-Type"]  = "application/json",
-    }, payload)
+    }, payload, 180)
 
     if not resp_body or resp_body == "" then
         return nil, "Empty response from API"

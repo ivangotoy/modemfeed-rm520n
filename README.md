@@ -64,6 +64,7 @@ is staged).
 pingcontrol runs with stub ubus and ping on an interface without a device.
 ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
 stub (the APN of each slot).
+The deepbot Lua cases check the curl transfer time of each call.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
