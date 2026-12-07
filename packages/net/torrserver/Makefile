@@ -107,11 +107,6 @@ define Build/Compile
 	NODE_OPTIONS=--openssl-legacy-provider \
 	$(GO_HOST) run gen_web.go
 
-	# Prepare Build Application
-	cd $(PKG_BUILD_DIR)/server && \
-	$(GO_HOST) clean -i -r -cache && \
-	$(GO_HOST) mod tidy
-
 	# Build main Application
 	cd $(PKG_BUILD_DIR)/server && \
 	GOOS=linux \

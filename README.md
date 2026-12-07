@@ -101,6 +101,8 @@ The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
 The config-in-depends case checks that every Config.in switch a package
 Makefile reads is in its PKG_CONFIG_DEPENDS.
+The torrserver-go-build case checks that the torrserver build neither
+cleans the host Go cache nor runs go mod tidy.
 The n2n-configure-target case checks that n2n runs configure through
 Build/Configure/Default.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests

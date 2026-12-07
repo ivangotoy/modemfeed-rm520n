@@ -2420,5 +2420,12 @@ ok "switches read but not in PKG_CONFIG_DEPENDS" "$(cd "$TOP" && for c in packag
 	done
 done)" ""
 
+# torrserver: the build runs no "go clean -cache" (it emptied the build
+# host's own Go cache, GOCACHE is not set here) and no "go mod tidy" (it
+# rewrote the pinned go.mod/go.sum at build time)
+new_case torrserver-go-build
+awk '/^define Build\/Compile$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/torrserver/Makefile" > "$WORK/tscomp"
+ok "go clean|go mod tidy|go build" "$(grep -c 'GO_HOST) clean' "$WORK/tscomp")|$(grep -c 'GO_HOST) mod tidy' "$WORK/tscomp")|$(grep -c 'GO_HOST) build' "$WORK/tscomp")" "0|0|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
