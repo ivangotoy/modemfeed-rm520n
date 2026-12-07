@@ -109,6 +109,8 @@ The huawei-lte-rsrp case checks that HUAWEI reads the LTE RSRP from the
 RSRP field of ^HCSQ.
 The huawei-monsc-arfcn case checks that HUAWEI takes the channel from
 ^MONSC when the modem gives no ^HFREQINFO.
+The simcom-bwca case checks that SIMCOM sets BWCA to the aggregated
+bandwidth only.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

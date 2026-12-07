@@ -589,6 +589,17 @@ add_modem 0 ttyUSB2 1e2d00b7 thales-qcsq.txt
 run_modeminfo
 expect 1 "mode=LTE" "rssi=-71" "lteca=1" "scc=+7"
 
+# SIMCOM LTE with a secondary cell: BWCA is the aggregated bandwidth in MHz
+# (20 MHz primary + 10 MHz secondary), not "<has_ca> <total>".
+new_case simcom-bwca
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CNSMOD: 0,8' \
+	'+CPSI: LTE,Online,250-01,0x1A2B,11256111,123,EUTRAN-BAND3,1300,5,5,-100,-950,-650,15' \
+	'+CEREG: 2,1,1A2B,ABC12F' '+CA_Scell: 1,2,3350,4,3' > "$WORK/simcom.txt"
+ok "LTE_CA|BWCA" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+	. "$1/scripts/modeminfo"; . "$1/scripts/SIMCOM"
+	FAMILY=SIMCOM; s=0; O=$(cat "$2")
+	modem_data > /dev/null 2>&1; echo "$LTE_CA|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt")" "1|30"
+
 # SIMCOM: the parsed fields are joined with "|", so an empty one (no LTE
 # registration in +CEREG, no +CGMR/+ICCID answer) does not shift the later
 # values; 3G keeps the +CSQ RSSI. The +CPSI lines follow the field positions

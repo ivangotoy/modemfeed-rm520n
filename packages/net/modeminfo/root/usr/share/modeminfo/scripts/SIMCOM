@@ -65,7 +65,7 @@ modem_data(){
 					if (bw in bw_conv) {
 					bwca += bw_conv[bw] }
 					} END {	has_ca = (ca_count > 0) ? 1 : 0; total_bw = has_ca ? (bwca + main_bw) : 0
-					print has_ca, total_bw }')
+					print total_bw }')
 			fi
 		;;
 		4*|5*|6*|7*) SINR=${5} ;;
