@@ -1,0 +1,4 @@
++COPS: 0,0,"Example Mobile",7
++CGREG: 2,1,"1A2B","ABC12F"
+^SYSINFOEX:2,3,0,1,,6,"LTE",101,"LTE"
+^HCSQ:"LTE",60,45,150,25

@@ -105,6 +105,8 @@ The torrserver-go-build case checks that the torrserver build neither
 cleans the host Go cache nor runs go mod tidy.
 The n2n-configure-target case checks that n2n runs configure through
 Build/Configure/Default.
+The huawei-lte-rsrp case checks that HUAWEI reads the LTE RSRP from the
+RSRP field of ^HCSQ.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

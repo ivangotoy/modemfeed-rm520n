@@ -56,7 +56,7 @@ function modem_data(){
 		}
 		/^\^HCSQ:/{split($0, r, ",")
 			rssi=-121+r[2]
-			if (mode ~ /LTE/) { sinr=sprintf("%.0f", -20+r[4]/5); rsrp=-141+r[2]; rsrq=-20+r[5]/2 }
+			if (mode ~ /LTE/) { sinr=sprintf("%.0f", -20+r[4]/5); rsrp=-141+r[3]; rsrq=-20+r[5]/2 }
 			if (mode ~ /WCDMA|UMTS|3G|HS/) { sinr=sprintf("%.0f",-32+r[4]); rscp=-121+r[3] }
 		}
 		/^\^HFREQINFO/ { split($0, r, ",")

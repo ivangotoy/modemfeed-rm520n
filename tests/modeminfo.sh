@@ -616,6 +616,13 @@ add_modem 0 ttyUSB2 12d11506 huawei-wcdma.txt
 run_modeminfo
 expect 1 "mode=WCDMA" "lac=1A2B" "cid=ABC12F" "sinr=8" "rsrp=--" "rsrq=--"
 
+# HUAWEI LTE: ^HCSQ: "LTE",<rssi>,<rsrp>,<sinr>,<rsrq>; RSRP is the third
+# field (-141 + value dBm), not the RSSI field before it.
+new_case huawei-lte-rsrp
+add_modem 0 ttyUSB2 12d11506 huawei-lte.txt
+run_modeminfo
+expect 1 "mode=LTE" "rssi=-61" "rsrp=-96" "sinr=10" "rsrq=-7.5"
+
 # a listed modem whose modeminfo-serial-* package is not installed (or never
 # built) uses the GENERIC AT script instead of a missing file
 new_case huawei-no-serial-package
