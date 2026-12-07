@@ -18,13 +18,10 @@ return view.extend({
     load: function() {
         return Promise.all([
             callLEDs(),
-            L.resolveDefault(fs.list('/www' + L.resource('view/system/led-trigger')), []),
             // load config mwan3
             fs.read('/etc/config/mwan3').catch(function(err) { return ''; })
         ]).then(function(data) {
-            var plugins = data[1];
-            var mwan3Config = data[2];
-            var tasks = [];
+            var mwan3Config = data[1];
 
             // parce ifaces mwan3 config
             var mwan3Interfaces = [];
@@ -39,40 +36,14 @@ return view.extend({
                 }
             }
 
-            for (var i = 0; i < plugins.length; i++) {
-                var m = plugins[i].name.match(/^(.+)\.js$/);
-
-                if (plugins[i].type != 'file' || m == null)
-                    continue;
-
-                tasks.push(L.require('view.system.led-trigger.' + m[1]).then(L.bind(function(name){
-                    return L.resolveDefault(L.require('view.system.led-trigger.' + name)).then(function(form) {
-                        return {
-                            name: name,
-                            form: form,
-                        };
-                    });
-                }, this, m[1])));
-            }
-
-            return Promise.all(tasks).then(function(plugins) {
-                var value = {};
-                value[0] = data[0];
-                value[1] = plugins;
-                value[2] = mwan3Interfaces; //  add mwan3 iface 
-                return value;
-            });
+            return [ data[0], mwan3Interfaces ];
         });
     },
 
     render: function(data) {
-        var m, s, o, triggers = [];
+        var m, s, o;
         var leds = data[0];
-        var mwan3Interfaces = data[2]; // get ifaces from mwan3 config
-
-        for (var k in leds)
-            for (var i = 0; i < leds[k].triggers.length; i++)
-                triggers[i] = leds[k].triggers[i];
+        var mwan3Interfaces = data[1]; // get ifaces from mwan3 config
 
         m = new form.Map('mwan3_led', _('MWAN3 Ledhelper'), _('Flash led on link state.'));
         s = m.section(form.GridSection, 'led', null);
