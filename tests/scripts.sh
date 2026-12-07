@@ -1961,6 +1961,32 @@ env -i PATH="$WORK/bin:$WORK/usbbin" "$SH" -c '
 ok "unbound" "$(cat "$U/drivers/usb/unbind" 2> /dev/null)|$(cat "$U/drivers/rtl8xxxu/unbind" 2> /dev/null)" "1-1|1-1:1.0"
 ok "bound back to the recorded drivers" "$(cat "$U/drivers/usb/bind" 2> /dev/null)|$(cat "$U/drivers/rtl8xxxu/bind" 2> /dev/null)|$(ls "$WORK/qvu")" "1-1|1-1:1.0|"
 
+# qemu-ifup removes only the empty bridges it created itself whose qemu-vms
+# network section is gone (it removed every empty bridge that had no
+# "config device" section: docker0, hand-made bridges, the br-<name> of an
+# old-style "option type bridge" interface)
+new_case qemu-ifup-bridges
+QN="$WORK/qn"
+mkdir -p "$QN/run" "$QN/net/br-lan/brif" "$QN/net/br-old/brif" "$QN/net/docker0/brif" "$QN/net/br-gone/brif" "$QN/net/br-tap/brif" "$QN/net/br-tap/brif/tap1"
+cat > "$QN/functions.sh" << 'EOS'
+config_load() { CONF=$1; }
+config_foreach() { case $CONF in network) $1 lanbr ;; qemu-vms) $1 tap1 ;; esac; }
+config_get() { case "$CONF.$2.$3" in network.lanbr.type) eval "$1=bridge" ;; network.lanbr.name) eval "$1=br-lan" ;; qemu-vms.tap1.bridge) eval "$1=br-tap" ;; *) eval "$1=" ;; esac; }
+EOS
+sed -e "s#/lib/functions.sh#$QN/functions.sh#" -e "s#/var/run/qemu-vms#$QN/run#" -e "s#/sys/devices/virtual/net#$QN/net#g" \
+	"$TOP/packages/utils/qemu-vms/root/etc/qemu-ifup" > "$QN/qemu-ifup"
+printf '%s\n' '#!/bin/sh' 'echo "ip $*" >> "$STUB_LOG"' '[ "$2" != show ]' > "$WORK/bin/ip"
+printf '%s\n' '#!/bin/sh' ':' > "$WORK/bin/logger"
+chmod 755 "$WORK/bin/ip" "$WORK/bin/logger"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$QN/qemu-ifup" tap2 br-new > /dev/null 2>&1
+ok "created bridge recorded" "$(cat "$QN/run/created-bridges" 2> /dev/null)" "br-new"
+printf 'br-gone\nbr-tap\n' > "$QN/run/created-bridges"
+: > "$WORK/log"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$QN/qemu-ifup" tap0 > /dev/null 2>&1
+ok "bridges deleted" "$(grep 'ip link delete' "$WORK/log" | tr '\n' ' ')" "ip link delete br-gone "
+ok "record left" "$(tr '\n' ' ' < "$QN/run/created-bridges")" "br-tap "
+rm -f "$WORK/bin/ip" "$WORK/bin/logger"
+
 # luci.qemu-vms console_open: the writable ttyd console listens on the LAN
 # device only (lo without one) and requires a per-session credential, which
 # is returned to LuCI and kept in a 0600 file
