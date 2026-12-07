@@ -2463,6 +2463,9 @@ ok "new modem: config" "$(tr '\n' '|' < "$WORK/uci")" "mmconfig.modem2=modem|mmc
 printf '%s\n' "mmconfig.modem1=modem" "mmconfig.modem1.device='/sys/devices/example/usb1/1-1.2'" > "$WORK/uci"
 mm_run '    /org/freedesktop/ModemManager1/Modem/1 [Example] Modem'
 ok "device that is a prefix of another" "$(grep -c '^mmconfig.modem2.device=/sys/devices/example/usb1/1-1$' "$WORK/uci")" 1
+# it commits only mmconfig (a bare "uci commit" committed every config's
+# pending changes)
+ok "commits" "$(grep '^uci commit' "$WORK/log" | sort -u | tr '\n' '|')" "uci commit mmconfig|"
 
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

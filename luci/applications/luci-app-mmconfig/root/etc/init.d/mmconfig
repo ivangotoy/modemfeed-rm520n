@@ -21,7 +21,7 @@ check_modems(){
 			secname=modem$n
 	                uci set mmconfig.${secname}=modem
                 	uci set mmconfig.${secname}.device=$devm
-        	        uci commit
+        	        uci commit mmconfig
  	       }
 	done
 }
