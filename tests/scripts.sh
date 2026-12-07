@@ -2336,5 +2336,10 @@ ok "themes without postrm cleanup" "$(for d in "$TOP"/luci/themes/*; do
 	done
 done)" ""
 
+# LuCI templates: character references end with ";" (lightblue and merona
+# footers had "&nbsp" followed by text)
+new_case html-entities
+ok "references without ;" "$(grep -rnoE '&[a-z]+[^a-z;]' "$TOP"/luci --include='*.htm' --include='*.ut' | grep -E '&(nbsp|copy|amp|lt|gt|quot)[^;]' | sed "s#$TOP/##")" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
