@@ -2273,5 +2273,51 @@ ok "passthrough lists name sections" "$(awk -F"'" '$1 ~ /^config pci-passthrough
 	$1 ~ /^[ \t]*(option|list) (pci|usb)_passthrough / { split($1, w, " "); t = w[2] == "pci_passthrough" ? "pci" : "usb"; r[++n] = w[1] " " t " " $2 }
 	END { for (i = 1; i <= n; i++) { split(r[i], x, " "); okd = x[1] == "list" && (x[2] == "pci" ? x[3] in pci : x[3] in usb); printf "%s ", okd ? "ok" : r[i] } }' "$QC")" "ok ok "
 
+# maxminddb-dump-country -d (patches/0003, the patched tool is not built
+# here): xt_geoip and nft_geoip binary-search each country file, so its
+# ranges must be sorted and must not overlap; CSV lines were written in
+# input order. The added sort/merge code runs on country files written in
+# CSV order.
+new_case geoip-sort-ranges
+if [ -n "$CC" ]; then
+	{
+		printf '%s\n' '#include <stdio.h>' '#include <stdlib.h>' '#include <string.h>' '#include <errno.h>' '#include <stdint.h>' '#include <arpa/inet.h>'
+		printf '%s\n' '#define AZNUM 26' 'FILE *CFD4[AZNUM*AZNUM], *CFD6[AZNUM*AZNUM]; int32_t CCN4[AZNUM*AZNUM], CCN6[AZNUM*AZNUM];' 'char output_dir[256];'
+		printf '%s\n' 'static char cc[4]; char *idx2country(int fd) { cc[0] = fd / AZNUM + 65; cc[1] = fd % AZNUM + 65; cc[2] = 0; return cc; }'
+		patch_added packages/net/maxminddb-dump-country/patches/0003-geoip-sort-and-merge-the-ranges-of-d-CSV-output.patch xt_geoip_build_maxmind.c |
+			awk '/^static size_t range_len;/ { on = 1 } on { print } on && /^static int dbip_sort_files\(/ { last = 1 } last && /^}/ { exit }'
+		cat << 'EOC'
+static void put(FILE **files, int32_t *counts, int c, int af, const char *a, const char *b)
+{
+	unsigned char s[16], e[16]; size_t l = af == AF_INET ? 4 : 16; char p[300];
+	if (!files[c]) { snprintf(p, sizeof(p), "%s%s.iv%c", output_dir, idx2country(c), af == AF_INET ? '4' : '6'); files[c] = fopen(p, "wb"); }
+	inet_pton(af, a, s); inet_pton(af, b, e); fwrite(s, l, 1, files[c]); fwrite(e, l, 1, files[c]); counts[c]++;
+}
+int main(int argc, char **argv)
+{
+	int z = 25 * AZNUM + 25, y = 25 * AZNUM + 24;
+	snprintf(output_dir, sizeof(output_dir), "%s/", argv[1]);
+	put(CFD4, CCN4, z, AF_INET, "203.0.113.128", "203.0.113.255");
+	put(CFD4, CCN4, z, AF_INET, "198.51.100.0", "198.51.100.255");
+	put(CFD4, CCN4, z, AF_INET, "203.0.113.0", "203.0.113.127");
+	put(CFD4, CCN4, z, AF_INET, "198.51.100.16", "198.51.100.31");
+	put(CFD4, CCN4, z, AF_INET, "192.0.2.0", "192.0.2.255");
+	put(CFD6, CCN6, z, AF_INET6, "2001:db8:1::", "2001:db8:1:ffff:ffff:ffff:ffff:ffff");
+	put(CFD6, CCN6, z, AF_INET6, "2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff");
+	put(CFD4, CCN4, y, AF_INET, "255.255.255.0", "255.255.255.255");
+	put(CFD4, CCN4, y, AF_INET, "255.255.0.0", "255.255.255.255");
+	return dbip_sort_files() || argc < 2;
+}
+EOC
+	} > "$WORK/geosort.c"
+	mkdir -p "$WORK/geo"
+	"$CC" -o "$WORK/geosort" "$WORK/geosort.c" > "$WORK/err" 2>&1 && "$WORK/geosort" "$WORK/geo" > "$WORK/out" 2>&1
+	ok "ZZ.iv4 sorted and merged" "$(hexdump -v -e '1/1 "%02x"' "$WORK/geo/ZZ.iv4" 2> /dev/null)" "c0000200c00002ffc6336400c63364ffcb007100cb0071ff"
+	ok "ZZ.iv6 merged" "$(hexdump -v -e '1/1 "%02x"' "$WORK/geo/ZZ.iv6" 2> /dev/null)" "20010db800000000000000000000000020010db8ffffffffffffffffffffffff"
+	ok "ZY.iv4 range up to the last address" "$(hexdump -v -e '1/1 "%02x"' "$WORK/geo/ZY.iv4" 2> /dev/null)" "ffff0000ffffffff"
+else
+	echo "SKIP geoip-sort-ranges: no C compiler"
+fi
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

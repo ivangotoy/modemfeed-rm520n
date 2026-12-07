@@ -80,6 +80,9 @@ The opera-proxy-args case runs the init script's start_service with stub
 procd calls.
 The accel-ppp-config-depends case checks that every Config.in switch the
 accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+The geoip-sort-ranges case compiles the sort and merge code that
+maxminddb-dump-country patches/0003 adds and runs it on country files
+written in CSV order (skipped without a C compiler).
 The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests

@@ -1,0 +1,135 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenWrt Developer <builder@example.invalid>
+Date: Mon, 7 Dec 2026 12:00:00 +0000
+Subject: [PATCH] geoip: sort and merge the ranges of each country written from
+ -d CSV
+
+xt_geoip and nft_geoip look an address up with a binary search, which
+needs the ranges of a country file sorted by start address and without
+overlaps. The -d CSV input (DB-IP lists, own lists in particular) is
+written in input order, so an own list with unsorted or overlapping
+lines made lookups miss addresses that are in the list.
+
+After the CSV is read, rewrite each country file sorted, with
+overlapping and adjacent ranges merged.
+---
+ xt_geoip_build_maxmind.c | 99 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 99 insertions(+)
+
+diff --git a/xt_geoip_build_maxmind.c b/xt_geoip_build_maxmind.c
+index 0c81d58..1808410 100644
+--- a/xt_geoip_build_maxmind.c
++++ b/xt_geoip_build_maxmind.c
+@@ -412,6 +412,103 @@ static int dbip_write_range(int family, const uint8_t *start,
+     return 0;
+ }
+ 
++static size_t range_len;
++
++static int range_cmp(const void *a, const void *b)
++{
++    return memcmp(a, b, range_len);
++}
++
++/*
++ * The binary search of xt_geoip and nft_geoip needs the ranges of a
++ * country sorted and non-overlapping, while CSV lines (own lists in
++ * particular) come in any order. Rewrite each country file sorted by start
++ * address, with overlapping and adjacent ranges merged.
++ */
++static int dbip_sort_file(FILE **files, int32_t *counts, int cind,
++        int family)
++{
++    char path[sizeof(output_dir) + 8];
++    size_t alen = family == AF_INET ? 4 : 16;
++    size_t rec = 2 * alen, n, i, out;
++    uint8_t *buf, *cur, *next, one[16];
++    FILE *f;
++    int err = 0, j;
++
++    if(fclose(files[cind])) {
++        fprintf(stderr, "close %s output failed: %s\n",
++                idx2country(cind), strerror(errno));
++        files[cind] = NULL;
++        return -1;
++    }
++    files[cind] = NULL;
++    n = counts[cind];
++    if(n < 2)
++        return 0;
++    snprintf(path, sizeof(path), "%s%s.iv%c",
++            output_dir, idx2country(cind), family == AF_INET ? '4' : '6');
++    buf = malloc(n * rec);
++    if(!buf) {
++        fprintf(stderr, "no memory to sort %s\n", path);
++        return -1;
++    }
++    f = fopen(path, "rb");
++    if(!f || fread(buf, rec, n, f) != n) {
++        fprintf(stderr, "read %s failed: %s\n", path, strerror(errno));
++        if(f)
++            fclose(f);
++        free(buf);
++        return -1;
++    }
++    fclose(f);
++
++    range_len = alen;
++    qsort(buf, n, rec, range_cmp);
++    out = 0;
++    for(i = 1; i < n; i++) {
++        cur = buf + out * rec;
++        next = buf + i * rec;
++        /* one = end of cur + 1; an all-ones end covers everything after */
++        memcpy(one, cur + alen, alen);
++        for(j = alen - 1; j >= 0 && ++one[j] == 0; j--)
++            ;
++        if(j < 0 || memcmp(next, one, alen) <= 0) {
++            if(memcmp(next + alen, cur + alen, alen) > 0)
++                memcpy(cur + alen, next + alen, alen);
++            continue;
++        }
++        out++;
++        if(out != i)
++            memmove(buf + out * rec, next, rec);
++    }
++    out++;
++
++    f = fopen(path, "wb");
++    if(!f || fwrite(buf, rec, out, f) != out)
++        err = 1;
++    if(f && fclose(f))
++        err = 1;
++    if(err)
++        fprintf(stderr, "write %s failed: %s\n", path, strerror(errno));
++    else
++        counts[cind] = out;
++    free(buf);
++    return err ? -1 : 0;
++}
++
++static int dbip_sort_files(void)
++{
++    int cind, result = 0;
++
++    for(cind = 0; cind < AZNUM * AZNUM; cind++) {
++        if(CFD4[cind] && dbip_sort_file(CFD4, CCN4, cind, AF_INET))
++            result = -1;
++        if(CFD6[cind] && dbip_sort_file(CFD6, CCN6, cind, AF_INET6))
++            result = -1;
++    }
++    return result;
++}
++
+ static int dbip_csv_dump(const char *path)
+ {
+     FILE *input;
+@@ -568,6 +665,8 @@ malformed:
+         result = -1;
+     }
+     fclose(input);
++    if(!result)
++        result = dbip_sort_files();
+     return result;
+ }
+ 
