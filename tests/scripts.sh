@@ -970,6 +970,13 @@ ok "SMS body in the text field" "$(grep -c '^Pay 100% & chat_id=2000 +1$' "$WORK
 ok "token on the curl command line" "$(grep -v '^curl-config ' "$WORK/log" | grep -c 'example-token')" 0
 ok "sendMessage URL in the curl config" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/sendMessage"$' "$WORK/log")" 1
 ok "curl timeouts" "$(grep -c -e '^curl .*--connect-timeout 20 --max-time 60' "$WORK/log")" 1
+# the sender comes from the From: header only, as text: a "From:" line in
+# the message body was added to it, and a % in it was a printf format
+printf 'From: +4917%%d00\nModem: GSM1\n\nFrom: spoofed\n' > "$WORK/sms"
+: > "$WORK/log"
+env -i PATH="$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" \
+	"$WORK/smstools3.user" RECEIVED "$WORK/sms" > /dev/null 2>&1
+ok "sender line" "$(grep '^From +' "$WORK/log")" "From +4917%d00"
 fi
 
 # luci-app-ota ota.sh "check": a failed or cut-off download must not stay

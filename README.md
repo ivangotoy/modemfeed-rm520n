@@ -69,6 +69,7 @@ They check that the proxy password stays out of the startup log line.
 They check the stored conversation sent to the API (its SQL query runs in
 sqlite3 when installed).
 The smstools3 view test checks the send result message of send.js.
+The smstools3.user case reads the sender from the From: header only.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
