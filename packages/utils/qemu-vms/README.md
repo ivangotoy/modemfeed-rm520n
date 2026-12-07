@@ -51,12 +51,12 @@ config vm 'router'
 |`mac`|string|adapter mac-address| - |
 |`bridge`|string|assign to bridge name|-|
 |`ifname`**|string|iface name in host|-|
-|`driver`|string|guest network adapter driver |vfio-net-pci
+|`driver`|string|guest network adapter driver |virtio-net-pci
 
 ##### Example
 ```uci
 config network 'example_lan'
-	option iface 'tap0'
+	option ifname 'tap0'
 	option bridge 'br-vm'
 	option driver 'pcnet'
 ```
