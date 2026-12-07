@@ -27,6 +27,7 @@ const openvpnOptions = [
 		tab: 'general',
 		type: form.Value,
 		name: 'port',
+		datatype: 'port',
 		placeholder: '1194',
 		label: _('TCP/UDP port # for both local and remote')
 	},
@@ -546,14 +547,6 @@ const openvpnOptions = [
 	{
 		tab: 'networking',
 		type: form.Value,
-		name: 'port',
-		datatype: 'port',
-		label: _('TCP/UDP port # for both local and remote'),
-		placeholder: 1194
-	},
-	{
-		tab: 'networking',
-		type: form.Value,
 		name: 'lport',
 		datatype: 'port',
 		label: _('TCP/UDP port # for local'),
@@ -585,13 +578,6 @@ const openvpnOptions = [
 		type: form.Flag,
 		name: 'float',
 		label: _('Allow remote to change its IP or port'),
-		default: 0
-	},
-	{
-		tab: 'networking',
-		type: form.Flag,
-		name: 'nobind',
-		label: _('Do not bind to local address and port'),
 		default: 0
 	},
 	{
@@ -789,13 +775,6 @@ const openvpnOptions = [
 		datatype: 'uinteger',
 		label: _('tun/tap inactivity timeout'),
 		placeholder: 240
-	},
-	{
-		tab: 'networking',
-		type: form.Value,
-		name: 'keepalive',
-		label: _('Helper directive to simplify the expression of --ping and --ping-restart in server mode configurations'),
-		placeholder: '10 60'
 	},
 	{
 		tab: 'networking',
@@ -1012,13 +991,6 @@ const openvpnOptions = [
 			'secp256r1',
 			'secp256k1'
 		]
-	},
-	{
-		tab: 'cryptography',
-		type: form.Value,
-		name: 'replay_window',
-		label: _('Replay protection sliding window size'),
-		placeholder: '64 15'
 	},
 	{
 		tab: 'cryptography',
