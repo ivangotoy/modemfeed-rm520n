@@ -560,9 +560,6 @@ return view.extend({
 				return;
 			}
 
-			if (!existingName)
-				uci.add('qemu-vms', 'vm', name);
-
 			var memoryRaw = document.getElementById('edit-memory').value.trim();
 			var smpRaw = document.getElementById('edit-smp').value.trim();
 
@@ -587,6 +584,21 @@ return view.extend({
 				return;
 			}
 
+			var displayType = document.getElementById('edit-display').value;
+			var vncPortRaw = '';
+			if (displayType === 'vnc') {
+				vncPortRaw = document.getElementById('edit-vnc-port').value.trim();
+				if (!/^\d+$/.test(vncPortRaw) || parseInt(vncPortRaw, 10) < 5900) {
+					ui.addNotification(null, E('p', _('VNC port must be a number \u2265 5900')), 'error');
+					return;
+				}
+			}
+
+			// a new section only after every check: a section staged before a
+			// failed check made the next Save report "already exists"
+			if (!existingName)
+				uci.add('qemu-vms', 'vm', name);
+
 			uci.set('qemu-vms', name, 'enabled', document.getElementById('edit-enabled').checked ? '1' : '0');
 			uci.set('qemu-vms', name, 'memory', String(memory));
 			uci.set('qemu-vms', name, 'smp', String(smp));
@@ -595,15 +607,9 @@ return view.extend({
 			uci.set('qemu-vms', name, 'image', document.getElementById('edit-image').value);
 			uci.set('qemu-vms', name, 'disk_bus', document.getElementById('edit-disk-bus').value);
 
-			var displayType = document.getElementById('edit-display').value;
 			uci.set('qemu-vms', name, 'display_type', displayType);
 
 			if (displayType === 'vnc') {
-				var vncPortRaw = document.getElementById('edit-vnc-port').value.trim();
-				if (!/^\d+$/.test(vncPortRaw) || parseInt(vncPortRaw, 10) < 5900) {
-					ui.addNotification(null, E('p', _('VNC port must be a number \u2265 5900')), 'error');
-					return;
-				}
 				uci.set('qemu-vms', name, 'vnc_port', vncPortRaw);
 			} else {
 				uci.unset('qemu-vms', name, 'vnc_port');

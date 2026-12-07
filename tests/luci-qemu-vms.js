@@ -53,6 +53,23 @@ status.handleLog('vm1').then(() => {
 	const log = modal ? modal.map(html).join('') : '';
 	ok('log modal rendered', log.indexOf('<pre>') >= 0);
 	ok('log text is escaped', log.indexOf('<img') < 0);
+
+	// saveEdit of a new VM stages its uci section only after the memory,
+	// SMP and VNC port checks: a section staged before a failed check made
+	// the next Save say "A VM with this name already exists"
+	const fields = { 'edit-name': 'vm2', 'edit-memory': 'abc', 'edit-smp': '1', 'edit-display': 'vnc', 'edit-vnc-port': '5901' };
+	global.document = { getElementById: id => ({ value: fields[id] || '', checked: false }), querySelectorAll: () => [] };
+	const added = [];
+	const notes = [];
+	Object.assign(deps.uci, { add: (c, t, n) => added.push(n), get: () => null, set: () => {}, unset: () => {}, save: () => new Promise(() => {}) });
+	deps.ui.addNotification = (t, m) => notes.push(html(m));
+	status.saveEdit(null);
+	fields['edit-memory'] = '256'; fields['edit-vnc-port'] = '80';
+	status.saveEdit(null);
+	ok('no section staged before a failed check', added.length === 0 && notes.length === 2);
+	fields['edit-vnc-port'] = '5901';
+	status.saveEdit(null);
+	ok('section staged once the checks pass', added.join() === 'vm2');
 	console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 });
