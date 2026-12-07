@@ -74,12 +74,9 @@ method_proxy(){
         nft add chain $fam nat PROXY { type nat hook prerouting priority -100 \; }
         nft add chain $fam nat FIXPROXY
 
-        # add traffic rule
-	[ -n "$iface" ] && {
-	        nft add rule $fam nat PROXY iif $DEV jump FIXPROXY
-	} || {
-		nft add rule $fam nat PROXY jump FIXPROXY
-	}
+        # add traffic rule: only for the traffic that enters on the chosen
+        # interface (lan when none is set), as the iptables backend does
+        nft add rule $fam nat PROXY iif $DEV jump FIXPROXY
 
 
         case $ports in

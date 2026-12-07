@@ -95,7 +95,8 @@ the lengths of a modem reply by the received message.
 The ttl-ipt-chains case sources the luci-app-ttl iptables backend the way
 ttl.sh does and checks that it makes and hooks its chains.
 The ttl-proxy-ipv6 case runs the proxy method of both luci-app-ttl
-backends with an IPv6 lan address and an [ipv6]:port proxy.
+backends with an IPv6 lan address and an [ipv6]:port proxy., and that the nft
+backend jumps to FIXPROXY only for the lan device when no iface is set.
 The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
 The n2n-configure-target case checks that n2n runs configure through

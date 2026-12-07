@@ -1802,6 +1802,11 @@ ttl_proxy "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" "[2001:
 ok "nft [ipv6]:port proxy" "$(grep -o 'daddr != [^ ]*' "$WORK/log")|$(grep -o 'dnat to .*' "$WORK/log")" "daddr != 2001:db8::5|dnat to [2001:db8::5]:8080"
 ttl_proxy "$WORK/ttlipt.sh" "[2001:db8::5]:8080"
 ok "ip6tables [ipv6]:port proxy" "$(grep -o '! -d [^ ]*' "$WORK/log" | head -n 1)|$(grep -o 'to-destination .*' "$WORK/log")" "! -d 2001:db8::5|to-destination [2001:db8::5]:8080"
+ttl_proxy "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" ""
+# without an iface the jump to FIXPROXY is for the lan device only (it
+# matched every interface, so traffic to the router from the wan was
+# redirected to the proxy)
+ok "nft PROXY jump without iface" "$(grep -o 'PROXY .*jump FIXPROXY' "$WORK/log")" "PROXY iif br-lan jump FIXPROXY"
 rm -f "$WORK/bin/nft" "$WORK/bin/iptables" "$WORK/bin/ip6tables" "$WORK/bin/head"
 
 # cellled.sh: /usr/bin/cellled runs it again as soon as it ends; with no
