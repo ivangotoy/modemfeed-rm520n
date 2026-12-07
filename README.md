@@ -123,6 +123,8 @@ The modeminfo view test polls the Network page without and then with an
 RSSI value (the RSSI progress bar keeps its inner div).
 It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
 (3GPP TS 38.104 global raster).
+It checks the downlink frequency shown for an LTE band 31 and a UMTS
+band VIII channel.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

@@ -79,7 +79,7 @@ const LTE_BANDS = [
 	{ min: 3450,  max: 3799,  frdl: 925,   frul: 880,   offset: 3450,  band: '8'  },
 	{ min: 6150,  max: 6449,  frdl: 791,   frul: 832,   offset: 6150,  band: '20' },
 	{ min: 9210,  max: 9659,  frdl: 758,   frul: 703,   offset: 9210,  band: '28' },
-	{ min: 9870,  max: 9919,  frdl: 452.5, frul: 462.5, offset: 9870,  band: '31' },
+	{ min: 9870,  max: 9919,  frdl: 462.5, frul: 452.5, offset: 9870,  band: '31' },
 	{ min: 37750, max: 38249, frdl: 2570,  frul: 2570,  offset: 37750, band: '38' },
 	{ min: 38650, max: 39649, frdl: 2300,  frul: 2300,  offset: 38650, band: '40' },
 	{ min: 39650, max: 41589, frdl: 2496,  frul: 2496,  offset: 39650, band: '41' },
@@ -107,7 +107,7 @@ const NON_LTE_BANDS = [
 	},
 	{
 		condition: rfcn => rfcn >= 2937  && rfcn <= 3088,
-		calc:      rfcn => ({ frul: 925,  ulfreq: 340 + (rfcn / 5),                 dlfreq: (340 + (rfcn / 5)) - 45,   band: 'UMTS900' }),
+		calc:      rfcn => ({ frul: 880,  dlfreq: 340 + (rfcn / 5),                 ulfreq: (340 + (rfcn / 5)) - 45,   band: 'UMTS900' }),
 	},
 	{
 		condition: rfcn => rfcn >= 955   && rfcn <= 1023,
