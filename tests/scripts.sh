@@ -2319,5 +2319,12 @@ else
 	echo "SKIP geoip-sort-ranges: no C compiler"
 fi
 
+# LuCI CSS: a hex colour has 3, 4, 6 or 8 digits; the browser drops a
+# declaration with any other count (teleofis a:hover had 7)
+new_case css-hex-colors
+ok "invalid hex colours" "$(find "$TOP/luci" -name '*.css' | sort | while IFS= read -r f; do
+	awk -v f="${f#$TOP/}" '/:/ && !/[{]$/ { v = substr($0, index($0, ":") + 1); while (match(v, /#[0-9A-Fa-f]+/)) { n = RLENGTH - 1; c = substr(v, RSTART + RLENGTH, 1); if (c !~ /[0-9A-Za-z_-]/ && n != 3 && n != 4 && n != 6 && n != 8) printf "%s:%d ", f, NR; v = substr(v, RSTART + RLENGTH) } }' "$f"
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
