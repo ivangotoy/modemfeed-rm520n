@@ -241,15 +241,7 @@ function buildModeInfo(modem, netmode, band, bw) {
 
 		if (calte > 0) {
 			bwDisplay = modem.bwca;
-			let sccFormatted = modem.scc || '';
-			if (netmode === '5GNR' && sccFormatted) {
-				sccFormatted = sccFormatted.replace(/\+(\d+)/g, '+n$1');
-				if (sccFormatted.startsWith('+n')) {
-					sccFormatted = sccFormatted.substring(1);
-				}
-				if (sccFormatted) sccFormatted = '+' + sccFormatted;
-			}
-			bcc = ` ${band}${sccFormatted}`;
+			bcc = ` ${band}${modem.scc || ''}`;
 			bca = bwDisplay ? ` / ${bwDisplay} MHz` : '';
 		} else {
 			bwDisplay = bw;
@@ -362,18 +354,16 @@ return view.extend({
 						lteDlfreq = lte.dlfreq;
 					}
 
-					// NR band (for LTE+NR and 5G NR)
+					// NR band (5G NR)
 					if (netmode === '5GNR' && nrArfcn) {
 						const nr = calcNrBand(nrArfcn);
 						nrBand = `n${nr.band}`;
 						nrDlfreq = nr.dlfreq;
 					}
 
-					// Combined band display
+					// Band display
 					let bandDisplay = '';
-					if (lteBand && nrBand) {
-						bandDisplay = `${lteBand} + ${nrBand}`;
-					} else if (lteBand) {
+					if (lteBand) {
 						bandDisplay = lteBand;
 					} else if (nrBand) {
 						bandDisplay = nrBand;
