@@ -2096,15 +2096,19 @@ qv_start() {
 		config_get_bool() { eval "$1=1"; }
 		config_list_foreach() { echo "foreach $2 $3" >> "$STUB_LOG"; }
 		procd_open_instance() { echo "instance $1"; }
-		procd_set_param() { :; }; procd_close_instance() { :; }
+		procd_set_param() { echo "param $*"; }; procd_close_instance() { :; }
 		. "$0"; start_vm vm1' "$WORK/qvinit.sh" "$WORK/qvs" 2>&1
 }
-ok "running VM declared" "$(qv_start | grep -c '^instance qemu-vm1$')" 1
+qv_start > "$WORK/qv-running"
+ok "running VM declared" "$(grep -c '^instance qemu-vm1$' "$WORK/qv-running")" 1
 ok "passthrough unbinding skipped" "$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" 0
 kill "$qpid" 2> /dev/null
 wait "$qpid" 2> /dev/null
 : > "$WORK/log"
-ok "stopped VM declared" "$(qv_start | grep -c '^instance qemu-vm1$')|$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" "1|1"
+qv_start > "$WORK/qv-stopped"
+ok "stopped VM declared" "$(grep -c '^instance qemu-vm1$' "$WORK/qv-stopped")|$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" "1|1"
+# procd keeps an instance running only when its command is unchanged
+ok "same instance params when running" "$(grep -c '^param command .*qemu-system-x86_64' "$WORK/qv-running")|$(grep '^param ' "$WORK/qv-running" | cksum)" "1|$(grep '^param ' "$WORK/qv-stopped" | cksum)"
 
 # qemu-vms USB passthrough: _unbind_usb_host records the driver of the
 # device and of each interface before it unbinds them, so that
