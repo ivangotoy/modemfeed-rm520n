@@ -179,13 +179,6 @@ readlog() {
 
 # --- hardware scanning for the passthrough tab ---
 
-vm_using_pci() {
-	local vm="$1" want="$2"
-	local pt
-	config_get pt "$vm" pci_passthrough
-	[ "$pt" = "$want" ] && echo "$vm"
-}
-
 has_cmd() {
 	command -v "$1" >/dev/null 2>&1
 }
