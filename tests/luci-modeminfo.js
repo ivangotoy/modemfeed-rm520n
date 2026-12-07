@@ -239,8 +239,9 @@ async function intervals() {
 			ok('main.js: NR-ARFCN ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
 				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
 	// downlink frequencies: LTE band 31 (3GPP TS 36.101 5.7.3, DL 462.5 MHz at
-	// EARFCN 9870) and UMTS band VIII (TS 25.101 5.4, DL 340 MHz + UARFCN / 5)
-	for (const [ mode, arfcn, mhz ] of [ [ 'LTE', '9900', '465.5' ], [ 'WCDMA', '3012', '942.4' ] ])
+	// EARFCN 9870) and UMTS band VIII (TS 25.101 5.4, DL 340 MHz + UARFCN / 5);
+	// LTE band 5 is 869-894 MHz, EARFCN 2400-2649
+	for (const [ mode, arfcn, mhz ] of [ [ 'LTE', '9900', '465.5' ], [ 'WCDMA', '3012', '942.4' ], [ 'LTE', '2600', '889.0' ] ])
 		await network({ mode, arfcn }, els =>
 			ok('main.js: ' + mode + ' channel ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
 				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));

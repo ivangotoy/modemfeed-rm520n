@@ -74,7 +74,7 @@ const LTE_BANDS = [
 	{ min: 600,   max: 1199,  frdl: 1930,  frul: 1850,  offset: 600,   band: '2'  },
 	{ min: 1200,  max: 1949,  frdl: 1805,  frul: 1710,  offset: 1200,  band: '3'  },
 	{ min: 1950,  max: 2399,  frdl: 2110,  frul: 1710,  offset: 1950,  band: '4'  },
-	{ min: 2400,  max: 2469,  frdl: 869,   frul: 824,   offset: 2400,  band: '5'  },
+	{ min: 2400,  max: 2649,  frdl: 869,   frul: 824,   offset: 2400,  band: '5'  },
 	{ min: 2750,  max: 3449,  frdl: 2620,  frul: 2500,  offset: 2750,  band: '7'  },
 	{ min: 3450,  max: 3799,  frdl: 925,   frul: 880,   offset: 3450,  band: '8'  },
 	{ min: 6150,  max: 6449,  frdl: 791,   frul: 832,   offset: 6150,  band: '20' },
