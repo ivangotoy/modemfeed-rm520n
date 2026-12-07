@@ -219,6 +219,12 @@ async function intervals() {
 	// 5G SA: both backends send the NR-ARFCN in "arfcn" (none sends nr_arfcn)
 	await network({ mode: '5GNR', arfcn: '627264' }, els =>
 		ok('main.js: 5G NR channel shown with its frequency', /^627264 \(\d+\.\d MHz\)$/.test((els.arfcn0 || {}).textContent)));
+	// NR-ARFCN to frequency, 3GPP TS 38.104 5.4.2.1: 5 kHz steps below
+	// 3000 MHz, 15 kHz steps from 3000 MHz (NR-ARFCN 600000)
+	for (const [ arfcn, mhz ] of [ [ '627264', '3409.0' ], [ '368500', '1842.5' ] ])
+		await network({ mode: '5GNR', arfcn }, els =>
+			ok('main.js: NR-ARFCN ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
+				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
 	await rssiBar();
 	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');

@@ -87,16 +87,16 @@ const LTE_BANDS = [
 
 // 5G NR bands for FR1 (3GPP TS 38.104)
 const NR_BANDS = [
-	{ min: 422000, max: 434000, name: '1',  dlLow: 2110, offset: 422000 },
-	{ min: 361000, max: 376000, name: '3',  dlLow: 1805, offset: 361000 },
-	{ min: 173800, max: 178800, name: '5',  dlLow: 869,  offset: 173800 },
-	{ min: 524000, max: 538000, name: '7',  dlLow: 2620, offset: 524000 },
-	{ min: 185000, max: 192000, name: '8',  dlLow: 925,  offset: 185000 },
-	{ min: 158200, max: 164200, name: '20', dlLow: 791,  offset: 158200 },
-	{ min: 499200, max: 538000, name: '41', dlLow: 2496, offset: 499200, tdd: true },
-	{ min: 653333, max: 680000, name: '77', dlLow: 3300, offset: 620000, tdd: true },
-	{ min: 620000, max: 653332, name: '78', dlLow: 3300, offset: 620000, tdd: true },
-	{ min: 693334, max: 733333, name: '79', dlLow: 4400, offset: 693334, tdd: true },
+	{ min: 422000, max: 434000, name: '1' },
+	{ min: 361000, max: 376000, name: '3' },
+	{ min: 173800, max: 178800, name: '5' },
+	{ min: 524000, max: 538000, name: '7' },
+	{ min: 185000, max: 192000, name: '8' },
+	{ min: 158200, max: 164200, name: '20' },
+	{ min: 499200, max: 538000, name: '41', tdd: true },
+	{ min: 653333, max: 680000, name: '77', tdd: true },
+	{ min: 620000, max: 653332, name: '78', tdd: true },
+	{ min: 693334, max: 733333, name: '79', tdd: true },
 ];
 
 // Non-LTE (UMTS/GSM) ARFCN band/frequency table
@@ -195,7 +195,8 @@ function calcLteBand(rfcn) {
 function calcNrBand(nrarfcn) {
 	const b = NR_BANDS.find(b => nrarfcn >= b.min && nrarfcn <= b.max);
 	if (!b) return { band: String(nrarfcn), dlfreq: 0 };
-	const dlfreq = b.dlLow + (nrarfcn - b.offset) / 1000;
+	// global frequency raster (3GPP TS 38.104 5.4.2.1)
+	const dlfreq = nrarfcn < 600000 ? nrarfcn / 200 : 3000 + (nrarfcn - 600000) * 15 / 1000;
 	return { band: b.name, dlfreq };
 }
 
