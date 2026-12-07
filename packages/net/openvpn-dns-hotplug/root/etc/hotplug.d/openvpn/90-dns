@@ -60,11 +60,16 @@ case $PROTO in
 				if  [ "$DNS" ]; then
 					unset_ns
 					set_ns
+					# down removes only what up has set
+					touch "/var/run/openvpn-dns.$CFGIFACE"
 					reload_config
 					logger -t "`basename $0`" "OpenVPN: adding DNS: $DNS from $INSTANCE" 
 				fi
 			;;
 			down)
+				# dns/dns_search set by hand (up keeps them) stay
+				[ -f "/var/run/openvpn-dns.$CFGIFACE" ] || exit 0
+				rm -f "/var/run/openvpn-dns.$CFGIFACE"
 				unset_ns
 				reload_config
 				logger -t "`basename $0`" "OpenVPN: remove NS attributes from $INSTANCE"

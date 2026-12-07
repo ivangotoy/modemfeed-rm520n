@@ -73,6 +73,7 @@ The smstools3 view test checks the send result message of send.js.
 The smstools3.user case reads the sender from the From: header only.
 The ota.sh check case runs two checks against a stub wget (the second
 sees the newer server files).
+The openvpn-dns-hotplug case runs 90-dns up and down with the uci stub.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

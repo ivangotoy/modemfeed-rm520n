@@ -1972,6 +1972,33 @@ printf '%s\n' "network.vpn1=interface" "network.vpn1.askpass_file=/etc/openvpn/p
 env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/luci/protocols/luci-proto-openvpn/root/etc/uci-defaults/50-luci-proto-openvpn-askpass" > /dev/null 2>&1
 ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "network.vpn1.askpass=/etc/openvpn/pass network.vpn2.askpass=/etc/new "
 
+# openvpn-dns-hotplug 90-dns (proto none): "down" removes only the DNS
+# servers that "up" set; dns set by hand, which "up" keeps, stays (down
+# deleted network.<iface>.dns every time)
+new_case openvpn-dns-down
+OD="$WORK/od"
+mkdir -p "$OD/bin" "$OD/run"
+sed "s#/var/run/#$OD/run/#g" "$TOP/packages/net/openvpn-dns-hotplug/root/etc/hotplug.d/openvpn/90-dns" > "$OD/90-dns"
+printf '%s\n' '#!/bin/sh' 'echo "{}"' > "$OD/bin/ifstatus"
+printf '%s\n' '#!/bin/sh' 'echo "$(basename "$0") $*" >> "$STUB_LOG"' > "$OD/bin/logger"
+cp "$OD/bin/logger" "$OD/bin/reload_config"
+chmod 755 "$OD/bin/"*
+for t in touch basename env; do p=$(command -v $t) && ln -s "$p" "$OD/bin/$t"; done
+echo none > "$OD/proto"
+od_run() { # ACTION
+	env -i PATH="$OD/bin:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" JSONFILTER_OUT="$OD/proto" \
+		ACTION="$1" config=vpn1.conf dev=tun0 foreign_option_1='dhcp-option DNS 192.0.2.53' "$SH" "$OD/90-dns" > /dev/null 2>&1
+}
+printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn.device=tun0" "network.vpn.dns=198.51.100.1" > "$WORK/uci"
+od_run up
+od_run down
+ok "dns set by hand kept" "$(grep '^network.vpn.dns' "$WORK/uci")" "network.vpn.dns=198.51.100.1"
+printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn.device=tun0" > "$WORK/uci"
+od_run up
+ok "pushed dns set" "$(grep -c '^uci -q add_list network.vpn.dns=192.0.2.53$' "$WORK/log")" 1
+od_run down
+ok "pushed dns removed" "$(grep -c '^uci -q delete network.vpn.dns$' "$WORK/log")|$(ls "$OD/run")" "2|"
+
 # ndpi-netfilter: xt_ndpi does not build without the conntrack destroy hook
 # kernel patch or livepatch (src/main.c #error), which OpenWrt kernels lack;
 # both packages depend on BROKEN so they are not offered
