@@ -491,6 +491,8 @@ for c in "LTE 2525 5" "5GNR 162000 n20" "5GNR 168000 0" "5GNR 125000 n71" \
 	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
 done
 ok "n18 row" "$(grep -c '"172000-175000:n18"' "$C2B")" 1
+# n260, 37-40 GHz: 2229166-2279165 (the last channel is 2279165, not 2279166)
+ok "n260 row" "$(grep -c '"2229166-2279165:n260"' "$C2B")" 1
 
 # A channel number from the modem reaches the ch_to_band command line that
 # awk runs through sh (FIBOCOM, INTEL, INTEL_FM350, QUALCOMM_LM960, SIMCOM):
