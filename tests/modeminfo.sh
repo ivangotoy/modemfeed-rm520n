@@ -271,6 +271,15 @@ add_modem 0 ttyUSB2 2cb70104 fibocom-fm150-ca.txt
 run_modeminfo
 expect 1 "mode=LTE" "lteca=1"
 
+# MEIGLINK: ^CELLINFO answers with a blank after the colon ("^CELLINFO: LTE,"),
+# the form its CA lines are matched in; the LTE fields must still be read.
+# The fixture follows the field positions the MEIGLINK script reads.
+new_case meiglink-lte
+add_modem 0 ttyUSB2 2dee4d22 meiglink-lte.txt
+run_modeminfo
+expect 1 "mode=LTE" "lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "rsrp=-95" \
+	"rsrq=-10" "sinr=4" "bwdl=5" "enbid=43969" "cell=47"
+
 # A vendor script must restore IFS after modem_data; the caller keeps running
 # word splitting (later sections, kill $(pgrep ...)) with it.
 ifs_after_modem_data() { # FAMILY FIXTURE (a name in tests/fixtures or an absolute path)

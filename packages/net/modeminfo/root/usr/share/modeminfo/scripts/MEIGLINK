@@ -20,7 +20,7 @@ function modem_data(){
 		/^\$QCSQ/ {split(substr($0, index($0,":")+1), a, ","); qcsq = a[1]; ecio = $2}
 		/^\+CSQ:/ {split($1,b,":\ "); csq = b[2]}
 		/^\^CELLINFO:/ {
-			split($1, p, ":"); mode = p[2]
+			split($1, p, ":"); mode = p[2]; sub(/^[ \t]+/, "", mode)
 			if (mode == "LTE") {
 				lte_ca++
 				lac_h = sprintf("%X", $9); cid_h = sprintf("%X", $5); sinr = sprintf("%.0f", $17/5 - 20)
