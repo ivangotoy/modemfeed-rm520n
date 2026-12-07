@@ -90,10 +90,11 @@ case $1 in
 		fi
 
 		# every check reads the server again (files kept from an earlier check
-		# hid a release published later until a reboot); "upgrade" uses the
-		# files of the last check
-		rm -f /tmp/profiles.json /tmp/changelog.txt
-		fetch ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json /tmp/profiles.json
+		# hid a release published later until a reboot); fetch replaces a
+		# file only once its download is complete, so "upgrade" always finds
+		# the files of a check; a failed download drops the old file
+		fetch ${URL_BASE}/targets/${DISTRIB_TARGET}/profiles.json /tmp/profiles.json || \
+			rm -f /tmp/profiles.json /tmp/changelog.txt
 
 		! [ -f /tmp/profiles.json ] && {
 			echo "Updates not available from this server."
@@ -101,7 +102,7 @@ case $1 in
 		}
 
 		[ -f /tmp/profiles.json ] && {
-			fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt || :
+			fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt || rm -f /tmp/changelog.txt
 		} || {
 			echo "No updates for this board: $BOARD" && remove_files && exit 0
 		}

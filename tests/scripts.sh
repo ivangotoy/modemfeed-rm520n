@@ -1011,6 +1011,9 @@ ok "profiles.json content" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{}
 # first check is seen (the files were kept until a reboot)
 ota_check new
 ok "profiles.json of a later check" "$(cat "$WORK/otatmp/profiles.json")" '{"profiles":{"new":{}}}'
+# a check whose downloads fail leaves no file of an earlier check
+ota_check fail
+ok "files left after a failed later check" "$(ls -A "$WORK/otatmp")" ""
 
 # luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
 # LED trigger; only "1" enables it. /sys/class/leds is relocated.
