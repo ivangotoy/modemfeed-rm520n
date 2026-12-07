@@ -1937,6 +1937,30 @@ wait "$qpid" 2> /dev/null
 : > "$WORK/log"
 ok "stopped VM declared" "$(qv_start | grep -c '^instance qemu-vm1$')|$(grep -c 'foreach usb_passthrough _unbind_usb_host' "$WORK/log")" "1|1"
 
+# qemu-vms USB passthrough: _unbind_usb_host records the driver of the
+# device and of each interface before it unbinds them, so that
+# release_usb_passthrough can bind them back (nothing was recorded, and
+# release_usb left the device unbound until a reboot)
+new_case qemu-vms-usb-release
+QVI="$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms"
+{ sed -n '/^_unbind_usb_host()/,/^}/p' "$QVI"; sed -n '/^_release_usb_node()/,/^}/p' "$QVI"; sed -n '/^release_usb()/,/^}/p' "$QVI"; } | sed "s#/sys/#$WORK/sys/#g" > "$WORK/usb.sh"
+U="$WORK/sys/bus/usb"
+mkdir -p "$U/drivers/usb" "$U/drivers/rtl8xxxu" "$U/devices/1-1" "$U/devices/1-1:1.0" "$WORK/qvu"
+printf '0bda\n' > "$U/devices/1-1/idVendor"; printf 'c811\n' > "$U/devices/1-1/idProduct"
+ln -s "$U/drivers/usb" "$U/devices/1-1/driver"
+ln -s "$U/drivers/rtl8xxxu" "$U/devices/1-1:1.0/driver"
+mkdir -p "$WORK/usbbin"
+for t in basename readlink; do p=$(command -v $t) && ln -sf "$p" "$WORK/usbbin/$t"; done
+env -i PATH="$WORK/bin:$WORK/usbbin" "$SH" -c '
+	STATUS_DIR=$1; cfg=vm1
+	logger() { :; }; host_log() { :; }
+	config_get() { case $3 in vendor_id) eval "$1=0bda";; product_id) eval "$1=c811";; esac; }
+	. "$0"; _unbind_usb_host usb1
+	rm "$2/devices/1-1/driver" "$2/devices/1-1:1.0/driver"
+	release_usb 0bda c811' "$WORK/usb.sh" "$WORK/qvu" "$U" > /dev/null 2>&1
+ok "unbound" "$(cat "$U/drivers/usb/unbind" 2> /dev/null)|$(cat "$U/drivers/rtl8xxxu/unbind" 2> /dev/null)" "1-1|1-1:1.0"
+ok "bound back to the recorded drivers" "$(cat "$U/drivers/usb/bind" 2> /dev/null)|$(cat "$U/drivers/rtl8xxxu/bind" 2> /dev/null)|$(ls "$WORK/qvu")" "1-1|1-1:1.0|"
+
 # luci.qemu-vms console_open: the writable ttyd console listens on the LAN
 # device only (lo without one) and requires a per-session credential, which
 # is returned to LuCI and kept in a 0600 file

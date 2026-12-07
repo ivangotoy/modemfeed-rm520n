@@ -154,8 +154,12 @@ _unbind_usb_host() {
 			local v=$(cat "$dev/idVendor") p=$(cat "$dev/idProduct")
 			if [ "$v" = "$vendor_id" ] && [ "$p" = "$product_id" ]; then
 				local devname=$(basename "$dev")
+				# record the original drivers for release_usb (_release_usb_node)
+				mkdir -p "$STATUS_DIR"
 				if [ -L "$dev/driver" ]; then
 					local driver_path=$(readlink -f "$dev/driver")
+					[ -f "$STATUS_DIR/usb-orig-driver-$devname" ] || \
+						basename "$driver_path" > "$STATUS_DIR/usb-orig-driver-$devname"
 					echo -n "$devname" > "$driver_path/unbind" 2>/dev/null
 					host_log "$cfg" "USB: unbound $devname from $(basename "$driver_path")"
 				fi
@@ -166,6 +170,8 @@ _unbind_usb_host() {
 					if [ -L "$iface/driver" ]; then
 						local ifname=$(basename "$iface")
 						local idriver_path=$(readlink -f "$iface/driver")
+						[ -f "$STATUS_DIR/usb-orig-driver-$ifname" ] || \
+							basename "$idriver_path" > "$STATUS_DIR/usb-orig-driver-$ifname"
 						echo -n "$ifname" > "$idriver_path/unbind" 2>/dev/null
 						host_log "$cfg" "USB: unbound $ifname from $(basename "$idriver_path")"
 					fi

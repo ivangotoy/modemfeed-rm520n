@@ -57,6 +57,7 @@ The qemu-vms cases run vnc-password.sh against stub QMP replies (an error
 reply fails).
 start_vm of the qemu-vms init script runs with stub procd calls (a running
 VM keeps its instance).
+The qemu-vms USB passthrough unbind and release run on a fake sysfs tree.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
