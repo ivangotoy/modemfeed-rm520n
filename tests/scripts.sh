@@ -2276,5 +2276,12 @@ ok "switches read but not in PKG_CONFIG_DEPENDS" "$(for c in $(grep -o 'CONFIG_A
 new_case n2n-pinned
 ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/net/n2n/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/net/n2n/Makefile")" "1|1"
 
+# n2n: configure runs with the OpenWrt target arguments (a bare
+# ./configure probed the build host: "checking for gcc... gcc", "cross
+# compiling... no"); the SDK build log shows the configure lines
+new_case n2n-configure-target
+awk '/^define Build\/Configure$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/n2n/Makefile" > "$WORK/n2ncfg"
+ok "Build/Configure: default call|bare configure" "$(grep -c '^	\$(call Build/Configure/Default)$' "$WORK/n2ncfg")|$(grep -c '\./configure' "$WORK/n2ncfg")" "1|0"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
