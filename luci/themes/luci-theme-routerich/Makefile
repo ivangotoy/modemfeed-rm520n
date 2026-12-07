@@ -11,6 +11,14 @@ LUCI_DEPENDS:= +luci-lua-runtime
 
 PKG_LICENSE:=Apache-2.0
 
+define Package/luci-theme-routerich/postrm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || {
+	uci -q delete luci.themes.Routerich
+	uci commit luci
+}
+endef
+
 include $(TOPDIR)/feeds/luci/luci.mk
 
 # call BuildPackage - OpenWrt buildroot signature

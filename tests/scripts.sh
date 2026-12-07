@@ -2326,5 +2326,15 @@ ok "invalid hex colours" "$(find "$TOP/luci" -name '*.css' | sort | while IFS= r
 	awk -v f="${f#$TOP/}" '/:/ && !/[{]$/ { v = substr($0, index($0, ":") + 1); while (match(v, /#[0-9A-Fa-f]+/)) { n = RLENGTH - 1; c = substr(v, RSTART + RLENGTH, 1); if (c !~ /[0-9A-Za-z_-]/ && n != 3 && n != 4 && n != 6 && n != 8) printf "%s:%d ", f, NR; v = substr(v, RSTART + RLENGTH) } }' "$f"
 done)" ""
 
+# LuCI themes: a theme that registers luci.themes.<Name> in uci-defaults
+# removes it again in postrm (the Design list of System kept offering a
+# removed theme)
+new_case themes-postrm
+ok "themes without postrm cleanup" "$(for d in "$TOP"/luci/themes/*; do
+	for n in $(cat "$d"/root/etc/uci-defaults/* 2> /dev/null | sed -n 's/.*set luci\.themes\.\([A-Za-z0-9_]*\)=.*/\1/p'); do
+		awk '/^define Package\/[^ ]*\/postrm$/ { on = 1 } on && /^endef$/ { on = 0 } on { print }' "$d/Makefile" | grep -q "uci -q delete luci\.themes\.$n\$" || printf '%s ' "$n"
+	done
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

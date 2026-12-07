@@ -84,6 +84,8 @@ The geoip-sort-ranges case compiles the sort and merge code that
 maxminddb-dump-country patches/0003 adds and runs it on country files
 written in CSV order (skipped without a C compiler).
 The css-hex-colors case checks the hex colours of the LuCI style sheets.
+The themes-postrm case checks that every theme removes the luci.themes
+entry its uci-defaults script adds.
 The qemu-vms-example-config case checks that the shipped example VMs are
 disabled and that their passthrough lists name existing sections.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
