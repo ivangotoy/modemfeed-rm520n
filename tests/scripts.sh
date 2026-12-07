@@ -1582,6 +1582,16 @@ new_case deepbot-curl-max-time
 lua_run "$WORK/dbm.lua"
 ok "curl -m of the long poll and of a send" "$(grep '^curl ' "$WORK/log" | sed 's/^curl -s -m \([0-9]*\) .*/\1/' | tr '\n' ' ')" "45 30 "
 ok "AI call -m" "$(grep -c '^    }, payload, 180)$' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 1
+
+# deepbot: the startup line shows the proxy without its user:password
+new_case deepbot-proxy-log
+{
+	echo 'local PROXY_URL = "http://user:example-pass@192.0.2.6:3128"'
+	echo 'local function info(m) io.write(m, "\n") end'
+	grep '^    info("Proxy: "' "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua"
+} > "$WORK/dbp.lua"
+lua_run "$WORK/dbp.lua"
+ok "proxy line" "$(cat "$WORK/out")" "Proxy: http://***@192.0.2.6:3128"
 fi
 
 # Config files that hold credentials are installed 0600 (INSTALL_CONF,
