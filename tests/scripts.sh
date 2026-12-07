@@ -2356,6 +2356,7 @@ patch_added $QP src/mbim_ctx.c > "$WORK/qctx"
 patch_added $QP src/mbim_protocol.c > "$WORK/qprot"
 ok "read loop bounds" "$(grep -c 'if (msg_len < sizeof(MBIM_MESSAGE_HEADER) || msg_len > (size_t)nreads)' "$WORK/qctx")|$(grep -c 'if (nreads < (ssize_t)sizeof(MBIM_MESSAGE_HEADER))' "$WORK/qctx")" "1|1"
 ok "InformationBufferLength clamped" "$(grep -c 'pDone->InformationBufferLength = htole32(avail);' "$WORK/qctx")" "1"
+ok "FUNCTION_ERROR reply to a command fails it" "$(grep -c 'if (is_expected && req_type == MBIM_COMMAND_MSG && resp_type != MBIM_COMMAND_DONE)' "$WORK/qctx")" "1"
 ok "service and CID counts bounded" "$(grep -c 'svc_count = svc_max;' "$WORK/qprot")|$(grep -c 'cid_count = cid_max;' "$WORK/qprot")|$(grep -c 'if (offset > info_len || size > info_len - offset ||' "$WORK/qprot")" "1|1|1"
 
 echo "other script tests: $pass passed, $fail failed"

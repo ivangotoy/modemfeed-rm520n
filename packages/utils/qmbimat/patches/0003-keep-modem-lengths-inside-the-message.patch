@@ -14,14 +14,15 @@ device answering with such lengths made qmbimat read past its buffers.
 Check every message of a read against the bytes read, clamp
 InformationBufferLength to the bytes of the message, and bound the
 service count, the service offsets/sizes and the CID count by the
-InformationBuffer.
+InformationBuffer. A FUNCTION_ERROR reply to a command, which has no
+COMMAND_DONE fields, fails the command instead of being read as one.
 ---
- src/mbim_ctx.c      | 37 +++++++++++++++++++++++++++++++++----
+ src/mbim_ctx.c      | 47 ++++++++++++++++++++++++++++++++++++++++-----
  src/mbim_protocol.c | 14 +++++++++++++-
- 2 files changed, 46 insertions(+), 5 deletions(-)
+ 2 files changed, 55 insertions(+), 6 deletions(-)
 
 diff --git a/src/mbim_ctx.c b/src/mbim_ctx.c
-index d8cfe7b..8dce86c 100755
+index d8cfe7b..aaecb8e 100755
 --- a/src/mbim_ctx.c
 +++ b/src/mbim_ctx.c
 @@ -117,7 +117,6 @@ int wait_ind_state_report(uint32_t seconds)
@@ -32,7 +33,20 @@ index d8cfe7b..8dce86c 100755
      pthread_mutex_lock(&mbim_command_mutex);
  
      if (pResponse)
-@@ -147,7 +146,25 @@ static void mbim_recv_command(MBIM_MESSAGE_HEADER *pResponse, unsigned size)
+@@ -143,11 +142,37 @@ static void mbim_recv_command(MBIM_MESSAGE_HEADER *pResponse, unsigned size)
+                           (req_type == MBIM_CLOSE_MSG   && resp_type == MBIM_CLOSE_DONE) ||
+                           (req_type == MBIM_COMMAND_MSG && resp_type == MBIM_COMMAND_DONE);
+ 
+-        if (is_expected)
++        if (is_expected && req_type == MBIM_COMMAND_MSG && resp_type != MBIM_COMMAND_DONE)
++        {
++            /* a FUNCTION_ERROR reply has no COMMAND_DONE fields: the
++             * command fails without a response */
++            mbim_debug("error: MessageType=0x%x for command TransactionId=%u",
++                       resp_type, le32toh(pResponse->TransactionId));
++            pthread_cond_signal(&mbim_command_cond);
++        }
++        else if (is_expected)
          {
              mbim_pResponse = mbim_alloc(le32toh(pResponse->MessageLength) + 1);
              if (mbim_pResponse)
@@ -58,7 +72,7 @@ index d8cfe7b..8dce86c 100755
              pthread_cond_signal(&mbim_command_cond);
          }
          else
-@@ -270,16 +287,28 @@ static void *mbim_read_thread(void *param)
+@@ -270,16 +295,28 @@ static void *mbim_read_thread(void *param)
                      mbim_debug("%s read=%d errno: %d (%s)", __func__, (int)nreads, errno, strerror(errno));
                      break;
                  }
