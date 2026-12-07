@@ -363,7 +363,27 @@ start_vm() {
 			# VNC has no password unless vnc_password_file is set: listen on
 			# 127.0.0.1 unless vnc_listen says otherwise
 			vnc_opts="-vnc ${vnc_listen}:${vnc_display},websocket=${vnc_listen}:${vnc_ws_port}"
-			[ -n "$vnc_password_file" ] && vnc_opts="${vnc_opts},password=on"
+			# QEMU reads the password from the file (a secret object) on
+			# every start, so a respawned QEMU has it too; the file is never
+			# on the command line, only its path
+			if [ -n "$vnc_password_file" ]; then
+				case "$(ls -l "$vnc_password_file" 2>/dev/null)" in
+				-rw-------*)
+					[ -s "$vnc_password_file" ] && {
+						hexdump -v -e '1/1 "%02x"' "$vnc_password_file" | grep -q '0a$' &&
+							logger -t qemu-vms "WARNING: VM '$cfg': vnc_password_file $vnc_password_file ends with a newline, which is part of the password"
+						vnc_opts="-object secret,id=vncpw,file=${vnc_password_file},format=raw ${vnc_opts},password-secret=vncpw"
+					}
+					;;
+				esac
+				case "$vnc_opts" in
+				*password-secret=*) ;;
+				*)
+					logger -t qemu-vms "WARNING: VM '$cfg': vnc_password_file $vnc_password_file missing, empty or not mode 0600, VNC stays locked"
+					vnc_opts="${vnc_opts},password=on"
+					;;
+				esac
+			fi
 		else
 			logger -t qemu-vms "WARNING: VM '$cfg' has vnc_port=$vnc_port, which is below 5900. Skipping VNC."
 		fi
@@ -398,10 +418,6 @@ start_vm() {
 	procd_set_param stderr 1
 	procd_set_param pidfile "$STATUS_DIR/$cfg.pid"
 	procd_close_instance
-
-	# the password is set over QMP once QEMU is up, never on the command line
-	[ -n "$vnc_opts" ] && [ -n "$vnc_password_file" ] && \
-		/usr/libexec/qemu-vms/vnc-password.sh "$qmp_sock" "$vnc_password_file" "$cfg" > /dev/null 2>&1 &
 
 	# NOTE: no persistent socat/console bridge here on purpose.
 	# QEMU discards console output cleanly when nobody is connected to

@@ -54,8 +54,8 @@ files has the line counts of its @@ header, tests/lib/patch-hunks.awk;
 and, from the patch text, that the fixed defects of the 3proxy mbedTLS
 backend patch and the libopenssl-gost provider patches stay fixed)
 and a check that no Makefile defines a misnamed `Package.<name>` section.
-The qemu-vms cases run vnc-password.sh against stub QMP replies (an error
-reply fails).
+The qemu-vms-vnc case builds the VNC options of start_vm (the password
+file becomes a QEMU secret object; a file that is not 0600 keeps VNC locked).
 start_vm of the qemu-vms init script runs with stub procd calls (a running
 VM keeps its instance).
 The qemu-vms USB passthrough unbind and release run on a fake sysfs tree.

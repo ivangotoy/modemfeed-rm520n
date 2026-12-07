@@ -2043,44 +2043,26 @@ ok "packages depend on BROKEN" "$(grep -c '^  DEPENDS:=@BROKEN ' "$TOP/packages/
 new_case qemu-vms-vnc
 extract packages/utils/qemu-vms/root/etc/init.d/qemu-vms '^	local vnc_opts=""$' '^	fi$' > "$WORK/vnc.sh"
 vnc_args() {
-	env -i PATH="$WORK/bin" display_type=vnc vnc_port=5902 vnc_listen="$1" vnc_password_file="$2" \
-		"$SH" -c 'logger() { :; }; f() { . "$0"; echo "$vnc_opts"; }; f' "$WORK/vnc.sh"
+	env -i PATH="$WORK/bin" VLOG="$WORK/vnc.log" display_type=vnc vnc_port=5902 vnc_listen="$1" vnc_password_file="$2" \
+		"$SH" -c 'logger() { echo "$*" >> "$VLOG"; }; f() { . "$0"; echo "$vnc_opts"; }; f' "$WORK/vnc.sh"
 }
 ok "default listen" "$(vnc_args 127.0.0.1 '')" "-vnc 127.0.0.1:2,websocket=127.0.0.1:6902"
-ok "with password file" "$(vnc_args 192.0.2.1 /etc/qemu-vms/vm.vncpw)" "-vnc 192.0.2.1:2,websocket=192.0.2.1:6902,password=on"
+# the password reaches QEMU as a secret object read from the file on every
+# start, so a respawned QEMU has it (it was set over QMP once, after the
+# init start only; a respawn left VNC without a password)
+mkdir -p "$WORK/vncpw"
+printf 'a"b\\c' > "$WORK/vncpw/pw"
+chmod 600 "$WORK/vncpw/pw"
+ok "with password file" "$(vnc_args 192.0.2.1 "$WORK/vncpw/pw")" "-object secret,id=vncpw,file=$WORK/vncpw/pw,format=raw -vnc 192.0.2.1:2,websocket=192.0.2.1:6902,password-secret=vncpw"
+chmod 644 "$WORK/vncpw/pw"
+ok "file not 0600: locked" "$(vnc_args 192.0.2.1 "$WORK/vncpw/pw")" "-vnc 192.0.2.1:2,websocket=192.0.2.1:6902,password=on"
+ok "missing file: locked" "$(vnc_args 192.0.2.1 "$WORK/vncpw/none")" "-vnc 192.0.2.1:2,websocket=192.0.2.1:6902,password=on"
+printf 'secret\n' > "$WORK/vncpw/nl"
+chmod 600 "$WORK/vncpw/nl"
+: > "$WORK/vnc.log"
+: "$(vnc_args 192.0.2.1 "$WORK/vncpw/nl")"
+ok "trailing newline warned" "$(grep -c 'ends with a newline' "$WORK/vnc.log")" "1"
 ok "vnc_listen default 127.0.0.1" "$(grep -c '^	config_get vnc_listen "$cfg" vnc_listen 127.0.0.1$' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms")" 1
-cat > "$WORK/bin/socat" << 'EOS'
-#!/bin/sh
-cat >> "$STUB_LOG.qmp"
-echo '{"QMP": {"version": {}, "capabilities": []}}'
-echo '{"return": {}}'
-if [ -n "${QMP_ERROR:-}" ]; then echo '{"error": {"class": "GenericError", "desc": "x"}}'; else echo '{"return": {}}'; fi
-EOS
-printf '%s\n' '#!/bin/sh' 'echo "logger $*" >> "$STUB_LOG"' > "$WORK/bin/logger"
-chmod 755 "$WORK/bin/socat" "$WORK/bin/logger"
-mkdir -p "$WORK/qmp"
-printf 'a"b\\c\n' > "$WORK/qmp/pw"
-chmod 600 "$WORK/qmp/pw"
-if command -v python3 > /dev/null 2>&1; then
-	python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])' "$WORK/qmp/sock"
-	rm -f "$WORK/log.qmp"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
-	ok "password sent over QMP" "$(sed -n 2p "$WORK/log.qmp")" '{"execute":"change-vnc-password","arguments":{"password":"a\"b\\c"}}'
-	chmod 644 "$WORK/qmp/pw"; rm -f "$WORK/log.qmp"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
-	ok "file not 0600 refused" "$?|$([ -f "$WORK/log.qmp" ] && echo sent)" "1|"
-	# a change-vnc-password error after the qmp_capabilities reply is a
-	# failure (any "return" used to count as success)
-	chmod 600 "$WORK/qmp/pw"; : > "$WORK/log"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" QMP_ERROR=1 "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
-	ok "QMP error reported" "$?|$(grep -c 'setting the VNC password over QMP failed' "$WORK/log")|$(grep -c 'VNC password set' "$WORK/log")" "1|1|0"
-	: > "$WORK/log"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/utils/qemu-vms/root/usr/libexec/qemu-vms/vnc-password.sh" "$WORK/qmp/sock" "$WORK/qmp/pw" vm1 > /dev/null 2>&1
-	ok "QMP success reported" "$?|$(grep -c "VNC password set" "$WORK/log")" "0|1"
-else
-	echo "SKIP qemu-vms-vnc QMP part: no python3 to make a socket"
-fi
-rm -f "$WORK/bin/socat" "$WORK/bin/logger"
 
 # qemu-vms start_vm: a VM that is already running still declares its procd
 # instance (with the same command). procd stops every instance a "service

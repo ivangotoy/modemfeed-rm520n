@@ -23,6 +23,8 @@ All setting stored in `/etc/config/qemu-vms`
 |`disk_bus`|	string|	Disk Bus |virtio
 |`display_type`|	string|	Console type |serial
 |`vnc_port`|	integer	|VNC-port if `display_type=vnc` |	–
+|`vnc_listen`|	string	|VNC listen address |	127.0.0.1
+|`vnc_password_file`|	string	|file (mode 0600) holding the VNC password without a trailing newline; QEMU reads it on every start |	–
 |`pci_passthrough`|	list|	list pci devices passthrough|	–|
 |`usb_passthrough`|	list|	list usb devices passthrough|	–|
 |`network`|	list|	attached virtual network adapters | - |
