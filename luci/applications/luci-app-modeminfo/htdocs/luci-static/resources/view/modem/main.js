@@ -439,9 +439,11 @@ return view.extend({
 					setText('lac'     + i, lactac);
 
 					// Progress bars
-					if (getEl('rssi' + i)) {
+					const rssiEl = getEl('rssi' + i);
+					if (rssiEl) {
 						if (!modem.rssi || modem.rssi === '') {
-							setText('rssi' + i, '--');
+							rssiEl.firstElementChild.style.width = '0%';
+							rssiEl.setAttribute('title', '--');
 						} else {
 							updateProgressBar('rssi', modem.rssi + ' dBm', -110, i);
 						}

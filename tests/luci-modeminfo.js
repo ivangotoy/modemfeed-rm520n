@@ -120,7 +120,7 @@ function overview() {
 // Network page poll: LAC/CID and ARFCN cells must be filled as text.
 async function network(extra, check) {
 	const els = {};
-	const el = id => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {},
+	const el = id => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {}, firstElementChild: { style: {} },
 		closest: () => null, querySelector: () => null, setAttribute() {} });
 	let pollFn;
 	const modem = Object.assign({}, MODEM, { lac: EVIL, cid: '1F2E3D', arfcn: '1300', enbid: '', reg: '1' }, extra);
@@ -143,6 +143,34 @@ async function network(extra, check) {
 	ok('main.js: LAC/CID cell filled', (els.lac0 || {}).textContent.indexOf('1F2E3D') >= 0
 		|| (els.lac0 || {}).innerHTML.indexOf('1F2E3D') >= 0);
 	ok('main.js: LAC/CID is not inserted as HTML', (els.lac0 || {}).innerHTML.indexOf('<img') < 0);
+}
+
+// A poll without RSSI must keep the inner div of the RSSI progress bar, which
+// the next poll with an RSSI value sets the width of.
+async function rssiBar() {
+	const bar = { attrs: {}, firstElementChild: { style: {} }, setAttribute(k, v) { this.attrs[k] = v; } };
+	Object.defineProperty(bar, 'textContent', { set() { this.firstElementChild = null; } });
+	const els = {};
+	const el = id => id === 'rssi0' ? bar : (els[id] || (els[id] = { textContent: '', innerHTML: '', style: {} }));
+	let pollFn, rssi = '';
+	const view = load('view/modem/main.js', {
+		L: L(), baseclass: {}, form: {}, ui: {}, dom: {}, widgets: {},
+		uci: { load: () => Promise.resolve(), get_first: () => undefined },
+		view: { extend: o => o },
+		poll: { add: fn => { pollFn = fn; } },
+		fs: { exec_direct: () => Promise.resolve(JSON.stringify({ modem: [ Object.assign({}, MODEM, { arfcn: '1300', reg: '1', rssi }) ] })) },
+		E: (tag) => ({ outerHTML: '<' + tag + '>' }),
+		_: s => s,
+		document: { getElementById: el, querySelector: sel => sel === '#rssi0' ? bar : null }
+	});
+	await view.load();
+	await pollFn();
+	ok('main.js: RSSI bar shows -- without RSSI', bar.attrs.title === '--');
+	rssi = '-70';
+	let err = null;
+	try { await pollFn(); } catch (e) { err = e; }
+	ok('main.js: RSSI bar set after a poll without RSSI (' + err + ')',
+		!err && bar.firstElementChild && bar.firstElementChild.style.width === '66%');
 }
 
 // The "delay" option of the general section sets the poll interval of the
@@ -191,6 +219,7 @@ async function intervals() {
 	// 5G SA: both backends send the NR-ARFCN in "arfcn" (none sends nr_arfcn)
 	await network({ mode: '5GNR', arfcn: '627264' }, els =>
 		ok('main.js: 5G NR channel shown with its frequency', /^627264 \(\d+\.\d MHz\)$/.test((els.arfcn0 || {}).textContent)));
+	await rssiBar();
 	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);

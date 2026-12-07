@@ -119,6 +119,8 @@ The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
 "^CELLINFO: LTE," answer.
 The ch-to-band-rows case checks the ch_to_band rows of B5, n18, n20, n71,
 n257 and n258 against the 3GPP downlink ranges.
+The modeminfo view test polls the Network page without and then with an
+RSSI value (the RSSI progress bar keeps its inner div).
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
