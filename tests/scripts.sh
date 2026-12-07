@@ -2407,5 +2407,18 @@ new_case n2n-configure-target
 awk '/^define Build\/Configure$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/n2n/Makefile" > "$WORK/n2ncfg"
 ok "Build/Configure: default call|bare configure" "$(grep -c '^	\$(call Build/Configure/Default)$' "$WORK/n2ncfg")|$(grep -c '\./configure' "$WORK/n2ncfg")" "1|0"
 
+# every Config.in switch a package Makefile reads is in its
+# PKG_CONFIG_DEPENDS, so changing it rebuilds the package (3proxy kept the
+# binary built with the old SSL choice)
+new_case config-in-depends
+ok "switches read but not in PKG_CONFIG_DEPENDS" "$(cd "$TOP" && for c in packages/*/*/Config.in luci/*/*/Config.in; do
+	[ -f "$c" ] || continue
+	m=${c%/Config.in}/Makefile
+	for s in $(sed -n 's/^[[:space:]]*config[[:space:]]\{1,\}\([A-Za-z0-9_]\{1,\}\).*/\1/p' "$c"); do
+		grep -q "CONFIG_$s\([^A-Za-z0-9_]\|\$\)" "$m" || continue
+		awk -v c="CONFIG_$s" '/^PKG_CONFIG_DEPENDS[:+]?=/ { on = 1 } on { for (i = 1; i <= NF; i++) if ($i == c) f = 1 } on && !/\\$/ { on = 0 } END { exit !f }' "$m" || printf '%s ' "$m:CONFIG_$s"
+	done
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
