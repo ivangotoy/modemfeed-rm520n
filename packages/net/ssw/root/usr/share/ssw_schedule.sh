@@ -20,6 +20,38 @@ reload_iface() {
 	[ -n "$iface" ] && ifup "$iface"
 }
 
+# APN of the slot switched to: on the reserve slot ssw.schedule.apn, else
+# ssw.failover.apn2; back on the default slot ssw.failover.apn1, else the
+# APN the interface had before the switch. Nothing set: APN unchanged.
+set_apn() {
+	local iface apn saved=/var/run/ssw-schedule.apn
+	iface=$(uci show network | awk -F'[.]' '/devices/{gsub("'\''",""); print $2}' | tail -1)
+	[ -n "$iface" ] || return 0
+	if [ "$1" = "$sim_value" ]; then
+		apn=$(uci -q get ssw.failover.apn1)
+		if [ -z "$apn" ] && [ -f "$saved" ]; then
+			apn=$(cat "$saved")
+			[ -n "$apn" ] || {
+				# the interface had no APN option before the switch
+				rm -f "$saved"
+				uci -q delete "network.$iface.apn"
+				uci commit network
+				logger -t "$NODE" "APN of $iface: removed"
+				return 0
+			}
+		fi
+		rm -f "$saved"
+	else
+		apn=$(uci -q get ssw.schedule.apn)
+		[ -n "$apn" ] || apn=$(uci -q get ssw.failover.apn2)
+		[ -n "$apn" ] && [ ! -f "$saved" ] && uci -q get "network.$iface.apn" > "$saved"
+	fi
+	[ -n "$apn" ] || return 0
+	uci set "network.$iface.apn=$apn"
+	uci commit network
+	logger -t "$NODE" "APN of $iface: $apn"
+}
+
 sw_sim() {
 	local cur_sim next_sim
 	cur_sim=$(cat /sys/class/gpio/"$sim_gpio"/value)
@@ -30,6 +62,7 @@ sw_sim() {
 	esac
 
 	logger -t "$NODE" "Switching SIM: slot $cur_sim -> slot $next_sim"
+	set_apn "$next_sim"
 	echo "0"        > /sys/class/gpio/"$modem_gpio"/value
 	echo "$next_sim" > /sys/class/gpio/"$sim_gpio"/value
 

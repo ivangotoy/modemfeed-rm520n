@@ -278,6 +278,38 @@ run_extract "$WORK/code" 'get_vars; echo "$modem_gpio|$sim_gpio|$sim_value"'
 ok "options read" "$(cat "$WORK/out")" "gpio5|gpio6;echo injected > $WORK/injected|1"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
 
+# ssw_schedule.sh sets the APN of the slot it switches to (the schedule apn
+# option, documented in LuCI and ssw_track.sh, was never applied): reserve
+# slot ssw.schedule.apn, else failover apn2; default slot failover apn1,
+# else the APN from before the switch
+new_case ssw-schedule-apn
+SS="$WORK/ss"
+mkdir -p "$SS/gpio/modem" "$SS/gpio/sim"
+sed -e "s#/sys/class/gpio#$SS/gpio#g" -e "s#/var/run/ssw-schedule.apn#$SS/saved#" "$TOP/packages/net/ssw/root/usr/share/ssw_schedule.sh" > "$SS/sched.sh"
+printf '%s\n' '#!/bin/sh' 'echo "logger $*" >> "$STUB_LOG"' > "$WORK/bin/logger"
+printf '%s\n' '#!/bin/sh' 'echo "ifup $*" >> "$STUB_LOG"' > "$WORK/bin/ifup"
+chmod 755 "$WORK/bin/logger" "$WORK/bin/ifup"
+mkdir -p "$SS/bin"
+p=$(command -v tail) && ln -s "$p" "$SS/bin/tail"
+ss_run() {
+	env -i PATH="$WORK/bin:$SS/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$SS/sched.sh" "$@" > /dev/null 2>&1
+	wait
+}
+printf '%s\n' ssw.modem.gpio=modem ssw.modem.value=0 ssw.sim.gpio=sim ssw.sim.value=1 ssw.schedule.apn=sched.example \
+	ssw.failover.apn2=reserve.example "network.wwan.device=/sys/devices/platform/usb" network.wwan.apn=main.example > "$WORK/uci"
+echo 1 > "$SS/gpio/sim/value"
+ss_run
+ok "reserve slot: schedule apn" "$(cat "$SS/gpio/sim/value")|$(grep '^network.wwan.apn=' "$WORK/uci")" "0|network.wwan.apn=sched.example"
+ss_run revert
+ok "default slot: APN from before the switch" "$(cat "$SS/gpio/sim/value")|$(grep '^network.wwan.apn=' "$WORK/uci")|$([ -f "$SS/saved" ] && echo saved)" "1|network.wwan.apn=main.example|"
+printf '%s\n' ssw.modem.gpio=modem ssw.modem.value=0 ssw.sim.gpio=sim ssw.sim.value=1 ssw.failover.apn1=default.example \
+	ssw.failover.apn2=reserve.example "network.wwan.device=/sys/devices/platform/usb" > "$WORK/uci"
+ss_run
+ok "reserve slot: failover apn2" "$(grep '^network.wwan.apn=' "$WORK/uci")" "network.wwan.apn=reserve.example"
+ss_run revert
+ok "default slot: failover apn1" "$(grep '^network.wwan.apn=' "$WORK/uci")" "network.wwan.apn=default.example"
+rm -f "$WORK/bin/logger" "$WORK/bin/ifup"
+
 # LuCI packages with an rpcd ACL file: a package postinst replaces the
 # luci.mk one that reloads rpcd, so it must reload rpcd itself, or a new or
 # changed ACL is not used until rpcd restarts.
