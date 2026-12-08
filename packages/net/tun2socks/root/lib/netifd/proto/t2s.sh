@@ -261,7 +261,7 @@ proto_t2s_setup(){
 	case $proxy in
 		direct|reject) ARGS="--proxy ${proxy}://" ;;
 		socks5)
-			[ "$socket" ] &&  {
+			[ "$socket" = 1 ] &&  {
 				[ "$sockpath" ] && {
 					ARGS="--proxy ${proxy}://${sockpath}"
 				} || {

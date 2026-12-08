@@ -2595,5 +2595,44 @@ ok "theme headers loading luci.js" "$(find "$TOP/luci/themes" -name 'header*.htm
 	grep -q '/luci\.js' "$f" && printf '%s ' "${f#"$TOP"/}"
 done)" ""
 
+# tun2socks t2s.sh: "socket" is a boolean, an unchecked one is "0"; the
+# test [ "$socket" ] took "0" as set, so a socks5 interface with
+# socket '0' and a proxy address was marked failed and unavailable (with a
+# sockpath it went to the socket instead of the address)
+new_case tun2socks-socket-flag
+sed -e "s#/var/run/#$WORK/t2srun/#g" -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-proto.sh/d' -e '/^init_proto /d' \
+	"$TOP/packages/net/tun2socks/root/lib/netifd/proto/t2s.sh" > "$WORK/t2s-sock.sh"
+mkdir -p "$WORK/t2srun"
+t2s_sock() { # SOCKET SOCKPATH
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host=198.51.100.7:1080 T2S_proxy=socks5 \
+		T2S_socket="$1" T2S_sockpath="$2" T2S_ip_manual=1 "$SH" -c '
+		INCLUDE_ONLY=1
+		json_get_vars() { for v; do eval "$v=\${T2S_$v-}"; done; }
+		json_get_values() { :; }
+		for f in proto_init_update proto_add_data proto_close_data proto_set_keep proto_send_update \
+			proto_add_ipv4_address proto_add_ipv4_route proto_kill_command ip; do
+			eval "$f() { :; }"
+		done
+		proto_notify_error() { echo "error $*" >> "$STUB_LOG"; }
+		proto_set_available() { echo "available $*" >> "$STUB_LOG"; }
+		proto_run_command() {
+			prev=
+			for a in "$@"; do
+				[ "$prev" = --config ] && sed "s/^/yaml /" "$a" >> "$STUB_LOG"
+				prev=$a
+			done
+		}
+		. "$0"; proto_t2s_setup t2s0' "$WORK/t2s-sock.sh" > /dev/null 2>&1
+}
+t2s_sock 0 ""
+ok "socket 0: errors|proxy" "$(grep -c -e '^error ' -e '^available ' "$WORK/log")|$(grep '^yaml ' "$WORK/log")" '0|yaml proxy: "socks5://198.51.100.7:1080"'
+t2s_sock 0 /var/run/example.sock
+ok "socket 0 with sockpath: proxy" "$(grep '^yaml ' "$WORK/log")" 'yaml proxy: "socks5://198.51.100.7:1080"'
+t2s_sock 1 /var/run/example.sock
+ok "socket 1: proxy" "$(grep '^yaml ' "$WORK/log")" 'yaml proxy: "socks5:///var/run/example.sock"'
+t2s_sock 1 ""
+ok "socket 1 without sockpath: errors" "$(grep -c -e '^error t2s0 CONFIGURE_FAILED$' -e '^available t2s0 0$' "$WORK/log")" 2
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

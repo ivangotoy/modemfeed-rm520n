@@ -156,6 +156,8 @@ The routerich-polyfill case checks that the empty polyfill.min.js is neither
 shipped nor loaded by the routerich templates.
 The themes-luci-js-once case checks that no theme header loads luci.js
 (luci-base header.ut loads it after the theme header).
+The tun2socks-socket-flag case runs the t2s proto setup with socket 0 and 1
+(with and without a sockpath) and checks the proxy and the errors.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
