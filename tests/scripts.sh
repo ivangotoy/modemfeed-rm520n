@@ -2660,5 +2660,13 @@ ok "/26 lowest|highest" "$(t2s_net 0 198.51.100.64/26)|$(t2s_net 0.999 198.51.10
 ok "/30|/32" "$(t2s_net 0.999 198.51.100.8/30)|$(t2s_net 0.999 198.51.100.9/32)" "198.51.100.8/30|198.51.100.8/30"
 ok "/24 highest" "$(t2s_net 0.999 198.51.100.0/24)" "198.51.100.252/30"
 
+# tun2socks t2s.sh getaddr: awk srand() seeds with the current second, so
+# t2s interfaces set up in the same second got the same random /30 (and
+# routes); the seed comes from /dev/urandom. 8 calls in a row on a /24
+# (64 choices) give at least 3 different /30s.
+new_case tun2socks-getaddr-seed
+sed -n '/^getaddr() {$/,/^}$/p' "$TOP/packages/net/tun2socks/root/lib/netifd/proto/t2s.sh" > "$WORK/getaddr-seed.sh"
+ok "different /30s of 8 calls >= 3" "$(env -i PATH="$WORK/bin" "$SH" -c '. "$0"; for i in 1 2 3 4 5 6 7 8; do getaddr 198.51.100.0/24; done' "$WORK/getaddr-seed.sh" | grep '^GENIPNET=' | sort -u | awk 'END { print (NR >= 3) }')" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

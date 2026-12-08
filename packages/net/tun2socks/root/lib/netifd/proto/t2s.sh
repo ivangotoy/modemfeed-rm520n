@@ -66,9 +66,9 @@ check_encrypt(){
 getaddr() {
 	local network="${1:-10.0.0.0/8}"
 
-	awk -v network="$network" '
+	awk -v network="$network" -v seed="$(hexdump -n 4 -e '/4 "%u"' /dev/urandom)" '
 	BEGIN {
-		srand()
+		srand(seed)
 		split(network, parts, "/")
 		network_ip = parts[1]
 		prefix = parts[2] == "" ? 24 : int(parts[2])
