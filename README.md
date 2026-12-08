@@ -162,6 +162,8 @@ The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed rand()
 on /24 to /32 networks and checks that the /30 stays inside the network.
 The tun2socks-getaddr-seed case calls getaddr of t2s.sh 8 times in a row and
 checks that the generated /30s differ.
+The teleproxy-refresh-socks5 case runs teleproxy-config-refresh.sh with a
+SOCKS proxy without credentials and checks the proxy URL curl gets.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

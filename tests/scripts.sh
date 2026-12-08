@@ -2668,5 +2668,15 @@ new_case tun2socks-getaddr-seed
 sed -n '/^getaddr() {$/,/^}$/p' "$TOP/packages/net/tun2socks/root/lib/netifd/proto/t2s.sh" > "$WORK/getaddr-seed.sh"
 ok "different /30s of 8 calls >= 3" "$(env -i PATH="$WORK/bin" "$SH" -c '. "$0"; for i in 1 2 3 4 5 6 7 8; do getaddr 198.51.100.0/24; done' "$WORK/getaddr-seed.sh" | grep '^GENIPNET=' | sort -u | awk 'END { print (NR >= 3) }')" 1
 
+# teleproxy-config-refresh.sh: the SOCKS proxy without credentials went to
+# curl as socks://, which curl takes as SOCKS4 (teleproxy itself and the
+# proxy with credentials use SOCKS5); a SOCKS5-only proxy refused the
+# downloads. Uses teleproxy_refresh and the stub curl of teleproxy-refresh.
+new_case teleproxy-refresh-socks5
+echo 'teleproxy.default.socks=192.0.2.10:1080' >> "$WORK/uci"
+rm -f "$WORK/log.curlrc"
+teleproxy_refresh ok
+ok "proxy without credentials" "$(sort -u "$WORK/log.curlrc" 2> /dev/null)" 'proxy = "socks5://192.0.2.10:1080"'
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

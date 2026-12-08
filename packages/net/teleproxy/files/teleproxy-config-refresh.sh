@@ -33,7 +33,7 @@ if [ -n "$SOCKS_PROXY" ]; then
 		echo "proxy = $(cfg_quote "socks5://$SOCKS_PROXY")" >> "$TMP/curlrc"
 		echo "proxy-user = $(cfg_quote "$SOCKS_AUTH")" >> "$TMP/curlrc"
 	else
-		echo "proxy = $(cfg_quote "socks://$SOCKS_PROXY")" >> "$TMP/curlrc"
+		echo "proxy = $(cfg_quote "socks5://$SOCKS_PROXY")" >> "$TMP/curlrc"
 	fi
 fi
 
