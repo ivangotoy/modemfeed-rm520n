@@ -2579,5 +2579,12 @@ ok "manifest icons not shipped" "$(sed -n 's/.*"src": *"\(.*\)".*/\1/p' "$TOP/$R
 done)" ""
 ok "unlinked browserconfig.xml" "$([ -f "$TOP/$RI/htdocs/luci-static/routerich/icon/browserconfig.xml" ] && ! grep -rqs msapplication-config "$TOP/$RI/luasrc" && echo shipped)" ""
 
+# luci-theme-routerich: js/polyfill.min.js is an empty function
+# ("(function(undefined) {}).call(...)"), still fetched and run by every
+# page header; it is removed with its script tag.
+new_case routerich-polyfill
+RI=luci/themes/luci-theme-routerich
+ok "polyfill shipped|loaded" "$([ -f "$TOP/$RI/htdocs/luci-static/routerich/js/polyfill.min.js" ] && echo 1 || echo 0)|$(grep -rc 'polyfill' "$TOP/$RI/luasrc" | awk -F: '{ n += $NF } END { print n }')" "0|0"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -152,6 +152,8 @@ The routerich-menu-class case renders the routerich main menu in node with
 stand-ins and checks the li classes (skipped without node).
 The routerich-icons case checks that the icons of the routerich manifest
 are shipped and that no unlinked browserconfig.xml is shipped.
+The routerich-polyfill case checks that the empty polyfill.min.js is neither
+shipped nor loaded by the routerich templates.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
