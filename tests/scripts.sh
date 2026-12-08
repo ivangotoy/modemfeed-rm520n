@@ -2539,5 +2539,10 @@ done)" ""
 new_case source-hash-sha256
 ok "MD5 source pins" "$(grep -l -E '^PKG_(MIRROR_)?MD5SUM' "$TOP"/packages/*/*/Makefile "$TOP"/luci/*/*/Makefile 2> /dev/null | sed "s|^$TOP/||" | tr '\n' ' ')" ""
 
+# package sources: fetched over https (mrtg and ethstatus used plain
+# http URLs)
+new_case source-url-https
+ok "plain http or git source URLs" "$(grep -n -E '^PKG_SOURCE_URL[:?]?=.*(http|git)://' "$TOP"/packages/*/*/Makefile "$TOP"/luci/*/*/Makefile 2> /dev/null | sed "s|^$TOP/||; s|:.*||" | tr '\n' ' ')" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
