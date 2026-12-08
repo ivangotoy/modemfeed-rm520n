@@ -2565,5 +2565,19 @@ else
 	echo "SKIP routerich-menu-class: no node"
 fi
 
+# luci-theme-routerich icons: the web app manifest that header.htm and
+# header_login.htm link named /android-icon-*.png at the web root (not
+# shipped; only icon/android-icon-192x192.png is), and icon/browserconfig.xml
+# (tiles that are not shipped either) was linked from no template. Every
+# manifest icon resolves, relative to the manifest, to a shipped file;
+# browserconfig.xml is shipped only with a msapplication-config link.
+new_case routerich-icons
+RI=luci/themes/luci-theme-routerich
+ok "manifest icons not shipped" "$(sed -n 's/.*"src": *"\(.*\)".*/\1/p' "$TOP/$RI/htdocs/luci-static/routerich/icon/manifest.json" | sed 's#\\/#/#g' | while IFS= read -r s; do
+	case "$s" in /*) f=$TOP/$RI/htdocs$s ;; *) f=$TOP/$RI/htdocs/luci-static/routerich/icon/$s ;; esac
+	[ -f "$f" ] || printf '%s ' "$s"
+done)" ""
+ok "unlinked browserconfig.xml" "$([ -f "$TOP/$RI/htdocs/luci-static/routerich/icon/browserconfig.xml" ] && ! grep -rqs msapplication-config "$TOP/$RI/luasrc" && echo shipped)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
