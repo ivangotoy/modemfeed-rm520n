@@ -43,10 +43,13 @@ endef
 
 define Build/Compile
 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) -std=c11 -Wall \
-		-I$(PKG_BUILD_DIR)/include $(PKG_BUILD_DIR)/src/*.c \
+		-I$(PKG_BUILD_DIR)/include -I$(STAGING_DIR)/usr/lib/libbrotli/include \
+		$(PKG_BUILD_DIR)/src/*.c \
 		-DVLESS_CORE_COMMIT='"git~$(PKG_GIT_COMMIT)"'\
 		-o $(PKG_BUILD_DIR)/vless-core \
-		$(TARGET_LDFLAGS) -lssl -lcrypto -lpthread -lz -lbrotlidec -lzstd
+		$(TARGET_LDFLAGS) -L$(STAGING_DIR)/usr/lib/libbrotli/lib \
+		-Wl,-rpath-link=$(STAGING_DIR)/usr/lib/libbrotli/lib \
+		-lssl -lcrypto -lpthread -lz -lbrotlidec -lzstd
 endef
 
 define Package/vless-core-cli/install

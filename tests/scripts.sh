@@ -2701,5 +2701,15 @@ new_case teleproxy-x86_64-flags
 TP8="$TOP/packages/net/teleproxy/patches/0008-x86_64-target-cpu.patch"
 ok "core2 line removed|target -march|CRC objects only" "$(grep -c '^-CFLAGS := $(COMMON_CFLAGS) -mpclmul -march=core2 -mfpmath=sse -mssse3 $(BITNESS_FLAGS)$' "$TP8" 2> /dev/null)|$(grep -c '^+CFLAGS := $(COMMON_CFLAGS) $(filter -march=% -mtune=%,$(CFLAGS)) $(BITNESS_FLAGS)$' "$TP8" 2> /dev/null)|$(grep -c '^+${OBJ}/src/common/crc32.o ${OBJ}/src/common/crc32c.o: CFLAGS += -mssse3 -mpclmul$' "$TP8" 2> /dev/null)" "1|1|1"
 
+# libbrotli: staged in the default include and library paths, it was
+# found by the configure of curl (feeds/packages, its default variant has
+# no --without-brotli), which then linked libbrotlidec without depending
+# on it and failed with "missing dependencies"; libbrotli is staged under
+# usr/lib/libbrotli and vless-core-cli, its user, looks there
+new_case libbrotli-private-staging
+LB="$TOP/packages/libs/libbrotli/Makefile"
+ok "InstallDev targets outside usr/lib/libbrotli" "$(awk '/^define Build\/InstallDev$/ { on = 1; next } on && /^endef$/ { on = 0 } on' "$LB" | grep -o '\$(1)/usr/[^ ]*' | grep -v '^\$(1)/usr/lib/libbrotli/' | tr '\n' ' ')" ""
+ok "vless-core-cli include|library|rpath-link" "$(grep -c -e '-I$(STAGING_DIR)/usr/lib/libbrotli/include' -e '-L$(STAGING_DIR)/usr/lib/libbrotli/lib' -e '-Wl,-rpath-link=$(STAGING_DIR)/usr/lib/libbrotli/lib' "$TOP/packages/net/vless-core-cli/Makefile")" 3
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

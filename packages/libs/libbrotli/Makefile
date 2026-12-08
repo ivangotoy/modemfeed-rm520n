@@ -36,11 +36,13 @@ CMAKE_OPTIONS += \
 	-DBROTLI_DISABLE_TESTS=ON \
 	-DBROTLI_BUILD_TOOLS=OFF
 
+# staged outside the default include and library paths: the configure
+# scripts of other packages (curl) would find it there and link it without
+# depending on it
 define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/brotli $(1)/usr/include/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbrotli*.so* $(1)/usr/lib/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libbrotli*.pc $(1)/usr/lib/pkgconfig/
+	$(INSTALL_DIR) $(1)/usr/lib/libbrotli/include $(1)/usr/lib/libbrotli/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/brotli $(1)/usr/lib/libbrotli/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbrotli*.so* $(1)/usr/lib/libbrotli/lib/
 endef
 
 define Package/libbrotli/install

@@ -170,6 +170,8 @@ The pkg-version-apk case checks that no PKG_VERSION has a hyphen, which
 apk does not accept.
 The teleproxy-x86_64-flags case checks that teleproxy on x86_64 is built
 for the target CPU, with SSSE3 and PCLMUL for the CRC objects only.
+The libbrotli-private-staging case checks that libbrotli is staged under
+usr/lib/libbrotli and that vless-core-cli builds against it there.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
