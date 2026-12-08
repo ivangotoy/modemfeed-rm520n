@@ -2634,5 +2634,31 @@ ok "socket 1: proxy" "$(grep '^yaml ' "$WORK/log")" 'yaml proxy: "socks5:///var/
 t2s_sock 1 ""
 ok "socket 1 without sockpath: errors" "$(grep -c -e '^error t2s0 CONFIGURE_FAILED$' -e '^available t2s0 0$' "$WORK/log")" 2
 
+# tun2socks t2s.sh getaddr: for a network prefix longer than /24 the /30 was
+# the network address plus up to 2^(32-prefix) - 1 blocks of 4, so it left
+# the network (198.51.100.0/28 gave up to .60/30). rand() is replaced by a
+# fixed value in a wrapper awk to get the lowest and the highest choice.
+new_case tun2socks-getaddr-prefix
+sed -n '/^getaddr() {$/,/^}$/p' "$TOP/packages/net/tun2socks/root/lib/netifd/proto/t2s.sh" > "$WORK/getaddr.sh"
+mkdir -p "$WORK/binr"
+cat > "$WORK/binr/awk" << 'END'
+#!/bin/sh
+n=$#
+for a; do
+	case "$a" in *'rand()'*) a=$(printf '%s\n' "$a" | sed "s/\([^s]\)rand()/\1$RAND/g") ;; esac
+	set -- "$@" "$a"
+done
+shift $n
+exec "$REAL_AWK" "$@"
+END
+chmod 755 "$WORK/binr/awk"
+t2s_net() { # RAND NETWORK
+	env -i PATH="$WORK/binr:$WORK/bin" RAND="$1" REAL_AWK="$WORK/bin/awk" "$SH" -c '. "$0"; getaddr "$1"' "$WORK/getaddr.sh" "$2" | sed -n 's/^GENIPNET=//p'
+}
+ok "/28 lowest|highest" "$(t2s_net 0 198.51.100.0/28)|$(t2s_net 0.999 198.51.100.0/28)" "198.51.100.0/30|198.51.100.12/30"
+ok "/26 lowest|highest" "$(t2s_net 0 198.51.100.64/26)|$(t2s_net 0.999 198.51.100.64/26)" "198.51.100.64/30|198.51.100.124/30"
+ok "/30|/32" "$(t2s_net 0.999 198.51.100.8/30)|$(t2s_net 0.999 198.51.100.9/32)" "198.51.100.8/30|198.51.100.8/30"
+ok "/24 highest" "$(t2s_net 0.999 198.51.100.0/24)" "198.51.100.252/30"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

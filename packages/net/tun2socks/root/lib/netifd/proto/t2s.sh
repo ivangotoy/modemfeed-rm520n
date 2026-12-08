@@ -102,11 +102,8 @@ getaddr() {
 		if (prefix <= 24) {
 			base4 = int(rand() * 64) * 4
 		} else {
-			bits = prefix - 24
-			max = bits > 0 ? 2^(8 - bits) - 1 : 0
-			base4 = o4 + (int(rand() * (max + 1)) * 4)
-			base4 = and(base4, 252)
-			if (base4 > 252) base4 = 252
+			if (prefix > 30) prefix = 30
+			base4 = and(o4, 256 - 2^(32 - prefix)) + int(rand() * 2^(30 - prefix)) * 4
 		}
 
 		net_ip = o1 "." r2 "." r3 "." base4
