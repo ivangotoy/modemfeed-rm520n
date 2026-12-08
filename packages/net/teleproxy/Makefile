@@ -25,7 +25,7 @@ define Package/$(PKG_NAME)
   SECTION:=net
   CATEGORY:=Network
   TITLE:=MTProxy OpenWRT package
-  DEPENDS:=+libopenssl +zlib +libatomic
+  DEPENDS:=@!TARGET_x86_legacy @!TARGET_x86_geode +libopenssl +zlib +libatomic
 endef
 
 define Package/$(PKG_NAME)/conffiles

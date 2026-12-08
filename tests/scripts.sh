@@ -2678,5 +2678,12 @@ rm -f "$WORK/log.curlrc"
 teleproxy_refresh ok
 ok "proxy without credentials" "$(sort -u "$WORK/log.curlrc" 2> /dev/null)" 'proxy = "socks5://192.0.2.10:1080"'
 
+# teleproxy on x86: patch 0007 builds for the target CPU but always adds
+# -mssse3 -mpclmul to the CRC objects, and their generic functions then use
+# SSE registers; the x86 legacy and geode subtargets have CPUs without SSE2
+# (OpenWrt x86/generic needs a Pentium 4), so the package is not offered there
+new_case teleproxy-x86-subtargets
+ok "DEPENDS excludes legacy|geode" "$(tr -d '\r' < "$TOP/packages/net/teleproxy/Makefile" | awk '/^  DEPENDS:=/ { d = $0 } END { print (d ~ /@!TARGET_x86_legacy/) "|" (d ~ /@!TARGET_x86_geode/) }')" "1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

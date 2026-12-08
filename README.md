@@ -164,6 +164,8 @@ The tun2socks-getaddr-seed case calls getaddr of t2s.sh 8 times in a row and
 checks that the generated /30s differ.
 The teleproxy-refresh-socks5 case runs teleproxy-config-refresh.sh with a
 SOCKS proxy without credentials and checks the proxy URL curl gets.
+The teleproxy-x86-subtargets case checks that teleproxy is not offered
+on the x86 subtargets whose CPUs lack SSE2.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
