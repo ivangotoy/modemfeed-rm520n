@@ -2498,5 +2498,11 @@ ok "fixed CPU flags|target -march|CRC objects only" "$(grep -c -e '-msse4' -e '-
 new_case asterisk-chan-quectel-source
 ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" "1|1"
 
+# asterisk-chan-quectel: GCC 14 and newer stop at at_response.c:1722
+# (char buffer passed as const uint16_t *); the patch backports the cast of
+# upstream commit 3d45c7f
+new_case asterisk-chan-quectel-gcc14
+ok "cast added" "$(cat "$TOP"/packages/telephony/asterisk-chan-quectel/patches/*.patch | grep -c '^+.*res = ucs2_to_utf8((const uint16_t\*)cusd, ')" 1
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

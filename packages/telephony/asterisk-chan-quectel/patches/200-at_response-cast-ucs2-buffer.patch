@@ -1,0 +1,17 @@
+From: OpenWrt Developer <builder@example.invalid>
+Subject: [PATCH] at_response: cast the UCS-2 buffer for GCC 14
+
+Backport of upstream commit 3d45c7f: GCC 14 and newer reject the char
+buffer as const uint16_t * (-Wincompatible-pointer-types is an error).
+
+--- a/at_response.c
++++ b/at_response.c
+@@ -1719,7 +1719,7 @@
+ 		}
+ 	} else if (dcs == 2) { // UCS-2
+ 		int cusd_nibbles = unhex(cusd, cusd);
+-		res = ucs2_to_utf8(cusd, (cusd_nibbles + 1) / 4, cusd_utf8_str, sizeof(cusd_utf8_str) - 1);
++		res = ucs2_to_utf8((const uint16_t*)cusd, (cusd_nibbles + 1) / 4, cusd_utf8_str, sizeof(cusd_utf8_str) - 1);
+ 	} else {
+ 		res = -1;
+ 	}
