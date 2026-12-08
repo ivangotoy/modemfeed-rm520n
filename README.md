@@ -142,6 +142,8 @@ The makefile-build-define-order case checks that no package Makefile
 defines a Build/ step before it includes package.mk.
 The geoip-range-check case checks that the range check of the -d CSV
 input of maxminddb-dump-country has no dead address family test.
+The kmod-nostdinc-passed case checks that a kernel module Makefile that
+sets NOSTDINC_FLAGS passes it to kbuild.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

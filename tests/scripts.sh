@@ -2526,5 +2526,13 @@ GP=packages/net/maxminddb-dump-country/patches
 ok "dead end_family lines" "$(cat "$TOP"/$GP/*.patch | grep -c '^+.*end_family')" "0"
 ok "range order check" "$(patch_added $GP/0002-geoip-accept-ip-prefix-country-lines-in-d-CSV-input.patch xt_geoip_build_maxmind.c | grep -c '^ *if(memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {$')" "1"
 
+# kernel module packages: NOSTDINC_FLAGS set in a package Makefile reaches
+# kbuild only on the KERNEL_MAKE line (crypto-hw-eip93-mt7621 set it and
+# never passed it)
+new_case kmod-nostdinc-passed
+ok "NOSTDINC_FLAGS set but not passed" "$(grep -l '^NOSTDINC_FLAGS' "$TOP"/packages/*/*/Makefile | while IFS= read -r m; do
+	grep -q 'NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)"' "$m" || printf '%s ' "${m#$TOP/}"
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

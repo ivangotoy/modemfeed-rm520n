@@ -34,10 +34,6 @@ define KernelPackage/crypto-hw-eip93-mt7621/description
   DES/3DES/AES in ECB/CBC modes, MD5/SHA1/SHA2 hashes and HMAC.
 endef
 
-NOSTDINC_FLAGS = \
-	-I$(PKG_BUILD_DIR) \
-	-I$(STAGING_DIR)/usr/include/mac80211-backport/uapi
-
 define Build/Compile
 	$(KERNEL_MAKE) $(PKG_JOBS) \
 		M="$(PKG_BUILD_DIR)" \
