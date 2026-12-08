@@ -135,7 +135,7 @@ interface and a MAC address, and checks the /wol line of the help text.
 The teleproxy-i386-flags case checks that the i386 build of teleproxy
 uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
 The asterisk-chan-quectel-source case checks that asterisk-chan-quectel
-has a commit pin and a mirror hash.
+has a commit pin, a mirror hash and a version apk accepts.
 The asterisk-chan-quectel-gcc14 case checks the GCC 14 cast patch of
 asterisk-chan-quectel.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests

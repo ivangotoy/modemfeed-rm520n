@@ -2497,6 +2497,9 @@ ok "fixed CPU flags|target -march|CRC objects only" "$(grep -c -e '-msse4' -e '-
 # fetches the GitHub archive instead (without one it does not try)
 new_case asterisk-chan-quectel-source
 ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" "1|1"
+# apk refuses a package version with "-" ("2.1-20220526-r1": package
+# version is invalid), so no package was made
+ok "PKG_VERSION valid for apk" "$(grep -c '^PKG_VERSION:=[0-9][0-9.]*$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" 1
 
 # asterisk-chan-quectel: GCC 14 and newer stop at at_response.c:1722
 # (char buffer passed as const uint16_t *); the patch backports the cast of
