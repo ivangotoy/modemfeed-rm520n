@@ -56,9 +56,6 @@ CONFIGURE_ARGS+= \
 		--with-astversion=20 \
 		--with-iconv=$(ICONV_PREFIX)/include
 
-TARGET_CFLAGS+= \
-	-I$(CHAN_quectel_AST_HEADERS)
-
 MAKE_FLAGS+=LD="$(TARGET_CC)"
 
 CONFIGURE_VARS += \

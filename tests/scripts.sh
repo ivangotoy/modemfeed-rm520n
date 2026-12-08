@@ -2500,6 +2500,10 @@ ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$
 # apk refuses a package version with "-" ("2.1-20220526-r1": package
 # version is invalid), so no package was made
 ok "PKG_VERSION valid for apk" "$(grep -c '^PKG_VERSION:=[0-9][0-9.]*$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" 1
+# -I$(CHAN_quectel_AST_HEADERS) of a variable nothing sets gave a bare
+# "-I", which took the next compiler flag (-Wno-old-style-declaration) as
+# an include directory
+ok "include of an unset variable" "$(grep -c 'CHAN_quectel_AST_HEADERS' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" 0
 
 # asterisk-chan-quectel: GCC 14 and newer stop at at_response.c:1722
 # (char buffer passed as const uint16_t *); the patch backports the cast of
