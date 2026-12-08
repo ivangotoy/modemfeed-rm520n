@@ -138,6 +138,8 @@ The asterisk-chan-quectel-source case checks that asterisk-chan-quectel
 has a commit pin, a mirror hash and a version apk accepts.
 The asterisk-chan-quectel-gcc14 case checks the GCC 14 cast patch of
 asterisk-chan-quectel.
+The makefile-build-define-order case checks that no package Makefile
+defines a Build/ step before it includes package.mk.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

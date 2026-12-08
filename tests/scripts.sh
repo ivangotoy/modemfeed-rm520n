@@ -2511,5 +2511,11 @@ ok "include of an unset variable" "$(grep -c 'CHAN_quectel_AST_HEADERS' "$TOP/pa
 new_case asterisk-chan-quectel-gcc14
 ok "cast added" "$(cat "$TOP"/packages/telephony/asterisk-chan-quectel/patches/*.patch | grep -c '^+.*res = ucs2_to_utf8((const uint16_t\*)cusd, ')" 1
 
+# a Build/* define before "include $(INCLUDE_DIR)/package.mk" is replaced
+# by package.mk (Build/Prepare=$(call Build/Prepare/Default,)), so it never
+# runs (asterisk-chan-quectel copied a src/ dir that does not exist)
+new_case makefile-build-define-order
+ok "Build/ defines before package.mk" "$(cd "$TOP" && for m in packages/*/*/Makefile luci/*/*/Makefile; do tr -d '\r' < "$m" | awk -v m="$m" '/^include \$\(INCLUDE_DIR\)\/package\.mk/ { exit } /^define Build\// { printf "%s ", m }'; done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
