@@ -2491,5 +2491,12 @@ new_case teleproxy-i386-flags
 grep '^+' "$TOP/packages/net/teleproxy/patches/0007-i386-sse-support.patch" > "$WORK/tp7"
 ok "fixed CPU flags|target -march|CRC objects only" "$(grep -c -e '-msse4' -e '-march=pentium4' "$WORK/tp7")|$(grep -c 'filter -march=% -mtune=%,$(CFLAGS)' "$WORK/tp7")|$(grep -c '^+${OBJ}/src/common/crc32.o ${OBJ}/src/common/crc32c.o: CFLAGS += -mssse3 -mpclmul$' "$WORK/tp7")" "0|1|1"
 
+# asterisk-chan-quectel: the source repository has CRLF files and
+# "* text eol=lf" in .gitattributes, so a git clone shows changed files and
+# the checkout of the pinned commit is refused; with a mirror hash the SDK
+# fetches the GitHub archive instead (without one it does not try)
+new_case asterisk-chan-quectel-source
+ok "commit pin and mirror hash" "$(grep -c '^PKG_SOURCE_VERSION:=[0-9a-f]\{40\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")|$(grep -c '^PKG_MIRROR_HASH:=[0-9a-f]\{64\}$' "$TOP/packages/telephony/asterisk-chan-quectel/Makefile")" "1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
