@@ -2685,5 +2685,13 @@ ok "proxy without credentials" "$(sort -u "$WORK/log.curlrc" 2> /dev/null)" 'pro
 new_case teleproxy-x86-subtargets
 ok "DEPENDS excludes legacy|geode" "$(tr -d '\r' < "$TOP/packages/net/teleproxy/Makefile" | awk '/^  DEPENDS:=/ { d = $0 } END { print (d ~ /@!TARGET_x86_legacy/) "|" (d ~ /@!TARGET_x86_geode/) }')" "1|1"
 
+# package versions: apk takes no "-" inside a version (it starts the
+# -rN release), so "make package" fails for such a package
+# (ndpi-netfilter had 2026.03.30-flow_info-4~<rev>)
+new_case pkg-version-apk
+ok "PKG_VERSION with a hyphen" "$(for m in "$TOP"/packages/*/*/Makefile "$TOP"/luci/*/*/Makefile; do
+	tr -d '\r' < "$m" | awk -v m="${m#$TOP/}" '/^PKG_VERSION:?=/ && index(substr($0, index($0, "=") + 1), "-") { printf "%s ", m }'
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
