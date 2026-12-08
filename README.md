@@ -132,6 +132,8 @@ The h2s-ui-no-socket case checks that the luci-proto-hev2socks form
 offers no Unix socket mode, which h2s.sh refuses.
 The telegrambot-wol case runs the /wol plugin with one word and with an
 interface and a MAC address, and checks the /wol line of the help text.
+The teleproxy-i386-flags case checks that the i386 build of teleproxy
+uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

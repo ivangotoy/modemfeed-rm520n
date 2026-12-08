@@ -2,12 +2,15 @@ Index: teleproxy/Makefile
 ===================================================================
 --- teleproxy.orig/Makefile
 +++ teleproxy/Makefile
-@@ -58,6 +58,8 @@ COMMON_LDFLAGS += $(EXTRA_LDFLAGS)
+@@ -58,6 +58,11 @@ COMMON_LDFLAGS += $(EXTRA_LDFLAGS)
  # Architecture-specific CFLAGS
  ifeq ($(ARCH), x86_64)
  CFLAGS := $(COMMON_CFLAGS) -mpclmul -march=core2 -mfpmath=sse -mssse3 $(BITNESS_FLAGS)
 +else ifeq ($(ARCH), i386)
-+CFLAGS := $(COMMON_CFLAGS) -mpclmul -march=pentium4 -mfpmath=sse -mssse3 -msse4.2 $(BITNESS_FLAGS)
++# the target CPU from the OpenWrt CFLAGS; only the CRC code uses SSSE3 and
++# PCLMUL, in functions it calls after a cpuid check
++CFLAGS := $(COMMON_CFLAGS) $(filter -march=% -mtune=%,$(CFLAGS)) $(BITNESS_FLAGS)
++${OBJ}/src/common/crc32.o ${OBJ}/src/common/crc32c.o: CFLAGS += -mssse3 -mpclmul
  else ifeq ($(ARCH), mipsel)
  CFLAGS := $(COMMON_CFLAGS) $(BITNESS_FLAGS) -march=mips32r2 -Wno-builtin-declaration-mismatch
  else

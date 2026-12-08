@@ -2484,5 +2484,12 @@ env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$WORK/wol.sh" br-lan 02:00:0
 ok "interface and MAC" "$(cat "$WORK/log")" "etherwake -D -i br-lan 02:00:00:00:00:01"
 ok "help text names the interface" "$(grep -c '^\*/wol <interface> <mac_address>\* ' "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot")" 1
 
+# teleproxy on i386: the whole program was built with -march=pentium4
+# -mssse3 -msse4.2 -mpclmul over the target's CPU, so generic code used
+# SSSE3/SSE4 on CPUs without them; only the cpuid-checked CRC code may
+new_case teleproxy-i386-flags
+grep '^+' "$TOP/packages/net/teleproxy/patches/0007-i386-sse-support.patch" > "$WORK/tp7"
+ok "fixed CPU flags|target -march|CRC objects only" "$(grep -c -e '-msse4' -e '-march=pentium4' "$WORK/tp7")|$(grep -c 'filter -march=% -mtune=%,$(CFLAGS)' "$WORK/tp7")|$(grep -c '^+${OBJ}/src/common/crc32.o ${OBJ}/src/common/crc32c.o: CFLAGS += -mssse3 -mpclmul$' "$WORK/tp7")" "0|1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
