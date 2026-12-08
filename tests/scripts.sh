@@ -2534,5 +2534,10 @@ ok "NOSTDINC_FLAGS set but not passed" "$(grep -l '^NOSTDINC_FLAGS' "$TOP"/packa
 	grep -q 'NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)"' "$m" || printf '%s ' "${m#$TOP/}"
 done)" ""
 
+# package sources: a source file is pinned by a sha256 PKG_HASH; the SDK
+# only warns on the deprecated MD5 pin (mrtg had PKG_MD5SUM)
+new_case source-hash-sha256
+ok "MD5 source pins" "$(grep -l -E '^PKG_(MIRROR_)?MD5SUM' "$TOP"/packages/*/*/Makefile "$TOP"/luci/*/*/Makefile 2> /dev/null | sed "s|^$TOP/||" | tr '\n' ' ')" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

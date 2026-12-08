@@ -13,8 +13,8 @@ PKG_VERSION:=2.17.10
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
-PKG_SOURCE_URL:=http://oss.oetiker.ch/mrtg/pub/
-PKG_MD5SUM:=ab1c14acc9af4221f459707339f361b3
+PKG_SOURCE_URL:=https://oss.oetiker.ch/mrtg/pub/
+PKG_HASH:=c7f11cb5e217a500d87ee3b5d26c58a8652edbc0d3291688bb792b010fae43ac
 
 PKG_INSTALL:=1
 PKG_FIXUP:=autoreconf
