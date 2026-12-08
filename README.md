@@ -140,6 +140,8 @@ The asterisk-chan-quectel-gcc14 case checks the GCC 14 cast patch of
 asterisk-chan-quectel.
 The makefile-build-define-order case checks that no package Makefile
 defines a Build/ step before it includes package.mk.
+The geoip-range-check case checks that the range check of the -d CSV
+input of maxminddb-dump-country has no dead address family test.
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.

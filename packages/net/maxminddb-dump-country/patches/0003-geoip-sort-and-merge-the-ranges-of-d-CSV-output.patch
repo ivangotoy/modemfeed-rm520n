@@ -17,7 +17,7 @@ overlapping and adjacent ranges merged.
  1 file changed, 99 insertions(+)
 
 diff --git a/xt_geoip_build_maxmind.c b/xt_geoip_build_maxmind.c
-index 0c81d58..1808410 100644
+index f99d532..cf8f9d9 100644
 --- a/xt_geoip_build_maxmind.c
 +++ b/xt_geoip_build_maxmind.c
 @@ -412,6 +412,103 @@ static int dbip_write_range(int family, const uint8_t *start,
@@ -124,7 +124,7 @@ index 0c81d58..1808410 100644
  static int dbip_csv_dump(const char *path)
  {
      FILE *input;
-@@ -568,6 +665,8 @@ malformed:
+@@ -566,6 +663,8 @@ malformed:
          result = -1;
      }
      fclose(input);

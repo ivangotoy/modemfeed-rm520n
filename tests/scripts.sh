@@ -2517,5 +2517,14 @@ ok "cast added" "$(cat "$TOP"/packages/telephony/asterisk-chan-quectel/patches/*
 new_case makefile-build-define-order
 ok "Build/ defines before package.mk" "$(cd "$TOP" && for m in packages/*/*/Makefile luci/*/*/Makefile; do tr -d '\r' < "$m" | awk -v m="$m" '/^include \$\(INCLUDE_DIR\)\/package\.mk/ { exit } /^define Build\// { printf "%s ", m }'; done)" ""
 
+# maxminddb-dump-country -d (patches/0001-0003): the range check of a
+# start_ip,end_ip line set end_family = family and then tested
+# end_family != family, a test that is never true; inet_pton(family, ...)
+# already rejects an end address of the other family
+new_case geoip-range-check
+GP=packages/net/maxminddb-dump-country/patches
+ok "dead end_family lines" "$(cat "$TOP"/$GP/*.patch | grep -c '^+.*end_family')" "0"
+ok "range order check" "$(patch_added $GP/0002-geoip-accept-ip-prefix-country-lines-in-d-CSV-input.patch xt_geoip_build_maxmind.c | grep -c '^ *if(memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {$')" "1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

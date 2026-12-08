@@ -12,11 +12,11 @@ family (0..32 / 0..128).
 
 Signed-off-by: OpenWrt Developer <builder@example.invalid>
 ---
- xt_geoip_build_maxmind.c | 90 ++++++++++++++++++++++++++++++----------
- 1 file changed, 67 insertions(+), 23 deletions(-)
+ xt_geoip_build_maxmind.c | 86 ++++++++++++++++++++++++++++++----------
+ 1 file changed, 65 insertions(+), 21 deletions(-)
 
 diff --git a/xt_geoip_build_maxmind.c b/xt_geoip_build_maxmind.c
-index eeb6bae..0c81d58 100644
+index ef5f9e0..f99d532 100644
 --- a/xt_geoip_build_maxmind.c
 +++ b/xt_geoip_build_maxmind.c
 @@ -332,6 +332,8 @@ void p_dump(int l, uint8_t *path, MMDB_entry_s *e) {
@@ -108,7 +108,7 @@ index eeb6bae..0c81d58 100644
          if(inet_pton(AF_INET, field[0], start) == 1)
              family = AF_INET;
          else if(inet_pton(AF_INET6, field[0], start) == 1)
-@@ -485,19 +517,31 @@ static int dbip_csv_dump(const char *path)
+@@ -485,17 +517,29 @@ static int dbip_csv_dump(const char *path)
              break;
          }
  
@@ -118,9 +118,7 @@ index eeb6bae..0c81d58 100644
 -            result = -1;
 -            break;
 -        }
--        end_family = family;
--        if(end_family != family ||
--           memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {
+-        if(memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {
 -            fprintf(stderr, "Invalid IP range on DB-IP CSV line %lu\n",
 -                    lineno);
 -            result = -1;
@@ -142,9 +140,7 @@ index eeb6bae..0c81d58 100644
 +                result = -1;
 +                break;
 +            }
-+            end_family = family;
-+            if(end_family != family ||
-+               memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {
++            if(memcmp(start, end, family == AF_INET ? 4 : 16) > 0) {
 +                fprintf(stderr, "Invalid IP range on DB-IP CSV line %lu\n",
 +                        lineno);
 +                result = -1;
@@ -153,7 +149,7 @@ index eeb6bae..0c81d58 100644
          }
  
          if(dbip_write_range(family, start, end, country, cind)) {
-@@ -560,7 +604,7 @@ void tree_walk(int rn,int l, uint8_t *path) {
+@@ -558,7 +602,7 @@ void tree_walk(int rn,int l, uint8_t *path) {
  
  void usage(void) {
      printf("%s [-4] [-6] [-v] [-c] [-d dbip.csv] [-N ASNUM|string ][-A all|asnum[,asnum...]] [-o outputdir] [file.mmdb]\n",progname);
