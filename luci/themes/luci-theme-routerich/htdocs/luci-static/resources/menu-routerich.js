@@ -88,7 +88,7 @@ return baseclass.extend({
 
       if (isActive) {
         ul.classList.add('active');
-        slideClass += ' active';
+        slideClass = slideClass ? slideClass + ' active' : 'active';
         menuClass += ' active';
       }
 

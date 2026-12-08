@@ -2544,5 +2544,26 @@ ok "MD5 source pins" "$(grep -l -E '^PKG_(MIRROR_)?MD5SUM' "$TOP"/packages/*/*/M
 new_case source-url-https
 ok "plain http or git source URLs" "$(grep -n -E '^PKG_SOURCE_URL[:?]?=.*(http|git)://' "$TOP"/packages/*/*/Makefile "$TOP"/luci/*/*/Makefile 2> /dev/null | sed "s|^$TOP/||; s|:.*||" | tr '\n' ' ')" ""
 
+# luci-theme-routerich menu: the li of an active menu entry without a
+# submenu got the class "null active" (slideClass was null for it). The
+# main menu is rendered in node with stand-ins (skipped without node).
+new_case routerich-menu-class
+if command -v node > /dev/null 2>&1; then
+	ok "li classes" "$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const E = (tag, attrs) => ({ attrs: attrs || {}, children: [], classList: { add() {} }, appendChild(c) { this.children.push(c); } });
+		const document = { querySelector: () => ({ appendChild() {}, style: {} }) };
+		const tree = { name: "admin", children: {
+			status: { title: "Status", children: { overview: { title: "Overview" } } },
+			network: { title: "Network" }, system: { title: "System" } } };
+		const ui = { createHandlerFn: () => null, menu: { getChildren: n => Object.keys(n.children || {}).map(k => Object.assign({ name: k }, n.children[k])) } };
+		const L = { env: { dispatchpath: [ "admin", "network" ] }, url: (...a) => a.join("/") };
+		const menu = new Function("baseclass", "ui", "E", "L", "_", "document", src)({ extend: o => o }, ui, E, L, s => s, document);
+		console.log(menu.renderMainMenu(tree, "admin", 0).children.map(li => li.attrs.class).join("|"));
+	' "$TOP/luci/themes/luci-theme-routerich/htdocs/luci-static/resources/menu-routerich.js")" "slide|active|"
+else
+	echo "SKIP routerich-menu-class: no node"
+fi
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

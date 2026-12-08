@@ -148,6 +148,8 @@ The source-hash-sha256 case checks that no package pins its source
 with an MD5 sum.
 The source-url-https case checks that no package fetches its source
 over plain http or git.
+The routerich-menu-class case renders the routerich main menu in node with
+stand-ins and checks the li classes (skipped without node).
 `sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
 and the script tests in the `alpine:3.22` container (busybox ash and awk)
 without network access.
