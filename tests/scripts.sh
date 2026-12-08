@@ -2693,5 +2693,13 @@ ok "PKG_VERSION with a hyphen" "$(for m in "$TOP"/packages/*/*/Makefile "$TOP"/l
 	tr -d '\r' < "$m" | awk -v m="${m#$TOP/}" '/^PKG_VERSION:?=/ && index(substr($0, index($0, "=") + 1), "-") { printf "%s ", m }'
 done)" ""
 
+# teleproxy on x86_64: upstream builds the whole program with -march=core2
+# -mssse3 -mpclmul, so generic code (generate_public_key, obfs2_parse_header
+# and others) used SSSE3 on x86-64 CPUs without it; patches/0008 builds for
+# the target CPU and gives the cpuid-checked CRC objects -mssse3 -mpclmul
+new_case teleproxy-x86_64-flags
+TP8="$TOP/packages/net/teleproxy/patches/0008-x86_64-target-cpu.patch"
+ok "core2 line removed|target -march|CRC objects only" "$(grep -c '^-CFLAGS := $(COMMON_CFLAGS) -mpclmul -march=core2 -mfpmath=sse -mssse3 $(BITNESS_FLAGS)$' "$TP8" 2> /dev/null)|$(grep -c '^+CFLAGS := $(COMMON_CFLAGS) $(filter -march=% -mtune=%,$(CFLAGS)) $(BITNESS_FLAGS)$' "$TP8" 2> /dev/null)|$(grep -c '^+${OBJ}/src/common/crc32.o ${OBJ}/src/common/crc32c.o: CFLAGS += -mssse3 -mpclmul$' "$TP8" 2> /dev/null)" "1|1|1"
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
