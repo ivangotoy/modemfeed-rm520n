@@ -2586,5 +2586,14 @@ new_case routerich-polyfill
 RI=luci/themes/luci-theme-routerich
 ok "polyfill shipped|loaded" "$([ -f "$TOP/$RI/htdocs/luci-static/routerich/js/polyfill.min.js" ] && echo 1 || echo 0)|$(grep -rc 'polyfill' "$TOP/$RI/luasrc" | awk -F: '{ n += $NF } END { print n }')" "0|0"
 
+# LuCI themes: luci-base header.ut includes the theme header and then loads
+# luci.js itself (and runs "L = new LuCI(...)"); the routerich header loaded
+# luci.js a second time (another URL, so another download and run). No
+# theme header loads luci.js.
+new_case themes-luci-js-once
+ok "theme headers loading luci.js" "$(find "$TOP/luci/themes" -name 'header*.htm' -o -name 'header*.ut' | sort | while IFS= read -r f; do
+	grep -q '/luci\.js' "$f" && printf '%s ' "${f#"$TOP"/}"
+done)" ""
+
 echo "other script tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
