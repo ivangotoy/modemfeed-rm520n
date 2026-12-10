@@ -2,7 +2,7 @@
 # Offline checks for this feed. Run from anywhere:
 #   sh tests/run.sh            host: syntax checks + parser tests
 #   sh tests/run.sh --busybox  same shell checks and parser tests inside
-#                              alpine:3.22 (busybox ash/awk), no network
+#                              alpine:latest (busybox ash/awk), no network
 # Syntax checks: sh -n / bash -n by shebang (init.d, uci-defaults and
 # hotplug.d files and the sourced modeminfo vendor scripts count as sh),
 # node --check for .js, JSON.parse for .json, luac -p for Lua when available.
@@ -78,7 +78,7 @@ if [ "${1:-}" = "--busybox" ]; then
 	scratch=$(mktemp -d) || exit 2
 	git ls-files | classify > "$scratch/files"
 	docker run --rm --network none -u "$(id -u):$(id -g)" -e TMPDIR=/scratch \
-		-v "$TOP":/w:ro -v "$scratch":/scratch alpine:3.22 \
+		-v "$TOP":/w:ro -v "$scratch":/scratch alpine:latest \
 		sh /w/tests/run.sh --inside-busybox /scratch/files
 	rc=$?
 	rm -rf "$scratch"
