@@ -372,6 +372,9 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WOR
 	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
 ok "telegram plugin NR line" "$(grep -c '^\*NR:\* n78 ARFCN 627264 PCI 456$' "$WORK/out")" 1
 ok "telegram plugin NR signal line" "$(grep -c '^\*NR RSRP/RSRQ/SINR:\* -90dBm/-11dB/20dB$' "$WORK/out")" 1
+# EN-DC keeps the LTE lines of the anchor cell (it printed the 2G/3G
+# RSSI and LAC/CID lines)
+ok "telegram plugin EN-DC LTE lines" "$(grep -c -e '^\*RSSI/RSRP:\* -67dBm/-95dBm$' -e '^\*RSRQ/SINR:\* -11dB/4dB$' -e '^\*eNBID-Cell/PCI:\* 43969-47/123$' "$WORK/out")|$(grep -c '^\*LAC/CID:' "$WORK/out")" "3|0"
 ok "telegram plugin asks for the NR keys" "$(grep -c "NR_RSRP=\$\['modem'\]\[0\]\['nr_rsrp'\] .*NR_PCI=\$\['modem'\]\[0\]\['nr_pci'\]" "$WORK/log")" 1
 fi
 

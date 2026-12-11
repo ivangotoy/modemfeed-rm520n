@@ -42,7 +42,7 @@ for s in ${SECTIONS}; do
 	echo -ne "*Modem $(($s+1))*\n"
 	echo -ne "*Device:* $DEVICE\n*Operator:* $COPS 📶${PERS}% $MODE\n"
 	case $MODE in
-		LTE)
+		LTE|LTE+NR)
 			if [ $CA -ge 1 ]; then
 				CA="$(($CA+1))xCA"
 				BAND="${SC}${SB}"
