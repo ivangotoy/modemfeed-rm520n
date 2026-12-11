@@ -2616,6 +2616,25 @@ ok "stopped VM declared" "$(grep -c '^instance qemu-vm1$' "$WORK/qv-stopped")|$(
 # procd keeps an instance running only when its command is unchanged
 ok "same instance params when running" "$(grep -c '^param command .*qemu-system-x86_64' "$WORK/qv-running")|$(grep '^param ' "$WORK/qv-running" | cksum)" "1|$(grep '^param ' "$WORK/qv-stopped" | cksum)"
 
+# qemu-vms start_vm: the disk image and the CD-ROM image reach QEMU as one
+# argument each, and a "," in the disk path is doubled (QEMU's escape in
+# -drive); a blank split the path and a "," started a new -drive option
+new_case qemu-vms-image-paths
+for bus in virtio scsi; do
+	env -i PATH="$WORK/bin" BUS=$bus "$SH" -c '
+		STATUS_DIR=$1; LOG_DIR=$1
+		logger() { :; }
+		config_get() { case $3 in image) eval "$1=\"/mnt/vm disk,1.img\"";; cdrom) eval "$1=\"/mnt/iso dir/x,y.iso\"";; disk_bus) eval "$1=\$BUS";; display_type) eval "$1=serial";; vnc_port|vnc_password_file) eval "$1=";; *) eval "$1=\${4:-v}";; esac; }
+		config_get_bool() { eval "$1=1"; }
+		config_list_foreach() { :; }
+		procd_open_instance() { :; }
+		procd_set_param() { [ "$1" = command ] && for a; do echo "$a"; done; }; procd_close_instance() { :; }
+		. "$0"; start_vm vm1' "$WORK/qvinit.sh" "$WORK/qvs" 2>&1 | grep -A1 -e '^-drive$' -e '^-cdrom$' -e '^-device$' | grep -v '^--$' | tr '\n' '|'
+	echo
+done > "$WORK/out"
+ok "virtio disk and cdrom arguments" "$(sed -n 1p "$WORK/out")" "-drive|file=/mnt/vm disk,,1.img,if=virtio|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
+ok "scsi disk arguments" "$(sed -n 2p "$WORK/out")" "-device|virtio-scsi-pci,id=scsi0|-drive|file=/mnt/vm disk,,1.img,if=none,id=drive0|-device|scsi-hd,drive=drive0,bus=scsi0.0|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
+
 # qemu-vms USB passthrough: _unbind_usb_host records the driver of the
 # device and of each interface before it unbinds them, so that
 # release_usb_passthrough can bind them back (nothing was recorded, and

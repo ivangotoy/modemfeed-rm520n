@@ -267,34 +267,34 @@ build_diskargs() {
 
 	config_get bus "$cfg" disk_bus "virtio"
 
+	# disk_drive is one argument of -drive: a "," in the path is doubled
+	# (QEMU's escape) and the path may hold blanks
+	image="$(printf '%s' "$image" | sed 's/,/,,/g')"
 	disk_controller_opts=""
-	disk_opts=""
+	disk_dev_opts=""
 
 	case "$bus" in
 		virtio)
-			#disk_opts="-drive file=$image,format=raw,if=virtio"
-			disk_opts="-drive file=$image,if=virtio"
+			disk_drive="file=$image,if=virtio"
 			;;
 		ide)
 			# Widest guest compatibility (old Windows/DOS/legacy kernels
 			# without virtio drivers), at some cost to I/O throughput.
-			#disk_opts="-drive file=$image,format=$format,if=ide"
-			disk_opts="-drive file=$image,if=ide"
+			disk_drive="file=$image,if=ide"
 			;;
 		scsi)
 			disk_controller_opts="-device virtio-scsi-pci,id=scsi0"
-			#disk_opts="-drive file=$image,format=$format,if=none,id=drive0 -device scsi-hd,drive=drive0,bus=scsi0.0"
-			disk_opts="-drive file=$image,if=none,id=drive0 -device scsi-hd,drive=drive0,bus=scsi0.0"
+			disk_drive="file=$image,if=none,id=drive0"
+			disk_dev_opts="-device scsi-hd,drive=drive0,bus=scsi0.0"
 			;;
 		sata|ahci)
 			disk_controller_opts="-device ahci,id=ahci0"
-			#disk_opts="-drive file=$image,format=$format,if=none,id=drive0 -device ide-hd,drive=drive0,bus=ahci0.0"
-			disk_opts="-drive file=$image,if=none,id=drive0 -device ide-hd,drive=drive0,bus=ahci0.0"
+			disk_drive="file=$image,if=none,id=drive0"
+			disk_dev_opts="-device ide-hd,drive=drive0,bus=ahci0.0"
 			;;
 		*)
 			logger -t qemu-vms "WARNING: VM '$cfg' has unknown disk_bus '$bus', falling back to virtio"
-			#disk_opts="-drive file=$image,format=$format,if=virtio"
-			disk_opts="-drive file=$image,if=virtio"
+			disk_drive="file=$image,if=virtio"
 			host_log "$cfg" "WARNING: unknown disk_bus '$bus', falling back to virtio"
 			;;
 	esac
@@ -349,9 +349,6 @@ start_vm() {
 	local pci_opts=""
 	config_list_foreach "$cfg" pci_passthrough _add_pci
 
-	local cdrom_opts=""
-	[ -n "$cdrom" ] && cdrom_opts="-cdrom $cdrom"
-
 	local usb_controller_opts=""
 	[ "$usb_needed" = "1" ] && usb_controller_opts="-device qemu-xhci,id=usb-bus0"
 
@@ -403,8 +400,8 @@ start_vm() {
 	procd_set_param command /usr/libexec/qemu-vms/run-with-log.sh "$LOG_DIR/$cfg.log" \
 		/usr/bin/qemu-system-x86_64 \
 		-enable-kvm -cpu "$cpu" -smp "$smp" -m "${memory}M" \
-		$disk_controller_opts $disk_opts \
-		$device_opts $netdev_opts $pci_opts $cdrom_opts $usb_controller_opts $usb_opts $vnc_opts $custom_opts \
+		$disk_controller_opts -drive "$disk_drive" $disk_dev_opts \
+		$device_opts $netdev_opts $pci_opts ${cdrom:+-cdrom "$cdrom"} $usb_controller_opts $usb_opts $vnc_opts $custom_opts \
 		-device virtio-rng-pci \
 		-machine $machine \
 		-chardev socket,id=con0,path="$console_sock",server=on,wait=off,logfile="$console_log",logappend=on \
