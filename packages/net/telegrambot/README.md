@@ -7,35 +7,35 @@ Telegram bot for routers with OpenWrt. It answers commands from one chat
 
 Built into the daemon:
 
-  - */start*, */help*: the short command list
-  - */reboot*: reboot the router (refused in the first 180 s after boot)
-  - */wol <interface> <mac_address>*: wake on LAN (needs `etherwake`)
-  - */loc*: the GPS location of the modem (needs ModemManager, `mmcli`)
+  - `/start`, `/help`: the short command list
+  - `/reboot`: reboot the router (refused in the first 180 s after boot)
+  - `/wol <interface> <mac_address>`: wake on LAN (needs `etherwake`)
+  - `/loc`: the GPS location of the modem (needs ModemManager, `mmcli`)
 
 Plugins (`/usr/lib/telegrambot/plugins`, one script per command):
 
-  - */memory*: RAM info
-  - */uptime*: uptime and load
-  - */kernel*: `uname -a`
-  - */leases*: current DHCP leases
-  - */netstat*: TCP/UDP connections in state ESTABLISHED, CLOSED or TIME_WAIT
-  - */ifconfig <interface>*: one interface
-  - */ping <host>*: Up or Down
-  - */wanip*: the public IP address (asks resolver1.opendns.com)
-  - */wll_list*: wifi clients of wlan0 and wlan1 (needs `iw`)
-  - */wifi_list*: wifi interfaces, rate and quality (needs `iwinfo`)
-  - */swports_list*: switch port states (needs `swconfig`)
-  - */uci show [config]*, */uci get <config.section.option>*: uci values;
+  - `/memory`: RAM info
+  - `/uptime`: uptime and load
+  - `/kernel`: `uname -a`
+  - `/leases`: current DHCP leases
+  - `/netstat`: TCP/UDP connections in state ESTABLISHED, CLOSED or TIME_WAIT
+  - `/ifconfig <interface>`: one interface
+  - `/ping <host>`: Up or Down
+  - `/wanip`: the public IP address (asks resolver1.opendns.com)
+  - `/wll_list`: wifi clients of wlan0 and wlan1 (needs `iw`)
+  - `/wifi_list`: wifi interfaces, rate and quality (needs `iwinfo`)
+  - `/swports_list`: switch port states (needs `swconfig`)
+  - `/uci show [config]`, `/uci get <config.section.option>`: uci values;
     keys, passwords, tokens, the SIM PIN, the VLESS URI and the user part
     of proxy URLs print as `***`
-  - */opkg update|list <pkg>|list-installed|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help*:
+  - `/opkg update|list <pkg>|list-installed|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help`:
     packages with opkg, or with apk on OpenWrt 25.12 and newer; on apk
     `run-upgrade` is refused (use LuCI Attended Sysupgrade or owut)
-  - */plugins*: the installed plugins
-  - */modeminfo*: modem status, installed with the modeminfo package
+  - `/plugins`: the installed plugins
+  - `/modeminfo`: modem status, installed with the modeminfo package
 
 Any other executable `<name>.sh` in the plugins directory answers
-*/<name>*; the words after the command are its arguments.
+`/<name>`; the words after the command are its arguments.
 
 A reply longer than 4096 characters (the Telegram limit of one message)
 arrives in several messages. A reply Telegram refuses as Markdown is sent

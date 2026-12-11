@@ -150,7 +150,7 @@ C compiler; they are skipped without them.
 - luci-app-smstools3:
   - The smstools3.user case reads the sender from the From: header only.
   - The smscommand case checks the optional secret word of the root phone
-    section ("<secret> <command>").
+    section (`<secret> <command>`).
 - luci-app-ota: the ota.sh check case runs two checks against a stub wget
   (the second sees the newer server files).
 - openvpn: the openvpn-dns-hotplug case runs 90-dns up and down with the
