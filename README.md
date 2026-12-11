@@ -79,16 +79,22 @@ scripts (`tests/modeminfo.sh`):
 - The huawei-monsc-arfcn case checks that HUAWEI takes the channel from
   ^MONSC when the modem gives no ^HFREQINFO.
 - The simcom-bwca case checks that SIMCOM sets BWCA to the aggregated
-  bandwidth only.
+  bandwidth only and lteca to the number of secondary cells.
 - The simcom-quoted-cell case checks that SIMCOM strips the quotes of the
   +CEREG TAC and cell ID (LAC, CID, eNB ID and cell).
 - The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
   the LAC and CID fields of +CREG.
 - The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
-  "^CELLINFO: LTE," answer.
+  "^CELLINFO: LTE," answer (lteca 0 for one carrier), and the meiglink-ca
+  case that two "SCC" lines give lteca 2 and their bands.
+- lteca is the number of secondary cells in every script: the
+  quectel-rm520n cases check 0 for one carrier, 2 for EN-DC with an LTE
+  and an NR secondary cell, and 1 for 5G SA with one secondary cell.
 - The ch-to-band-rows case checks the ch_to_band rows of B5, B12, B26, B29,
   B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
-  ranges.
+  ranges, that its NR rows are the NR_BANDS rows of the modeminfo
+  Network page (main.js) in the same order, and that the first matching
+  row wins in every awk (NR-ARFCN 428000 is n1).
 
 Tests of other packages' scripts with stub commands (`tests/scripts.sh`).
 Its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
