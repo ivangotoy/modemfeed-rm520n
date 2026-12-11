@@ -1,48 +1,78 @@
 # Openwrt Telegram Bot
 
-Telegram bot for router with firmware Lede/Openwrt.
+Telegram bot for routers with OpenWrt. It answers commands from one chat
+(`chat_id`) and leaves any other chat that writes to it.
 
-## Implemented functions (Commands via Telegram message)
+## Commands
 
-  - */memory* return RAM info
-  - */wll_list* wifi clients
-  - */wifi_list* wifi info
-  - */reboot* reboot the device
-  - */wol <interface> <mac_address>* wake on lan over the Internet
-  - */wanip* WAN ip address
-  - */<script_name>* any scripts in the `plugins` directory
+Built into the daemon:
 
-## Prerequisites
+  - */start*, */help*: the short command list
+  - */reboot*: reboot the router (refused in the first 180 s after boot)
+  - */wol <interface> <mac_address>*: wake on LAN (needs `etherwake`)
+  - */loc*: the GPS location of the modem (needs ModemManager, `mmcli`)
 
-Telegram bot run under Lede or Openwrt firmware than the first prerequisite is to have Lede/Openwrt installed.
+Plugins (`/usr/lib/telegrambot/plugins`, one script per command):
 
-Second prerequisite is to have `curl` package installed. You can do this with command `opkg update && opkg install curl`.
+  - */memory*: RAM info
+  - */uptime*: uptime and load
+  - */kernel*: `uname -a`
+  - */leases*: current DHCP leases
+  - */netstat*: TCP/UDP connections in state ESTABLISHED, CLOSED or TIME_WAIT
+  - */ifconfig <interface>*: one interface
+  - */ping <host>*: Up or Down
+  - */wanip*: the public IP address (asks resolver1.opendns.com)
+  - */wll_list*: wifi clients of wlan0 and wlan1 (needs `iw`)
+  - */wifi_list*: wifi interfaces, rate and quality (needs `iwinfo`)
+  - */swports_list*: switch port states (needs `swconfig`)
+  - */uci show [config]*, */uci get <config.section.option>*: uci values;
+    keys, passwords, tokens, the SIM PIN, the VLESS URI and the user part
+    of proxy URLs print as `***`
+  - */opkg update|list <pkg>|list-installed|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help*:
+    packages with opkg, or with apk on OpenWrt 25.12 and newer; on apk
+    `run-upgrade` is refused (use LuCI Attended Sysupgrade or owut)
+  - */plugins*: the installed plugins
+  - */modeminfo*: modem status, installed with the modeminfo package
 
-## Installation Steps
+Any other executable `<name>.sh` in the plugins directory answers
+*/<name>*; the words after the command are its arguments.
 
-### Step one:
+A reply longer than 4096 characters (the Telegram limit of one message)
+arrives in several messages. A reply Telegram refuses as Markdown is sent
+again as plain text.
 
-- Get your chat_id of Telegram. If you don't know what is your chat_id you can use bot @get_id_bot.
+## Installation
 
-- Get a bot token and start your bot. If you don't know how get it you can use bot @BotFather. Send him /newbot command , name of your new bot and a username. Get the returned string "Use this token to access the HTTP API:" 
+The package depends on `curl` and `ca-bundle`. Install it with
+`apk add telegrambot` (OpenWrt 25.12 and newer) or
+`opkg update && opkg install telegrambot`.
 
-### Step two:
-
-Install Package  [telegrambot_0.0.3-1_all.ipk](http://openwrt.132lan.ru/packages/packages-19.07/mipsel_24kc/packages/telegrambot_0.0.3-1_all.ipk) of your Lede/Openwrt system.
-
-### Step three:
-
-Set your variables (bot token and chat id) in `telegrambot` file under `/etc/config/` dir.
+1. Get your chat_id, for example from the bot @get_id_bot.
+2. Create a bot with @BotFather (/newbot) and copy the token it returns
+   ("Use this token to access the HTTP API").
+3. Set both in `/etc/config/telegrambot` and start the service:
 
 ```sh
 uci set telegrambot.config.bot_token='[PUT YOUR BOT TOKEN HERE]'
 uci set telegrambot.config.chat_id='[PUT YOUR CHAT ID HERE]'
-
 uci commit telegrambot
+/etc/init.d/telegrambot restart
 ```
 
-Start `telegrambot` service with commands:
+## Options
 
-```/etc/init.d/telegrambot restart```
+Section `telegrambot.config` (type `telegram_bot`):
 
-Enjoy your bot!
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `bot_token` | (none) | bot token from @BotFather; the bot does not start without it |
+| `chat_id` | (none) | the only chat the bot answers |
+| `enabled` | on | `0` stops the bot |
+| `server` | `https://api.telegram.org` | Bot API server |
+| `timeout` | `30` | long poll timeout of getUpdates, seconds |
+| `polling_time` | `1` | pause between two polls, seconds |
+| `plugins` | `/usr/lib/telegrambot/plugins` | plugins directory |
+| `log_file` | `/dev/null` | file that gets the Bot API answer of the last message sent |
+
+The config file holds the bot token and is installed readable by root
+only.
