@@ -1524,6 +1524,14 @@ chmod 755 "$WORK/bin9/pgrep"
 : > "$WORK/log"
 env -i PATH="$WORK/bin9:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '. "$0"; start; wait' "$WORK/ccinit" > /dev/null 2>&1
 ok "start with the daemon running" "$(grep -c '^daemon-started$' "$WORK/log")" 0
+# stop ends the loop and the cellled.sh run it started (the run kept
+# setting the LEDs after stop); kill is a recording shell function, pgrep
+# a stub answering one pid per pattern
+sed -i.bak "s#/etc/init.d/led start#echo led-start >> \"\$STUB_LOG\"#" "$WORK/ccinit"
+printf '#!/bin/sh\ncase "$2" in\n/usr/bin/cellled) echo 4243 ;;\n/usr/share/cellled.sh) echo 4250 ;;\nesac\n' > "$WORK/bin9/pgrep"
+: > "$WORK/log"
+env -i PATH="$WORK/bin9:$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c 'kill() { echo "kill $*" >> "$STUB_LOG"; }; . "$0"; stop' "$WORK/ccinit" > /dev/null 2>&1
+ok "stop: signals and LED reset" "$(tr '\n' '|' < "$WORK/log")" "kill 4243|kill 4250|led-start|"
 
 # Lua helpers that build shell commands (host only: needs a lua 5.1
 # interpreter; busybox mode has none). The function under test is cut out of
