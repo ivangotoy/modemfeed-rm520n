@@ -159,6 +159,16 @@ C compiler; they are skipped without them.
   - qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net.
   - The qemu-vms-example-config case checks that the shipped example VMs
     are disabled and that their passthrough lists name existing sections.
+- luci-app-rtorrent (Lua cases):
+  - The rtorrent-download-guard case checks the paths the download pages
+    refuse ("/", system trees, paths that do not resolve) and that a read
+    error ends a download; rtorrent-download-links sends a file and a
+    directory path through the links of the files page and the controller.
+  - The rtorrent-select-hash case checks that Start, Stop and Remove act on
+    the ticked torrent after the list changed.
+  - Other cases check the duration format, the cookies sent for a URL, the
+    torrents of a tag page, the RSS items added and the date stored, and
+    that the SCGI socket is closed.
 - pingcontrol runs with stub ubus and ping on an interface without a
   device.
 - ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
