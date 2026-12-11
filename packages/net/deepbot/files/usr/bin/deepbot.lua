@@ -587,8 +587,18 @@ local function group_filter(msg)
         local mention     = "@" .. BOT_USERNAME
         local lower_text  = text:lower()
         local lower_ment  = mention:lower()
-        if lower_text:find(lower_ment, 1, true) then
-            local clean = lower_text:gsub(lower_ment, ""):match("^%s*(.-)%s*$")
+        local s, e        = lower_text:find(lower_ment, 1, true)
+        if s then
+            -- the mention is found in any case and cut from the text as
+            -- the user wrote it (lower() keeps every byte position)
+            local parts, pos = {}, 1
+            while s do
+                parts[#parts + 1] = text:sub(pos, s - 1)
+                pos = e + 1
+                s, e = lower_text:find(lower_ment, pos, true)
+            end
+            parts[#parts + 1] = text:sub(pos)
+            local clean = table.concat(parts):match("^%s*(.-)%s*$")
             if clean == "" then clean = text end
             dbg("group_filter: mention found")
             return true, normalize_text(clean)

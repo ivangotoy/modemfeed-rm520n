@@ -1864,6 +1864,17 @@ ok "pause after no answer and after answers not ok" "$(cat "$WORK/out")" "sleep 
 lua_run "$WORK/dbu.lua"
 ok "cut at a character boundary" "$(cat "$WORK/out")" "answer whole 4002|history whole|"
 
+# deepbot in a group: the mention of the bot is cut from the message and
+# the rest goes to the AI as written (it went lowercased)
+{
+	echo 'local GROUP_MENTION_ONLY, BOT_USERNAME = true, "Example_Bot"'
+	echo 'local function dbg() end local function normalize_text(t) return t end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function group_filter[(]' '^end'
+	echo 'local ok, t = group_filter({ chat = { type = "group" }, text = "@example_bot What Is DNS? Ask @EXAMPLE_BOT" }) io.write(tostring(ok), " ", t)'
+} > "$WORK/dbg.lua"
+lua_run "$WORK/dbg.lua"
+ok "prompt after the mention" "$(cat "$WORK/out")" "true What Is DNS? Ask"
+
 # the answer cache serves only the first message of an empty history: a
 # follow-up got the cached answer to an earlier first message, and /clear
 # left the entries. The cache, the history functions and call_deepseek
