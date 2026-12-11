@@ -157,8 +157,13 @@ C compiler; they are skipped without them.
   uci stub.
 - opera-proxy: the opera-proxy-args case runs the init script's
   start_service with stub procd calls.
-- accel-ppp: the accel-ppp-config-depends case checks that every Config.in
-  switch the accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+- accel-ppp:
+  - The accel-ppp-config-depends case checks that every Config.in switch
+    the accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+  - The accel-ppp-log-bound case checks in the text of patch 0009
+    (CVE-2026-123205) that do_log() caps a log line at LOG_MAX_SIZE and
+    that the tcp, syslog and pgsql log targets copy it with
+    log_unpack_msg().
 - LuCI themes and templates:
   - The css-hex-colors case checks the hex colours of the LuCI style
     sheets.

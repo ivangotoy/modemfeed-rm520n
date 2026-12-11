@@ -71,6 +71,16 @@ fn_body() {
 	awk -v n="$2" 'index($0, n "(") && $0 !~ /;$/ && !on { on = 1 } on { print } on && /^}/ { exit }' "$1"
 }
 
+# accel-ppp log targets (patches/0009, CVE-2026-123205, not compiled here):
+# a log line assembled from many calls is capped at LOG_MAX_SIZE in
+# do_log(), and the tcp, syslog and pgsql targets copy it with
+# log_unpack_msg(), which writes at most the size it is given (each copied
+# the whole chunk list into a fixed size buffer).
+new_case accel-ppp-log-bound
+PA=packages/net/accel-ppp/patches/0009-log-bound-log-lines-CVE-2026-123205.patch
+ok "line capped in do_log" "$(patch_added $PA accel-pppd/log.c | grep -c -e 'room = LOG_MAX_SIZE - 1 - cur_msg->len;' -e 'len = min(chunk->len, size - pos);' || :)" 2
+ok "targets copy with log_unpack_msg" "$(for f in log_tcp log_syslog log_pgsql; do patch_added $PA accel-pppd/logs/$f.c | grep -c 'log_unpack_msg(msg, ' || :; done | tr '\n' ' ')" "1 1 1 "
+
 # 3proxy mbedTLS backend (patches/0002, not compiled here): a TLS setup
 # failure of a service refuses its connections; it never carries them in
 # plain text. ssl_filter_open sets "failed" first and clears it only right
