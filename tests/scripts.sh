@@ -623,6 +623,43 @@ done
 ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
 	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|ifconfig *|"
 
+# telegrambot /uci: show and get print passwords, keys and tokens as ***
+# (the bot sent them into the chat: Wi-Fi keys, WireGuard private keys, the
+# bot token, the SIM PIN of a modem interface, proxy credentials); other
+# values print as they are. The uci stub reads uci show output lines.
+new_case telegrambot-uci-mask
+cat > "$WORK/uci" << 'END'
+wireless.default_radio0=wifi-iface
+wireless.default_radio0.ssid='Example Net'
+wireless.default_radio0.key='example-wifi-key'
+wireless.default_radio0.sae_password='example-sae'
+wireless.wep0.key1='example-wep'
+network.wg0.private_key='example-private-key'
+network.wg0_peer.preshared_key='example-psk'
+network.wwan.proto='qmi'
+network.wwan.pincode='1234'
+network.wwan.auth='chap'
+telegrambot.config.bot_token='123456:example-token'
+deepbot.main.token_limit='100000'
+deepbot.main.proxy='http://user:example-pass@192.0.2.6:3128'
+vless-core.main.uri='vless://00000000-0000-4000-8000-000000000001@203.0.113.9:443'
+teleproxy.default.socks_auth='exampleuser:example-pass'
+dnsd.main.proxy='socks5h://us/er:p@ss@192.0.2.6:1080'
+dnsd.second.proxy='user:example-pw@192.0.2.6:8080'
+dnsd.third.url='https://doh.example.com/dns-query'
+END
+uci_plugin() { env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/uci.sh" "$@"; }
+for c in wireless network telegrambot deepbot vless-core teleproxy dnsd; do uci_plugin show $c; echo; done > "$WORK/out"
+ok "show: secrets printed" "$(grep -c -e example-wifi -e example-sae -e example-wep -e example-private -e example-psk -e 1234 -e example-token -e example-pass -e 00000000-0000 -e 'us/er' -e 'ss@' -e example-pw "$WORK/out")" 0
+# (each show answer is one ``` block: its first and last lines carry the fence)
+ok "show: masked lines" "$(grep -c "='\*\*\*'" "$WORK/out")" 9
+ok "show: other values" "$(grep -c -e "wireless.default_radio0=wifi-iface$" -e "ssid='Example Net'$" -e "proto='qmi'$" -e "auth='chap'" -e "token_limit='100000'" -e "proxy='http://\*\*\*@192.0.2.6:3128'" \
+	-e "proxy='socks5h://\*\*\*@192.0.2.6:1080'" -e "proxy='\*\*\*@192.0.2.6:8080'" -e "url='https://doh.example.com/dns-query'" "$WORK/out")" 9
+ok "get: secrets" "$(for n in wireless.default_radio0.key network.wwan.pincode telegrambot.config.bot_token vless-core.main.uri; do uci_plugin get $n; echo; done | tr '\n' '|')" " \`\`\`***\`\`\` :| \`\`\`***\`\`\` :| \`\`\`***\`\`\` :| \`\`\`***\`\`\` :|"
+# (the stub's get prints the quotes of its show lines)
+ok "get: other values" "$(uci_plugin get wireless.default_radio0.ssid; echo; uci_plugin get deepbot.main.proxy)" " \`\`\`'Example Net'\`\`\` :
+ \`\`\`'http://***@192.0.2.6:3128'\`\`\` :"
+
 # luci-app-rtorrent ACL (write section only): the pages read uci rtorrent
 # through the login session, so the write section grants the uci "read"
 # function too (rpcd session.c, table notation).

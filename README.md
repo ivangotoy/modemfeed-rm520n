@@ -143,6 +143,9 @@ in a ``` block and a line of 5000 Cyrillic characters, and checks that they
 arrive in parts of at most 4096 characters (each part a closed block, no
 character cut), and that a reply Telegram refuses as Markdown is sent again
 as plain text.
+The telegrambot-uci-mask case checks that /uci show and get print the
+values of keys, passwords, tokens, the SIM PIN, the VLESS URI and the
+user part of proxy URLs as *** and other values as they are.
 The telegrambot-wol case runs the /wol plugin with one word and with an
 interface and a MAC address, and checks the /wol line of the help text.
 The teleproxy-i386-flags case checks that the i386 build of teleproxy
