@@ -9,7 +9,7 @@
 # With node, tests/luci-*.js also render luci-app-modeminfo/smstools3/qemu-vms views,
 # the luci-app-telegrambot enable flag, luci-app-wizzard device strings,
 # the luci-app-mmconfig info panel and luci-app-ota changelog escaping,
-# the luci-proto-openvpn option table (one widget per option), and
+# the luci-proto-openvpn option table (one widget per option) and form,
 # Wi-Fi/DNS checks,
 # and check that every LuCI ACL exec grant has a caller.
 # Exit status is non-zero if any check fails.
