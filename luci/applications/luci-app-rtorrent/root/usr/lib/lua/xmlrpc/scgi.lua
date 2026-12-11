@@ -2,7 +2,7 @@
 -- Copyright 2014-2018 Sandor Balazsi <sandor.balazsi@gmail.com>
 -- XML-RPC over SCGI.
 
-local error, tonumber, tostring, unpack = error, tonumber, tostring, unpack
+local error, tonumber, tostring, unpack, pcall = error, tonumber, tostring, unpack, pcall
 
 local socket= require"socket"
 local unix= require"socket.unix"
@@ -36,7 +36,11 @@ function call(addr, port, method, ...)
 		return false, "socket connect failed"
 	end
 	sock:send(netstring(request_body))
-	local err, code, headers, body = receive(sock)
+	-- closed on every path: each call opens a socket, which stayed open
+	-- until the garbage collector found it (a page makes many calls)
+	local ok, err, code, headers, body = pcall(receive, sock)
+	sock:close()
+	if not ok then error(err) end
 
 	if tonumber(code) == 200 then
 		return xmlrpc.clDecode(body)

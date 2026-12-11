@@ -1894,6 +1894,23 @@ new_case rtorrent-rss-items
 lua_run "$WORK/rssi.lua"
 ok "items added and the stored date" "$(grep -e '^add ' -e '^set ' -e '^error' "$WORK/out" | tr '\n' '|')" "add d.custom3.set=http://198.51.100.7/Show A|add d.custom3.set=http://198.51.100.7/Show C|set lastupdate 300|"
 
+# xmlrpc.scgi call: the socket of each call is closed, on an answer, on
+# an error status and on an answer without a status (a Lua error)
+new_case rtorrent-scgi-close
+{
+	echo 'local closed, answers = 0'
+	echo 'local function sock() local lines = table.remove(answers, 1) return { send = function() end, close = function() closed = closed + 1 end, receive = function(self, n) return table.remove(lines, 1) end, connect = function() return 1 end } end'
+	echo 'package.preload["socket"] = function() return { connect = function() return sock() end, skip = function(d, ...) return select(d + 1, ...) end } end'
+	echo 'package.preload["socket.unix"] = function() return { stream = function() return sock() end } end'
+	echo 'package.preload["xmlrpc"] = function() return { clEncode = function() return "x" end, clDecode = function(b) return true, b end } end'
+	echo "package.preload['xmlrpc.scgi'] = assert(loadfile('$RTL/root/usr/lib/lua/xmlrpc/scgi.lua'))"
+	echo 'local scgi = require "xmlrpc.scgi"'
+	echo 'answers = { { "Status: 200 OK", "Content-Length: 2", "", "ok" }, { "Status: 500 Error", "", "" }, { "Content-Length: 2", "", "ok" } }'
+	echo 'for _, a in ipairs({ "/var/run/rtorrent.sock", "localhost", "/var/run/rtorrent.sock" }) do local r = { pcall(scgi.call, a, 5000, "m") } io.write(tostring(r[1]), " ", r[1] and r[3] or "-", " ", closed, "|") end'
+} > "$WORK/scgi.lua"
+lua_run "$WORK/scgi.lua"
+ok "sockets closed" "$(cat "$WORK/out")" "true ok 1|false - 2|false - 3|"
+
 # deepbot validate_utf8: only the bytes that never occur in UTF-8 (0xC0,
 # 0xC1, 0xF5-0xFF) become "?"; Cyrillic and accented text stays as it is
 new_case deepbot-validate-utf8
