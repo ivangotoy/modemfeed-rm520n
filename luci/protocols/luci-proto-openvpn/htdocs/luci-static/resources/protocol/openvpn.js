@@ -1730,7 +1730,7 @@ return network.registerProtocol('openvpn', {
 					if (v && v.node)
 						v.node.dispatchEvent(new Event('change', { bubbles: true }));
 				} catch (e) {}
-				uci.unset(this.config, sid, 'config');
+				uci.unset('network', sid, 'config');
 				if (s && s.map)
 					s.map.save(null, true);
 			});
