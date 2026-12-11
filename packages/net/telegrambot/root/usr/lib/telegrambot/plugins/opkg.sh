@@ -56,7 +56,12 @@ install_(){
 	else
 		opkg ${ACTION} ${PKG} > /dev/null 2>&1
 	fi
-	MSG="Package(s): $PKG installed."
+	rc=$?
+	if [ $rc -eq 0 ]; then
+		MSG="Package(s): $PKG installed."
+	else
+		MSG="Package(s): $PKG not installed ($PM exit code $rc)."
+	fi
 }
 
 remove_(){
@@ -65,7 +70,12 @@ remove_(){
 	else
 		opkg ${ACTION} ${PKG} > /dev/null 2>&1
 	fi
-	MSG="Package(s): $PKG removed."
+	rc=$?
+	if [ $rc -eq 0 ]; then
+		MSG="Package(s): $PKG removed."
+	else
+		MSG="Package(s): $PKG not removed ($PM exit code $rc)."
+	fi
 }
 
 installed_(){

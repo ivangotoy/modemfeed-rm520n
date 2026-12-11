@@ -639,6 +639,21 @@ base-files busybox\`\`\`"
 : > "$WORK/log"
 ok "run-upgrade refused" "$(opkg_apk run-upgrade)|$(cat "$WORK/log")" "Not run: apk upgrade is unsafe on OpenWrt. Use LuCI Attended Sysupgrade or owut.|"
 ok "help names apk" "$(opkg_apk help | grep -c 'commands (apk)')" 1
+# install and remove report a failure of the package manager (they said
+# "installed"/"removed" whatever apk or opkg returned)
+mkdir -p "$WORK/binopkg"
+printf '#!/bin/sh\ncase " $* " in *" missing "*) exit 255 ;; esac\n:\n' > "$WORK/binopkg/opkg"
+printf '#!/bin/sh\ncase " $* " in *" missing "*) exit 1 ;; esac\n:\n' > "$WORK/binopkg/apk"
+chmod 755 "$WORK/binopkg/opkg" "$WORK/binopkg/apk"
+mkdir -p "$WORK/binopkga"
+cp "$WORK/binopkg/apk" "$WORK/binopkga/apk"
+opkg_pm() { d=$1; shift; env -i PATH="$WORK/$d:$WORK/bin" "$SH" "$TGP/opkg.sh" "$@"; }
+ok "apk add failure" "$(opkg_pm binopkga install missing)" "Package(s): missing     not installed (apk exit code 1)."
+ok "apk del failure" "$(opkg_pm binopkga remove missing)" "Package(s): missing     not removed (apk exit code 1)."
+ok "apk del" "$(opkg_pm binopkga remove a)" "Package(s): a     removed."
+ok "opkg install failure" "$(opkg_pm binopkg install missing)" "Package(s): missing     not installed (opkg exit code 255)."
+ok "opkg remove failure" "$(opkg_pm binopkg remove missing)" "Package(s): missing     not removed (opkg exit code 255)."
+ok "opkg install" "$(opkg_pm binopkg install a)" "Package(s): a     installed."
 
 # telegrambot /uci: show and get print passwords, keys and tokens as ***
 # (the bot sent them into the chat: Wi-Fi keys, WireGuard private keys, the
