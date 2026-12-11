@@ -198,7 +198,7 @@ C compiler; they are skipped without them.
     installed: each command calls its apk counterpart and run-upgrade is
     refused.
   - The telegrambot-uci-mask case checks that /uci show and get print the
-    values of keys, passwords, tokens, the SIM PIN, the VLESS URI and the
+    values of keys, passwords, passphrases, tokens, the SIM PIN, the VLESS URI and the
     user part of proxy URLs as *** and other values as they are.
   - The telegrambot-wol case runs the /wol plugin with one word and with
     an interface and a MAC address, and checks the /wol line of the help

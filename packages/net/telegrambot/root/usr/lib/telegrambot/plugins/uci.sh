@@ -6,9 +6,10 @@ ACTION=$1
 VARIABLE=$2
 
 # mask MODE [NAME]: the uci output on stdin with secrets as ***. A value
-# whose option name is key, key1-key4, password, passwd, psk, secret, token,
-# pin or pincode, or ends in "_" and one of them (private_key, sae_password,
-# bot_token), or is uri, socks_auth or auth_socks is hidden; in any other
+# whose option name is key, key1-key4, password, passwd, passphrase, psk,
+# secret, token, pin or pincode, or ends in "_" and one of them (private_key,
+# sae_password, bot_token, ssh_passphrase), or is uri, socks_auth or
+# auth_socks is hidden; in any other
 # value the user part of a URL (scheme://user:pass@host, up to the last "@"
 # of the word) is, and in a proxy option also one without a scheme
 # (user:pass@host). MODE show reads "name=value" lines, MODE get the value
@@ -20,8 +21,8 @@ mask() {
 		return k < 3 ? "" : p[k]
 	}
 	function secret(o) {
-		return o ~ /^(key[1-4]?|password|passwd|psk|secret|token|pin|pincode|uri|socks_auth|auth_socks)$/ ||
-			o ~ /_(key|password|passwd|psk|secret|token|pin|pincode)$/
+		return o ~ /^(key[1-4]?|password|passwd|passphrase|psk|secret|token|pin|pincode|uri|socks_auth|auth_socks)$/ ||
+			o ~ /_(key|password|passwd|passphrase|psk|secret|token|pin|pincode)$/
 	}
 	function nouser(v, o,  out, m) {
 		if (o ~ /^(.*_)?proxy$/ && !index(v, "://") && match(v, "^" q "?[^ " q "]*@")) {

@@ -26,7 +26,7 @@ Plugins (`/usr/lib/telegrambot/plugins`, one script per command):
   - `/wifi_list`: wifi interfaces, rate and quality (needs `iwinfo`)
   - `/swports_list`: switch port states (needs `swconfig`)
   - `/uci show [config]`, `/uci get <config.section.option>`: uci values;
-    keys, passwords, tokens, the SIM PIN, the VLESS URI and the user part
+    keys, passwords, passphrases, tokens, the SIM PIN, the VLESS URI and the user part
     of proxy URLs print as `***`
   - `/opkg update|list <pkg>|list-installed|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help`:
     packages with opkg, or with apk on OpenWrt 25.12 and newer; on apk
