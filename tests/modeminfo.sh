@@ -288,6 +288,24 @@ add_modem 0 ttyUSB2 2cb70104 fibocom-fm150-ca.txt
 run_modeminfo
 expect 1 "mode=LTE" "lteca=1"
 
+# FIBOCOM +GTCAINFO (NL668/NL678): line "1" is the primary cell, line "2" a
+# secondary cell; lteca counts the secondary cells (the primary cell line
+# was counted too). The lines follow the field positions the script reads.
+new_case fibocom-gtcainfo
+printf '%s\n' '+COPS: 0,0,"Example Mobile",7' '+CSQ: 20,99' '+GTCCINFO:' 'LTE service cell:' \
+	'1,2,001,01,6699,11256111,1300,123,50,50,40,30,40,50' '+GTCAINFO: 1,0,0,123,1300,100' \
+	'+GTCAINFO: 2,0,234,3350,100' '+GTCAINFO: 2,0,345,6300,100' '+CGMM: NL668' > "$WORK/fibocom-gtcainfo.txt"
+grep -v '^+GTCAINFO: 2' "$WORK/fibocom-gtcainfo.txt" > "$WORK/fibocom-gtcainfo-pcc.txt"
+FIX_SAVED=$FIX; FIX=$WORK
+add_modem 0 ttyUSB2 2cb70104 fibocom-gtcainfo.txt
+run_modeminfo
+expect 1 "mode=LTE" "arfcn=1300" "lteca=2"
+new_case fibocom-gtcainfo-pcc
+add_modem 0 ttyUSB2 2cb70104 fibocom-gtcainfo-pcc.txt
+run_modeminfo
+expect 1 "mode=LTE" "arfcn=1300" "lteca=0"
+FIX=$FIX_SAVED
+
 # MEIGLINK: ^CELLINFO answers with a blank after the colon ("^CELLINFO: LTE,"),
 # the form its CA lines are matched in; the LTE fields must still be read.
 # The fixture follows the field positions the MEIGLINK script reads.

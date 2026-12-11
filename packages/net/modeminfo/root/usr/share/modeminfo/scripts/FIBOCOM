@@ -28,7 +28,10 @@ function modem_data(){
 		mode ~ /LTE/ { # LTE mode
 			if (/^\PCC:/ && model~/952|FM/) {split($0, ca, ","); pch = ca[3]; pcica = ca[2] }
                         if (/^SCC[0-9]/ && model~/952|FM/) {lte_ca++}
-			if (/^\+GTCAINFO: 1/) { lte_ca++; split($0, ca, ","); pch = ca[5]; pcica = ca[4] }
+			# "+GTCAINFO: 1" is the primary cell, "+GTCAINFO: 2" a secondary
+			# cell: lteca counts the secondary cells only
+			if (/^\+GTCAINFO: 1/) { lte_ca += 0; split($0, ca, ","); pch = ca[5]; pcica = ca[4] }
+			if (/^\+GTCAINFO: 2/) { lte_ca++ }
 			if (/\+GTCCINFO:/) { getline; getline; split($0, f, ",")
 				lac = (model~/952|FM/) ? sprintf("%d", hex(f[5])) : f[5]
 				cid = (model~/952|FM/) ? sprintf("%d", hex(f[6])) : f[6]
