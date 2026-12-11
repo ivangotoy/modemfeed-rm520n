@@ -108,7 +108,8 @@ scripts (`tests/modeminfo.sh`):
 
 Tests of other packages' scripts with stub commands (`tests/scripts.sh`).
 Its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
-modules (`tests/lib/rtorrent-pages.lua`), need a lua interpreter, its
+modules (`tests/lib/rtorrent-pages.lua`), need a lua interpreter (the
+rtorrent-download-guard case also GNU `realpath -m`), its
 msg_control JSON case needs jq, and its qminfo JSON escaping case needs a
 C compiler; they are skipped without them.
 
@@ -156,7 +157,13 @@ C compiler; they are skipped without them.
     running VM keeps its instance).
   - The qemu-vms USB passthrough unbind and release run on a fake sysfs
     tree.
-  - qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net.
+  - qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net,
+    and qemu-ifup sets the tap up.
+  - The qemu-vms-image-paths case checks the -drive and -cdrom arguments
+    of a path with a blank and a comma; qemu-vms-pci-bridge runs the PCI
+    passthrough binding on a fake IOMMU group with a bridge.
+  - The luci.qemu-vms rpcd cases check the log call (VM names only), the
+    console port tries, and the answer to starting a disabled VM.
   - The qemu-vms-example-config case checks that the shipped example VMs
     are disabled and that their passthrough lists name existing sections.
 - luci-app-rtorrent (Lua cases):
