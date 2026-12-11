@@ -1645,11 +1645,15 @@ RTD=$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent
 	echo 'for _, p in ipairs({ "/", "/mnt/..", "/missing" }) do io.write(p, ": ") dm.download_all(p) io.write("\n") end'
 	echo 'for _, p in ipairs({ "/mnt/usb/a ../b.mkv", "/mnt/usb//c.mkv", "/binaries/d.mkv" }) do io.write(p, ": ") dm.download_file(p) io.write("\n") end'
 	echo 'io.write("/mnt/usb/e: ") dm.download_all("/mnt/usb/e") io.write("\n")'
+	echo 'local n = 0 package.loaded.nixio.open = function() return { read = function() n = n + 1 if n > 5 then error("loop") end return n == 1 and "data" or nil end, close = function() io.write("closed|") end } end'
+	echo 'io.write("/mnt/usb/f: ") print(pcall(dm.download_file, "/mnt/usb/f"))'
 } > "$WORK/dlg.lua"
 lua_run "$WORK/dlg.lua"
 rm -f "$WORK/bin7/realpath"
 ok "protected paths" "$(head -8 "$WORK/out" | tr '\n' '#')" "/mnt/x/../../proc/self/environ: <h1>Access Denied</h1>|#//etc//shadow: <h1>Access Denied</h1>|#/mnt/x/../../sys/kernel: <h1>Access Denied</h1>|#/rom/etc/passwd: <h1>Access Denied</h1>|#/missing/file: <h1>Access Denied</h1>|#/: <h1>Access Denied</h1>|#/mnt/..: <h1>Access Denied</h1>|#/missing: <h1>Access Denied</h1>|#"
-ok "other paths" "$(tail -n +9 "$WORK/out" | tr '\n' '#')" "/mnt/usb/a ../b.mkv: open /mnt/usb/a ../b.mkv||#/mnt/usb//c.mkv: open /mnt/usb/c.mkv||#/binaries/d.mkv: open /binaries/d.mkv||#/mnt/usb/e: run tar|#"
+ok "other paths" "$(sed -n '9,12p' "$WORK/out" | tr '\n' '#')" "/mnt/usb/a ../b.mkv: open /mnt/usb/a ../b.mkv||#/mnt/usb//c.mkv: open /mnt/usb/c.mkv||#/binaries/d.mkv: open /binaries/d.mkv||#/mnt/usb/e: run tar|#"
+# a read error (nil) ends the file; the loop went on for ever
+ok "read error" "$(sed -n '13p' "$WORK/out" | tr '\t' ' ')" "/mnt/usb/f: data|closed|true"
 
 # luci-app-rtorrent common.lua wget(url): the URL (typed on the Add Torrent
 # page, or an RSS feed) must reach wget as one argument, not as shell code.

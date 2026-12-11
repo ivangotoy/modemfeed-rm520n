@@ -38,10 +38,11 @@ function download_file(file)
 		http.header('Content-Disposition', 'attachment; filename="%s"' % nixio.fs.basename(file))
 		http.header('Content-Length', nixio.fs.stat(file, "size"))
 		http.prepare_content("application/octet-stream")
+		-- nil on a read error: stop there too, or the loop never ends
 		repeat
 			local buf = f:read(2^13)	-- 8k
-			http.write(buf)
-		until (buf == "")
+			if buf then http.write(buf) end
+		until not buf or buf == ""
 		f:close()
 	end
 end
