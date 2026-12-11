@@ -92,15 +92,87 @@ else
 	echo $offset > $offset_file
 fi
 
+reply_dir=/tmp/telegrambot
+
+# split_reply TEXT: write TEXT to $reply_dir/reply.NNN in parts of at most
+# 4096 characters, the sendMessage limit of the Bot API. A part ends at a
+# line break where one fits; a longer line is cut between two characters
+# (UTF-8; one outside the BMP counts as two). A part that ends inside a
+# ``` block closes it, and the next part opens it again. The parts hold
+# command output: readable by root only.
+split_reply() {
+	rm -f "$reply_dir"/reply.*
+	printf '%s\n' "$1" | (umask 077; LC_ALL=C awk -v dir="$reply_dir" -v max=4088 '
+	function width(s,  t, n) {
+		t = s; n = length(s) - gsub(/[\200-\277]/, "", t)
+		t = s; return n + gsub(/[\360-\367]/, "", t)
+	}
+	function flush(  f) {
+		if (!cnt) return
+		if (fence) part = part "\n```"
+		f = sprintf("%s/reply.%03d", dir, ++np)
+		printf "%s", part > f
+		close(f)
+		part = fence ? "```\n" : ""; plen = 0; cnt = 0
+	}
+	function add(s,  t) {
+		part = part (cnt ? "\n" : "") s; plen += (cnt ? 1 : 0) + width(s); cnt++
+		t = s; if (gsub(/```/, "", t) % 2) fence = !fence
+	}
+	{
+		line = $0
+		if (cnt && plen + 1 + width(line) > max) flush()
+		while (width(line) > max) {
+			flush()
+			i = 0; c = 0; nb = length(line)
+			while (i < nb) {
+				b = substr(line, i + 1, 1)
+				w = b ~ /[\360-\367]/ ? 2 : b ~ /[\200-\277]/ ? 0 : 1
+				if (c + w > max) break
+				c += w; i++
+			}
+			add(substr(line, 1, i)); flush()
+			line = substr(line, i + 1)
+		}
+		add(line)
+	}
+	END { flush() }')
+}
+
+# tg_reply ORIGIN MSG_ID TEXT: send TEXT, as a reply to MSG_ID unless it is
+# empty; a text Telegram refuses as Markdown (an unpaired "*" or "_" in a
+# command output) is sent again as plain text; the status is curl's
+tg_reply() {
+	local answer rc
+	answer=$(tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
+		-d chat_id=$1 -d parse_mode=Markdown --data-urlencode text="$3")
+	rc=$?
+	printf '%s\n' "$answer" > "$log_file"
+	case "$answer" in
+	*'"ok":false'*)
+		tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
+			-d chat_id=$1 --data-urlencode text="$3" > "$log_file" 2>&1
+		rc=$?
+		;;
+	esac
+	return $rc
+}
+
+# reply_to_msg MSG_ID ORIGIN TEXT: a long text goes out in several messages,
+# the first one a reply to MSG_ID; the status is 1 when a send failed
 reply_to_msg () {
 	local msg_id=$1
 	local origin=$2
 	eval local text="$3"
-        tg_api sendMessage -X POST \
-		-d reply_to_message_id=$msg_id \
-		-d chat_id=$origin \
-		-d parse_mode=Markdown \
-		--data-urlencode text="$text" &> $log_file
+	local f rc=0
+	split_reply "$text"
+	for f in "$reply_dir"/reply.*; do
+		[ -f "$f" ] || continue
+		tg_reply "$origin" "$msg_id" "$(cat "$f")" || rc=1
+		msg_id=
+	done
+	rm -f "$reply_dir"/reply.*
+	return $rc
 }
 
 reply_to_location() {

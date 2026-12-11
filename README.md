@@ -138,6 +138,11 @@ The mmconfig-check-modems case runs the luci-app-mmconfig init script's
 check_modems with stub mmcli for no modem and for a new modem.
 The h2s-ui-no-socket case checks that the luci-proto-hev2socks form
 offers no Unix socket mode, which h2s.sh refuses.
+The telegrambot-long-reply case sends a plugin answer of 9000 characters
+in a ``` block and a line of 5000 Cyrillic characters, and checks that they
+arrive in parts of at most 4096 characters (each part a closed block, no
+character cut), and that a reply Telegram refuses as Markdown is sent again
+as plain text.
 The telegrambot-wol case runs the /wol plugin with one word and with an
 interface and a MAC address, and checks the /wol line of the help text.
 The teleproxy-i386-flags case checks that the i386 build of teleproxy

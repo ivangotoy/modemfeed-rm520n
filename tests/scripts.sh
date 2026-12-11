@@ -898,6 +898,64 @@ ok "glob character as the command" "$(grep -c 'text=Command \*\*\*' "$WORK/log")
 (cd "$WORK/tgcwd" && telegrambot_run 1000 '/argsplug a
 b')
 ok "message over two lines" "$(grep -c 'text=args:2:a b$' "$WORK/log")" 1
+# A reply longer than the 4096 characters of a sendMessage (Telegram refused
+# it, so a long command output got no answer) goes out in parts of at most
+# 4096 characters: at line breaks, a ``` block closed at the end of a part
+# and opened again in the next; a line longer than that is cut between two
+# characters (Cyrillic: two bytes each). The stub curl keeps the text of
+# each sendMessage in tgtext.N; with TG_REJECT it refuses Markdown texts.
+CASE=telegrambot-long-reply
+mkdir -p "$WORK/bin3l"
+cat > "$WORK/bin3l/curl" << 'END'
+#!/bin/sh
+echo "curl $*" >> "$STUB_LOG"
+md=
+for a in "$@"; do
+	case "$a" in
+	parse_mode=Markdown) md=1 ;;
+	text=*TelegramBot\ started*) ;;
+	text=*) n=$(ls "$STUB_LOG".tgtext.* 2> /dev/null | grep -c .); printf '%s' "${a#text=}" > "$STUB_LOG.tgtext.$((n + 1))"
+		echo "${md:-plain}" > "$STUB_LOG.tgmode.$((n + 1))"
+		ls -l "$TG_REPLY_DIR"/reply.* 2> /dev/null | sed 's/^\(..........\).*/\1/' >> "$STUB_LOG.tgfmode" ;;
+	esac
+done
+if [ -n "${TG_REJECT:-}" ] && [ -n "$md" ]; then echo '{"ok":false,"error_code":400}'; else echo '{"ok":true}'; fi
+END
+chmod 755 "$WORK/bin3l/curl"
+tg_long() { # PLUGIN_OUTPUT_FILE [TG_REJECT]
+	rm -f "$WORK"/log.tgtext.* "$WORK"/log.tgmode.* "$WORK/log.tgfmode"
+	printf '#!/bin/sh\ncat "%s"\n' "$1" > "$WORK/plugins/longout.sh"
+	chmod 755 "$WORK/plugins/longout.sh"
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin3l:$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" TG_FROM=1000 TG_TEXT=/longout \
+		TG_REJECT="${2:-}" TG_REPLY_DIR="$WORK/tmp/telegrambot" "$SH" "$WORK/telegrambot" > /dev/null 2> "$WORK/err"
+}
+# characters of a file: UTF-8 bytes that do not continue a character
+tg_chars() { LC_ALL=C tr -d '\200-\277' < "$1" | wc -c | tr -d ' '; }
+tg_parts() { # the character counts of the parts, then of fences per part
+	i=1; while [ -f "$WORK/log.tgtext.$i" ]; do printf '%s ' "$(tg_chars "$WORK/log.tgtext.$i")"; i=$((i + 1)); done
+	printf '| '
+	i=1; while [ -f "$WORK/log.tgtext.$i" ]; do printf '%s ' "$(grep -o '```' "$WORK/log.tgtext.$i" | grep -c .)"; i=$((i + 1)); done
+}
+# 300 lines of 29 characters inside one ``` block (9006 characters with
+# the line breaks and fences); a part counts the ``` it closes and opens
+{ printf '```'; i=0; while [ $i -lt 300 ]; do printf 'line %03d of a long output....\n' $i; i=$((i + 1)); done; printf '```'; } > "$WORK/long1"
+tg_long "$WORK/long1"
+ok "9000 characters in a fence: part lengths|fences" "$(tg_parts)" "4086 4087 847 | 2 2 2 "
+ok "only the first part a reply" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
+ok "reply part file modes" "$(sort -u "$WORK/log.tgfmode" 2> /dev/null)" "-rw-------"
+ok "parts put together give the reply" "$(cat "$WORK"/log.tgtext.1 "$WORK"/log.tgtext.2 "$WORK"/log.tgtext.3 | tr -d '\n`' | cksum)" "$(tr -d '\n`' < "$WORK/long1" | cksum)"
+# one line of 5000 Cyrillic characters without a line break
+i=0; while [ $i -lt 500 ]; do printf 'жжжжжжжжжж'; i=$((i + 1)); done > "$WORK/long2"
+tg_long "$WORK/long2"
+ok "5000 Cyrillic characters in one line: part lengths" "$(tg_parts)" "4088 912 | 0 0 "
+ok "parts start with a whole character" "$(for f in "$WORK"/log.tgtext.*; do head -c 1 "$f" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '; done | tr '\n' ' ')" "1 1 "
+ok "Cyrillic parts put together" "$(cat "$WORK"/log.tgtext.1 "$WORK"/log.tgtext.2 | cksum)" "$(cksum < "$WORK/long2")"
+# a text Telegram refuses as Markdown is sent again as plain text
+printf 'a_b *c\n' > "$WORK/long3"
+tg_long "$WORK/long3" 1
+ok "refused Markdown sent again as plain text" "$(cat "$WORK"/log.tgmode.* | tr '\n' ' ')|$(cat "$WORK"/log.tgtext.2 2> /dev/null)" "1 plain |a_b *c"
+ok "reply parts left in /tmp" "$(ls "$WORK/tmp/telegrambot" | grep -c '^reply')" 0
 # init.d (procd): start_service/stop_service/service_triggers run with stub
 # procd_* functions, uci (stub) and pgrep/kill logged. /var/run relocated.
 new_case telegrambot-procd
