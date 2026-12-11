@@ -84,7 +84,9 @@ end
 function filter(details, page)
 	local filtered = {}
 	for _, d in ipairs(details) do
-		if string.find(" " .. d["custom1"] .. " ", " " .. page .. " ") then
+		-- page (a tag from the URL, or the user name) is text: "-" or "%"
+		-- in it are not pattern items
+		if string.find(" " .. d["custom1"] .. " ", " " .. page .. " ", 1, true) then
 			table.insert(filtered, d)
 		end
 		if page == "incomplete" and d["complete"] == 0 then

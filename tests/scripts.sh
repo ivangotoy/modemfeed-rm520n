@@ -1758,6 +1758,18 @@ P='/mnt/usb/ab?ab>x'
 lua_run "$WORK/rtl.lua"
 ok "file and directory paths through the links" "$(tr '\n' '|' < "$WORK/out")" "file $P|all $P|file /mnt/usb/a.mkv|"
 
+# main.lua filter: the torrent list of a tag page holds the torrents with
+# that tag; the tag (from the URL) was a Lua pattern, so a tag with "-"
+# listed nothing and one with "%" failed the page
+new_case rtorrent-tag-filter
+{
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua '^function filter[(]' '^end'
+	echo 'local l = { { name = "a", custom1 = "tv-shows", complete = 1 }, { name = "b", custom1 = "tvshows 100%", complete = 1 }, { name = "c", custom1 = "all", complete = 0 } }'
+	echo 'for _, p in ipairs({ "tv-shows", "100%", "incomplete" }) do local ok, r = pcall(filter, l, p) local n = {} for _, d in ipairs(ok and r or {}) do n[#n + 1] = d.name end io.write(p, "=", table.concat(n, ","), "|") end'
+} > "$WORK/rtf.lua"
+lua_run "$WORK/rtf.lua"
+ok "torrents of a tag page" "$(cat "$WORK/out")" "tv-shows=a|100%=b|incomplete=c|"
+
 # luci-app-rtorrent xmlrpc: string parameters (download directory, tags,
 # RSS rule values) are XML text; "&" and "<" must be escaped or the
 # request is not well-formed and rtorrent rejects it
