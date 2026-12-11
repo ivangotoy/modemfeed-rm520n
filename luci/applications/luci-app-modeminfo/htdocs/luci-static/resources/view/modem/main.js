@@ -123,30 +123,27 @@ const NR_BANDS = [
 	{ min: 620000, max: 653332, name: '78', tdd: true },
 	{ min: 693334, max: 733333, name: '79', tdd: true },
 	// downlink ranges of 3GPP TS 38.101-1 table 5.4.2.3-1; where ranges
-	// overlap the first row wins (n38 lies inside n41 and is left out)
+	// overlap the first row wins (n40 before n30 inside it); bands inside
+	// an earlier row are left out (n14 in n28, n38 in n41, n48 in n78, n50
+	// as n75, n51 as n76, n65 as n66)
 	{ min: 151600, max: 160600, name: '28' },
 	{ min: 386000, max: 398000, name: '2' },
 	{ min: 145800, max: 149200, name: '12' },
 	{ min: 149200, max: 151200, name: '13' },
-	{ min: 151600, max: 153600, name: '14' },
 	{ min: 172000, max: 175000, name: '18' },
 	{ min: 386000, max: 399000, name: '25' },
 	{ min: 171800, max: 178800, name: '26' },
 	{ min: 143400, max: 145600, name: '29' },
+	{ min: 460000, max: 480000, name: '40', tdd: true },
 	{ min: 470000, max: 472000, name: '30' },
 	{ min: 402000, max: 405000, name: '34', tdd: true },
 	{ min: 376000, max: 384000, name: '39', tdd: true },
-	{ min: 460000, max: 480000, name: '40', tdd: true },
-	{ min: 636667, max: 646666, name: '48', tdd: true },
 	{ min: 422000, max: 440000, name: '66' },
-	{ min: 422000, max: 440000, name: '65' },
 	{ min: 399000, max: 404000, name: '70' },
 	{ min: 123400, max: 130400, name: '71' },
 	{ min: 286400, max: 303400, name: '75' },
 	{ min: 295000, max: 303600, name: '74' },
-	{ min: 286400, max: 303400, name: '50', tdd: true },
 	{ min: 285400, max: 286400, name: '76' },
-	{ min: 285400, max: 286400, name: '51', tdd: true },
 	{ min: 496700, max: 499000, name: '53', tdd: true },
 ];
 

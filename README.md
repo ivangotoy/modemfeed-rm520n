@@ -126,7 +126,7 @@ It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
 (3GPP TS 38.104 global raster).
 It checks the downlink frequency shown for an LTE band 31 and a UMTS
 band VIII channel, and the band and downlink frequency shown for LTE
-bands 12 and 66 and NR band n28 channels.
+bands 12 and 66 and NR bands n28 and n40 channels.
 It checks the NR rows (band/ARFCN/PCI, RSRP, RSRQ and SINR bars) of an
 EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
 that a 5G SA cell shows the band the modem reports.
