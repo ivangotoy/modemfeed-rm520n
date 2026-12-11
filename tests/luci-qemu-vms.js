@@ -69,6 +69,12 @@ status.handleLog('vm1').then(() => {
 	status.saveEdit(null);
 	ok('no section staged before a failed check', added.length === 0 && notes.length === 2);
 	fields['edit-vnc-port'] = '5901';
+	// the name becomes the uci section name: one uci does not take is
+	// refused before anything is staged (saving it failed later)
+	fields['edit-name'] = 'vm-2';
+	status.saveEdit(null);
+	ok('VM name that is not a section name refused', added.length === 0 && notes.length === 3);
+	fields['edit-name'] = 'vm2';
 	status.saveEdit(null);
 	ok('section staged once the checks pass', added.join() === 'vm2');
 

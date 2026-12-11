@@ -561,6 +561,11 @@ return view.extend({
 				ui.addNotification(null, E('p', _('VM name is required')), 'error');
 				return;
 			}
+			// the name is the uci section name (as on the passthrough page)
+			if (!existingName && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
+				ui.addNotification(null, E('p', _('Name must start with a letter or underscore and contain only letters, digits, underscores.')), 'error');
+				return;
+			}
 			if (!existingName && uci.get('qemu-vms', name)) {
 				ui.addNotification(null, E('p', _('A VM with this name already exists')), 'error');
 				return;
