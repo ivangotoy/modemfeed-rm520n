@@ -64,8 +64,9 @@ config option):
     EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
     that a 5G SA cell shows the band the modem reports.
   - It checks that the setup page lists the serial ports sorted.
-- The qemu-vms view test saves a new VM that fails a check (no uci section
-  is staged).
+- The qemu-vms view test saves a new VM that fails a check or has a name
+  that is not a uci section name (no uci section is staged), and checks
+  the notes of Start and Restart for an error answer.
 - The smstools3 view test checks the send result message of send.js.
 - The cellled view test checks that each signal row offers its LED or its
   quality by the stored global RGB LED option (no per-row RGB flag), with
