@@ -542,6 +542,18 @@ done
 # overlapping rows: the first row by index wins in every awk (428000 is in
 # the n1, n65 and n66 rows; "for (i in ...)" gave n65 in busybox awk)
 ok "5GNR 428000 first row" "$(awk -f "$C2B" 5GNR 428000)" n1
+# NR rows: the downlink rows of NR_BANDS in luci-app-modeminfo main.js,
+# in its order (the table had uplink-only bands such as n80-n89 and n66/n70
+# by their uplink range, and n77 before n78)
+MAINJS=$TOP/luci/applications/luci-app-modeminfo/htdocs/luci-static/resources/view/modem/main.js
+sed -n "s/^	{ min: \([0-9]*\), max: \([0-9]*\), name: '\([0-9]*\)'.*/\1-\2:n\3/p" "$MAINJS" > "$WORK/nrjs"
+sed -n 's/^    nr_bands\[[0-9]*\] *= "\([0-9]*-[0-9]*:n[0-9]*\)"$/\1/p' "$C2B" | head -n "$(grep -c . "$WORK/nrjs")" > "$WORK/nrawk"
+ok "NR rows of main.js ($(grep -c . "$WORK/nrjs"))" "$(tr '\n' ' ' < "$WORK/nrawk")" "$(tr '\n' ' ' < "$WORK/nrjs")"
+for c in "5GNR 627264 n78" "5GNR 660000 n77" "5GNR 290000 n75" "5GNR 303500 n74" "5GNR 400000 n70" \
+	"5GNR 430000 n1" "5GNR 436000 n66" "5GNR 345000 0" "5GNR 330000 0" "LTE+NR 627264 n78"; do
+	set -- $c
+	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
+done
 ok "n18 row" "$(grep -c '"172000-175000:n18"' "$C2B")" 1
 # n260, 37-40 GHz: 2229166-2279165 (the last channel is 2279165, not 2279166)
 ok "n260 row" "$(grep -c '"2229166-2279165:n260"' "$C2B")" 1
