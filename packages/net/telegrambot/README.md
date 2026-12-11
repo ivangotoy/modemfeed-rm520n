@@ -28,7 +28,7 @@ Plugins (`/usr/lib/telegrambot/plugins`, one script per command):
   - `/uci show [config]`, `/uci get <config.section.option>`: uci values;
     keys, passwords, passphrases, tokens, the SIM PIN, the VLESS URI and the user part
     of proxy URLs print as `***`
-  - `/opkg update|list <pkg>|list-installed|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help`:
+  - `/opkg update|list <pkg>|list-installed [<pkg>]|list-upgrade|install <pkg>|remove <pkg>|run-upgrade|help`:
     packages with opkg, or with apk on OpenWrt 25.12 and newer; on apk
     `run-upgrade` is refused (use LuCI Attended Sysupgrade or owut)
   - `/plugins`: the installed plugins
