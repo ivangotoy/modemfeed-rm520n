@@ -1770,6 +1770,43 @@ new_case rtorrent-tag-filter
 lua_run "$WORK/rtf.lua"
 ok "torrents of a tag page" "$(cat "$WORK/out")" "tv-shows=a|100%=b|incomplete=c|"
 
+# main.lua Start/Stop/Remove act on the ticked torrents. The list is
+# fetched again on submit and a ticked row was taken by its index there:
+# a torrent added meanwhile (sorted before) made Stop or Remove act on
+# its neighbour. The checkbox now posts the hash of its row: the shipped
+# page renders list 1 (what the browser posts is select:rowvalue, as
+# rtorrent/fvalue renders it, else "1"), then runs with list 2 and calls
+# select.write for each row as Table.parse does, then the buttons.
+new_case rtorrent-select-hash
+cat > "$WORK/rts-pre.lua" << 'END'
+local list = os.getenv("LIST")
+local function row(h, n) return { hash = h, name = n, size_bytes = 1, bytes_done = 1, hashing = 0, state = 1, complete = 1, peers_accounted = 0, peers_complete = 0, down_rate = 0, up_rate = 0, ratio = 0, up_total = 0, timestamp_started = 0, timestamp_finished = 0, custom1 = "", custom2 = "x.png" } end
+package.preload["rtorrent"] = function() return {
+	multicall = function() if list == "1" then return { row("AAAA", "alpha"), row("BBBB", "beta") } end return { row("CCCC", "aaa"), row("AAAA", "alpha"), row("BBBB", "beta") } end,
+	call = function(m, h) print("call " .. m .. " " .. tostring(h)) end } end
+luci.http = { redirect = function() end }
+function after()
+	if list == "1" then
+		for i = 1, 2 do print("post " .. i .. " " .. (select.rowvalue and select:rowvalue(i) or "1")) end
+		return
+	end
+	local posted = { [2] = os.getenv("POSTED") }
+	select.formvalue = function(self, i) return posted[i] end
+	for i = 1, 3 do if posted[i] then select.write(select, i, "1") end end
+	stop.write(stop, "x")
+	remove.write(remove, "x")
+end
+END
+LIST=1 "$LUA" "$TOP/tests/lib/rtorrent-pages.lua" "$RTP/main.lua" "$RTP/common.lua" all "" "$WORK/rts-pre.lua" > "$WORK/rts1" 2>&1
+# beta (index 2) ticked on the page of list 1
+POSTED=$(sed -n 's/^post 2 //p' "$WORK/rts1")
+LIST=2 POSTED=$POSTED "$LUA" "$TOP/tests/lib/rtorrent-pages.lua" "$RTP/main.lua" "$RTP/common.lua" all "" "$WORK/rts-pre.lua" > "$WORK/rts2" 2>&1
+ok "Stop and Remove act on the ticked torrent" "$(grep '^call ' "$WORK/rts2" | tr '\n' '|')" "call d.stop BBBB|call d.close BBBB|call d.close BBBB|call d.erase BBBB|"
+# a page loaded before the update posts "1"
+LIST=2 POSTED=1 "$LUA" "$TOP/tests/lib/rtorrent-pages.lua" "$RTP/main.lua" "$RTP/common.lua" all "" "$WORK/rts-pre.lua" > "$WORK/rts3" 2>&1
+ok "posted 1" "$(grep -c '^call ' "$WORK/rts3")" 0
+ok "checkbox value in rtorrent/fvalue" "$(grep -c 'attr("value", self.rowvalue and self:rowvalue(section) or self.enabled or 1)' "$TOP/luci/applications/luci-app-rtorrent/luasrc/view/rtorrent/fvalue.htm")" 1
+
 # luci-app-rtorrent xmlrpc: string parameters (download directory, tags,
 # RSS rule values) are XML text; "&" and "<" must be escaped or the
 # request is not well-formed and rtorrent rejects it

@@ -217,8 +217,20 @@ t:option(DummyValue, "eta", translate("ETA")):tooltip("Estimated Time of Arrival
 select = t:option(Flag, "select")
 select.template = "rtorrent/fvalue"
 
+-- the checkbox posts the hash of its row (rtorrent/fvalue): on submit the
+-- list is fetched again, and the row at an index may be another torrent
+function select.rowvalue(self, section)
+	return filtered[section].hash
+end
+
 function select.write(self, section, value)
-	table.insert(selected, filtered[section].hash)
+	local hash = self:formvalue(section)
+	for _, d in ipairs(details) do
+		if d.hash == hash then
+			table.insert(selected, hash)
+			return
+		end
+	end
 end
 
 s = f:section(SimpleSection)
