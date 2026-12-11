@@ -2714,6 +2714,26 @@ else
 fi
 rm -f "$WORK/bin/ttyd" "$WORK/bin/netstat"
 
+# luci.qemu-vms readlog sends the log of a VM; the name comes from the
+# caller (the read ACL), and "../x" sent the *.log files outside the log
+# directory. A name is a uci section name now (letters, digits, "_").
+new_case qemu-vms-readlog
+extract luci/applications/luci-app-qemu-vms/root/usr/libexec/rpcd/luci.qemu-vms '^readlog' '^}$' > "$WORK/rlog.sh"
+mkdir -p "$WORK/qvl/log"
+echo vm1-log > "$WORK/qvl/log/vm1.log"
+echo secret > "$WORK/qvl/secret.log"
+mkdir -p "$WORK/qvl/log/a"
+echo a-log > "$WORK/qvl/log/a/b.log"
+for v in vm1 ../secret a/b "" -n; do
+	env -i PATH="$WORK/bin" "$SH" -c '
+		LOG_DIR=$1
+		json_init() { :; }; json_dump() { :; }; json_add_string() { printf "%s=%s|" "$1" "$2"; }
+		tail() { shift 2; cat "$1"; }
+		. "$0"; readlog "$2" 5' "$WORK/rlog.sh" "$WORK/qvl/log" "$v"
+	echo
+done > "$WORK/out" 2>&1
+ok "logs sent" "$(tr '\n' '#' < "$WORK/out")" "log=vm1-log|#log=|#log=|#log=|#log=|#"
+
 # luci-app-rtorrent: rtorrent (root) takes XML-RPC on a 0600 Unix socket
 # (scgi_local under umask 077), not on TCP 127.0.0.1:5000 where any local
 # user could send execute commands; LuCI connects with luasocket unix and

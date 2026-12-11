@@ -169,6 +169,11 @@ readlog() {
 	local log="$LOG_DIR/$vm.log"
 
 	json_init
+	# vm comes from the caller and names a uci section (letters, digits,
+	# "_"): "../x" read any *.log file outside the log directory
+	case "$vm" in
+		''|*[!A-Za-z0-9_]*) json_add_string "log" ""; json_dump; return ;;
+	esac
 	if [ -f "$log" ]; then
 		json_add_string "log" "$(tail -n "$lines" "$log")"
 	else
