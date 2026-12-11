@@ -879,7 +879,7 @@ cat > "$WORK/bin3/jsonfilter" << 'END'
 e=
 while [ $# -gt 0 ]; do [ "$1" = -e ] && e=$2; shift; done
 case "$e" in
-'$.ok') echo true ;;
+'$.ok') [ -f "$STUB_LOG.nook" ] || echo true ;;
 '$.result[*].update_id') echo 5 ;;
 *message.chat.id) echo "$TG_FROM" ;;
 *message.message_id) echo 7 ;;
@@ -933,6 +933,18 @@ ok "getUpdates with timeout 08" "$(grep -c 'getUpdates?offset=[0-9]*&timeout=8"'
 sed -i.bak 's/^telegrambot.@telegram_bot\[0\].timeout=08$/telegrambot.@telegram_bot[0].timeout=45/' "$WORK/uci"
 telegrambot_run 1000 /start
 ok "API URLs in curl configs" "$(grep -c '^curl-config url = "https://api.telegram.org/bot123456:example-token/' "$WORK/log")" 3
+# Neither a config without the enabled option (the daemon runs) nor an
+# answer of the API without "ok" prints a test error.
+: > "$WORK/log.nook"
+telegrambot_run 1000 /start
+rm -f "$WORK/log.nook"
+ok "test errors for an answer without ok" "$(grep -c -i -e 'operator' -e 'operand' "$WORK/err" || :)" 0
+grep -v '\.enabled=' "$WORK/uci" > "$WORK/uci.noen"
+cp "$WORK/uci" "$WORK/uci.en"
+cp "$WORK/uci.noen" "$WORK/uci"
+telegrambot_run 1000 /start
+cp "$WORK/uci.en" "$WORK/uci"
+ok "test errors without the enabled option" "$(grep -c -i -e 'operator' -e 'operand' -e 'integer' "$WORK/err" || :)|$(grep -c 'TelegramBot started' "$WORK/log")" "0|1"
 # A message from another chat is answered and the bot leaves that chat.
 telegrambot_run 2000 /start
 ok "leaveChat for a foreign chat" "$(grep -c 'leaveChat' "$WORK/log")" 1

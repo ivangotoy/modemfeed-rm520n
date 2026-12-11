@@ -6,7 +6,7 @@ for v in bot_token chat_id server timeout polling_time enabled log_file plugins;
 	eval "$v=\$(uci -q get telegrambot.@telegram_bot[0].${v} 2>/dev/null)"
 done
 
-if [ $enabled -eq 0 ]; then
+if [ "$enabled" = 0 ]; then
 	exit 0
 fi
 
@@ -205,7 +205,7 @@ while [ true ]
 do
 	updates=$(tg_api "getUpdates?offset=${offset}&timeout=${timeout}" --max-time $((timeout + 30)) -X GET)
 	status=$(jsonfilter -s "$updates" -e $.ok)
-	if [ $status = 'true' ]; then
+	if [ "$status" = true ]; then
 		update_ids=$(jsonfilter -s "$updates" -e $.result[*].update_id)
 		for update_id in $update_ids
 		do
