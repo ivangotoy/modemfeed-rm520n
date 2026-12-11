@@ -305,12 +305,12 @@ const openvpnOptions = [
 		tab: 'service',
 		type: form.ListValue,
 		name: 'status_version',
-		values: [
-			1,
-			2
+		lvalues: [
+			'1',
+			'2'
 		],
 		label: _('Status file format version'),
-		default: 2
+		default: '2'
 	},
 	/*
 	 * {

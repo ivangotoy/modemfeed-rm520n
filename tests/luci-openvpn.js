@@ -2,6 +2,8 @@
 // Loads the luci-proto-openvpn protocol under node and checks its option
 // table: every uci option has one widget (two widgets for one option made
 // LuCI keep the value of the first, so an edit in the second was lost).
+// It also renders the interface form with stand-ins: the values offered for
+// status_version.
 // Usage: node tests/luci-openvpn.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -19,7 +21,8 @@ function ok(name, cond) {
 
 const deps = {
 	form: { Value: 'Value', Flag: 'Flag', ListValue: 'ListValue', DynamicList: 'DynamicList', FileUpload: 'FileUpload', TextValue: 'TextValue', DummyValue: 'DummyValue', Button: 'Button', MultiValue: 'MultiValue' },
-	fs: {}, uci: {}, ui: {},
+	fs: { remove: () => Promise.resolve() }, uci: {}, ui: {},
+	L: { bind: (fn, self) => fn.bind(self) },
 	network: { registerPatternVirtual: () => {}, registerProtocol: (n, o) => o },
 	rpc: { declare: () => () => Promise.resolve({}) },
 	_: s => s
@@ -36,6 +39,30 @@ opts.forEach(o => { seen[o.name] = (seen[o.name] || 0) + 1; });
 const dups = Object.keys(seen).filter(n => seen[n] > 1);
 ok('options with more than one widget: ' + dups.join(' '), dups.length === 0);
 ok('port checked as a port', opts.filter(o => o.name === 'port').every(o => o.datatype === 'port'));
+
+
+// The interface form, run with stand-ins: s.taboption records each widget
+// with the values it offers; rpc calls and uci.unset are recorded.
+const rpcCalls = [];
+deps.rpc.declare = d => (...a) => { rpcCalls.push(d.method + ' ' + a.join()); return Promise.resolve({ skeys: [] }); };
+const unsets = [];
+deps.uci.unset = (...a) => unsets.push(a.join());
+const widgets = {};
+const sect = {
+	section: 'vpn1', tabs: {}, map: { save: () => {} },
+	tab() {},
+	taboption(tab, cls, name) {
+		const w = { name, values: [], deps: [], value(k) { this.values.push(String(k)); }, depends(d) { this.deps.push(d); },
+			getUIElement: () => ({ setValue() {}, node: null }) };
+		widgets[name] = w;
+		return w;
+	}
+};
+const proto = new Function(...names, fs.readFileSync(FILE, 'utf8'))(...names.map(n => deps[n]));
+proto.renderFormOptions(sect);
+// status_version is stored as the number openvpn takes (1 or 2); the list
+// stored the index of the choice (0 or 1)
+ok('status_version values (' + widgets.status_version.values.join() + ')', widgets.status_version.values.join() === '1,2');
 
 console.log('luci-proto-openvpn option tests: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
