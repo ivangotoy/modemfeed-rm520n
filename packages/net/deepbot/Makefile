@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:= deepbot
 PKG_VERSION:= 0.0.3
-PKG_RELEASE:= 4
+PKG_RELEASE:= 5
 
 include $(INCLUDE_DIR)/package.mk
 

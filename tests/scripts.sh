@@ -1833,6 +1833,42 @@ fi
 } > "$WORK/dbq.lua"
 lua_run "$WORK/dbq.lua"
 ok "question and answer saved" "$(cat "$WORK/out")" "user=question assistant=answer"
+# the answer cache serves only the first message of an empty history: a
+# follow-up got the cached answer to an earlier first message, and /clear
+# left the entries. The cache, the history functions and call_deepseek
+# are the shipped ones; db is an in-memory table and the API a counter.
+# A history emptied without clear_user_conversation (rows deleted through
+# db) is the one way to reach a live entry with an empty history.
+{
+	echo 'local rows, api = {}, 0'
+	echo 'local db = {}'
+	echo 'function db:prepare() local st = {} function st:bind_values(...) st.v = { ... } end function st:step() rows[#rows + 1] = { u = st.v[1], role = st.v[2], content = st.v[3] } end function st:nrows() local mine = {} for _, r in ipairs(rows) do if r.u == st.v[1] then mine[#mine + 1] = r end end local i = math.max(#mine - st.v[2], 0) return function() i = i + 1 return mine[i] end end function st:finalize() end return st end'
+	echo 'function db:exec(q) local u = q:match("^DELETE FROM conversations WHERE user_id=(%d+)$") if u then local keep = {} for _, r in ipairs(rows) do if r.u ~= tonumber(u) then keep[#keep + 1] = r end end rows = keep end end'
+	echo 'local function normalize_text(t) return t end local function info() end local function err() end'
+	echo 'local function get_daily_token_usage() return 0 end local function get_user_limit() return 1e6 end local function estimate_tokens() return 1 end'
+	echo 'local AI_MODEL, DEEPSEEK_API_URL, DEEPSEEK_API_KEY = "m", "u", "k"'
+	echo 'local json = { encode = function() return "{}" end, decode = function() return { choices = { { message = { content = "answer" .. api } } }, usage = {} } end }'
+	echo 'local function curl_post() api = api + 1 return "{}" end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local response_cache' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function cache_clear_user[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function get_user_messages[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function save_message[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function clear_user_conversation[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function call_deepseek[(]' '^end'
+	echo 'local function ask(u, p) local d = call_deepseek(u, p) return d.choices[1].message.content end'
+	echo 'local function turns(u) local t = {} for _, r in ipairs(rows) do if r.u == u and r.role ~= "system" then t[#t + 1] = r.role .. "=" .. r.content end end return table.concat(t, " ") end'
+	echo 'ask(7, "hello"); db:exec("DELETE FROM conversations WHERE user_id=7")'
+	echo 'print("hit", ask(7, "hello"), api, turns(7))'
+	echo 'print("follow-up", ask(7, "hello"), api)'
+	echo 'clear_user_conversation(7); print("after clear", ask(7, "hello"), api)'
+	echo 'ask(123, "hi"); clear_user_conversation(12); db:exec("DELETE FROM conversations WHERE user_id=123")'
+	echo 'print("other user", ask(123, "hi"), api)'
+} > "$WORK/dbc.lua"
+lua_run "$WORK/dbc.lua"
+ok "cache hit on an empty history, saved as a turn" "$(grep '^hit' "$WORK/out" | tr '\t' ' ')" "hit answer1 1 user=hello assistant=answer1"
+ok "follow-up after a hit" "$(grep '^follow-up' "$WORK/out" | tr '\t' ' ')" "follow-up answer2 2"
+ok "same prompt after /clear" "$(grep '^after clear' "$WORK/out" | tr '\t' ' ')" "after clear answer3 3"
+ok "another user's clear" "$(grep '^other user' "$WORK/out" | tr '\t' ' ')" "other user answer4 4"
 fi
 
 # Config files that hold credentials are installed 0600 (INSTALL_CONF,
