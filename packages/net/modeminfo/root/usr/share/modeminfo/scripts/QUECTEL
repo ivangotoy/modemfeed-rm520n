@@ -100,14 +100,16 @@ function modem_data(){
 			nr_pci=nrval($4); nr_rsrp=nrval($5); nr_sinr=nrval($6); nr_rsrq=nrval($7)
 			nr_arfcn=nrval($8); nr_band=nrval($9)
 		}
-		/^\+QCAINFO/{lte_ca++}
+		# lteca: the number of secondary cells ("SCC" lines, "scc" on older
+		# modules); a "PCC" line alone gives 0
+		/^\+QCAINFO/ { if ($0 ~ /"[Ss][Cc][Cc]"/) lte_ca++; else lte_ca += 0 }
 		END { print lac "|" cid "|" earfcn "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bw "|" bwc "|" pci "|" lte_ca "|" enbid "|" cell "|" sa "|" nr_rsrp "|" nr_rsrq "|" nr_sinr "|" nr_arfcn "|" nr_band "|" nr_pci}
 	')
 	LAC=${1}; CID=${2}; EARFCN=${3}; [ "${4}" != "" ] && CSQ_RSSI=${4}; SINR=${5}; RSRP=${6} RSRQ=${7}
 	BWDL=${8}; BWDx=${9}; PCI=${10}; LTE_CA=${11}; ENBID=${12}; CELL=${13}; NR_SA=${14}
 	NR_RSRP=${15}; NR_RSRQ=${16}; NR_SINR=${17}; NR_ARFCN=${18}; NR_BAND=${19}; NR_PCI=${20}
 	IFS="$OIFS"; unset OIFS
-	if [ $LTE_CA -ge 2 ]; then
+	if [ "${LTE_CA:-0}" -ge 1 ]; then
 		OIFS="$IFS"; IFS="|"
 		# Older modules print "scc", RM520N-GL prints "SCC". LTE SCC bandwidth
 		# is in resource blocks; NR5G SCC uses the NR_DL_bandwidth index, as does

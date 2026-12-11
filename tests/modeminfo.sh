@@ -116,7 +116,7 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
 run_modeminfo
 expect 1 "device=Quectel RM520N-GL" "cops=Example Mobile" "mode=LTE+NR" "reg=1" \
 	"csq_per=70" "csq_col=green" "rssi=-65" "sinr=4" "rsrp=-95" "rsrq=-10" \
-	"lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "bwdl=5" "lteca=3" \
+	"lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "bwdl=5" "lteca=2" \
 	"enbid=43969" "cell=47" "scc=+7+78" "bwca=140" "chiptemp=31" \
 	"firmware=RM520NGLAAR01A01M4G" "iccid=89001010000000000019" \
 	"imsi=001010123456789" "imei=490154203237518" "distance="
@@ -143,7 +143,7 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
 run_modeminfo
 expect 1 "device=Quectel RM520N-GL" "mode=LTE" "csq_per=58" "rssi=-67" "sinr=-4" \
 	"rsrp=-97" "rsrq=-11" "lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" \
-	"bwdl=5" "lteca=1" "enbid=43969" "cell=47" "scc=" "bwca=" "chiptemp=30"
+	"bwdl=5" "lteca=0" "enbid=43969" "cell=47" "scc=" "bwca=" "chiptemp=30"
 
 # LTE <SINR> of AT+QENG is a raw value X, SINR = X/5*10 - 20 dB (Quectel
 # RG520N&RG525F&RG5x0F&RM5x0N Series AT Commands Manual V1.0.0, 5.20,
@@ -668,7 +668,7 @@ new_case quectel-rm520n-sa
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-sa.txt
 run_modeminfo
 expect 1 "device=Quectel RM520N-GL" "mode=5GNR" "lac=1A2B3C" "cid=12AB34C05" "arfcn=627264" \
-	"pci=123" "bwdl=12" "rsrp=-95" "rsrq=-11" "sinr=15" "rssi=-73" "lteca=2" "scc=+28" "bwca=120" \
+	"pci=123" "bwdl=12" "rsrp=-95" "rsrq=-11" "sinr=15" "rssi=-73" "lteca=1" "scc=+28" "bwca=120" \
 	"enbid=" "cell=" "chiptemp=32" "nr_arfcn=627264" "nr_band=78" "nr_rsrp="
 
 # Thales $QCSQ: <rscp>,<ecio>,<sir>,<pathloss>,<rssi> (Cinterion MV31-W AT
