@@ -1619,6 +1619,38 @@ lua_run "$WORK/dl.lua"
 ok "directory name run as shell code" "$(cat "$WORK/injected" 2> /dev/null)" ""
 ok "zip and tar arguments" "$(grep -e '^zip ' -e '^tar ' "$WORK/log" | tr '\n' '|')" "zip -0 -j -r - /mnt/x\"\$(echo injected > $WORK/injected)\"y|tar -cf - -C /mnt/it's \$(echo injected > $WORK/injected) .|"
 
+# download.lua sends a file or a whole directory of the path in the URL
+# (base64, any path the browser asks for): "/" (the whole root through
+# "Download all"), /proc, /sys and /rom were not protected, and a path
+# that does not resolve failed with a Lua error. The shipped module runs
+# with the real realpath -m; nixio.open, zip and tar are recorded (the
+# empty "|" is the end of the file). A name holding "../" ("a ..") is a
+# name, not a step up.
+new_case rtorrent-download-guard
+ln -s "$(command -v realpath)" "$WORK/bin7/realpath"
+RTD=$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent
+{
+	echo 'local function rp(p) if p:find("^/missing") then return nil end local f = io.popen("realpath -m -- \"" .. p .. "\"") local r = f:read("*l") f:close() return r end'
+	echo 'local http = { getenv = function() return "Linux" end, header = function() end, prepare_content = function() end, write = function(s) if s then io.write(s, "|") end end }'
+	echo 'package.preload["nixio"] = function() return { fs = { realpath = rp, basename = function(p) return p end, stat = function() return 0 end }, open = function(p) io.write("open ", p, "|") return { read = function() return "" end, close = function() end } end } end'
+	echo 'package.preload["luci.http"] = function() return http end'
+	echo 'package.preload["luci.ltn12"] = function() return { pump = { all = function() end } } end'
+	echo 'package.preload["luci.sys"] = function() return { ltn12_popen = function(c) io.write("run ", c:match("^%S+"), "|") return 0 end } end'
+	echo 'package.preload["luci.model.cbi.rtorrent.common"] = function() return {} end'
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTD/string.lua'))"
+	echo "package.preload['luci.model.cbi.rtorrent.download'] = assert(loadfile('$RTD/download.lua'))"
+	echo 'getmetatable("").__mod = function(f, a) return f:format(a) end'
+	echo 'local dm = require "luci.model.cbi.rtorrent.download"'
+	echo 'for _, p in ipairs({ "/mnt/x/../../proc/self/environ", "//etc//shadow", "/mnt/x/../../sys/kernel", "/rom/etc/passwd", "/missing/file" }) do io.write(p, ": ") dm.download_file(p) io.write("\n") end'
+	echo 'for _, p in ipairs({ "/", "/mnt/..", "/missing" }) do io.write(p, ": ") dm.download_all(p) io.write("\n") end'
+	echo 'for _, p in ipairs({ "/mnt/usb/a ../b.mkv", "/mnt/usb//c.mkv", "/binaries/d.mkv" }) do io.write(p, ": ") dm.download_file(p) io.write("\n") end'
+	echo 'io.write("/mnt/usb/e: ") dm.download_all("/mnt/usb/e") io.write("\n")'
+} > "$WORK/dlg.lua"
+lua_run "$WORK/dlg.lua"
+rm -f "$WORK/bin7/realpath"
+ok "protected paths" "$(head -8 "$WORK/out" | tr '\n' '#')" "/mnt/x/../../proc/self/environ: <h1>Access Denied</h1>|#//etc//shadow: <h1>Access Denied</h1>|#/mnt/x/../../sys/kernel: <h1>Access Denied</h1>|#/rom/etc/passwd: <h1>Access Denied</h1>|#/missing/file: <h1>Access Denied</h1>|#/: <h1>Access Denied</h1>|#/mnt/..: <h1>Access Denied</h1>|#/missing: <h1>Access Denied</h1>|#"
+ok "other paths" "$(tail -n +9 "$WORK/out" | tr '\n' '#')" "/mnt/usb/a ../b.mkv: open /mnt/usb/a ../b.mkv||#/mnt/usb//c.mkv: open /mnt/usb/c.mkv||#/binaries/d.mkv: open /binaries/d.mkv||#/mnt/usb/e: run tar|#"
+
 # luci-app-rtorrent common.lua wget(url): the URL (typed on the Add Torrent
 # page, or an RSS feed) must reach wget as one argument, not as shell code.
 new_case rtorrent-wget

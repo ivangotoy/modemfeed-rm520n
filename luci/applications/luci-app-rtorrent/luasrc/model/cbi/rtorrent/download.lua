@@ -10,13 +10,20 @@ require "luci.model.cbi.rtorrent.string"
 
 local ipairs, string = ipairs, string
 
-local PROTECTED_PATH = {"/bin", "/dev", "/etc", "/lib", "/overlay", "/root", "/sbin", "/tmp", "/usr", "/var", "/www"}
+local PROTECTED_PATH = {"/bin", "/dev", "/etc", "/lib", "/overlay", "/proc", "/rom", "/root", "/sbin", "/sys", "/tmp", "/usr", "/var", "/www"}
 
 module("luci.model.cbi.rtorrent.download", package.seeall)
 
+-- file is a real path (realpath: no "..", no "//", no symlink), nil when
+-- it does not resolve. "/" itself is denied, and a protected tree is
+-- matched as whole path components ("/binaries" is not "/bin").
 function security_check(file)
+	if not file or file == "/" then
+		http.write("<h1>Access Denied</h1>")
+		return false
+	end
 	for _, path_prefix in ipairs(PROTECTED_PATH) do
-		if file:starts(path_prefix) then
+		if file == path_prefix or file:sub(1, #path_prefix + 1) == path_prefix .. "/" then
 			http.write("<h1>Access Denied</h1>")
 			return false
 		end
