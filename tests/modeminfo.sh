@@ -355,7 +355,8 @@ expect 2 "device=--" "lac=--" "cid=" "pci=" "enbid=" "cell=" "scc=" "bwca=" "lte
 	"nr_rsrp=" "nr_sinr=" "nr_rsrq=" "nr_arfcn=" "nr_band=" "nr_pci="
 
 # modeminfo-telegram plugin: ch_to_band is an awk program, the plugin must
-# run it rather than source it. jsonfilter is a stub printing $JSONFILTER_OUT.
+# run it rather than source it. jsonfilter is a stub printing $JSONFILTER_OUT
+# ($JSONFILTER_OUT.1 for modem section 1 when that file exists).
 # Skipped under bash: the plugin's "$['modem']..." is bash's legacy $[ ]
 # arithmetic there, while ash (the router shell) keeps it literal.
 new_case telegram-plugin
@@ -557,9 +558,8 @@ ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20|1"
 
 # ch_to_band rows from the downlink edges of 3GPP TS 36.101 (EARFCN) and
 # TS 38.101-1/-2 (NR-ARFCN): B5 869-894 MHz, n20 791-821 MHz, n71 617-652
-# MHz, n257 26.5-29.5 GHz, n258 24.25-27.5 GHz. Each channel lies in one row
-# only (find_band's order differs between awk builds); n18 (860-875 MHz)
-# lies inside n26, so its row is checked as text.
+# MHz, n257 26.5-29.5 GHz, n258 24.25-27.5 GHz. Where rows overlap the
+# first row by index wins; the n18 and n260 rows are also checked as text.
 new_case ch-to-band-rows
 C2B=$WORK/root/usr/share/modeminfo/scripts/ch_to_band
 # LTE rows: downlink ranges of 3GPP TS 36.101 table 5.7.3-1

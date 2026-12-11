@@ -89,7 +89,10 @@ scripts (`tests/modeminfo.sh`):
   case that two "SCC" lines give lteca 2 and their bands.
 - lteca is the number of secondary cells in every script: the
   quectel-rm520n cases check 0 for one carrier, 2 for EN-DC with an LTE
-  and an NR secondary cell, and 1 for 5G SA with one secondary cell.
+  and an NR secondary cell, and 1 for 5G SA with one secondary cell; the
+  fibocom-gtcainfo cases check 0 for a "+GTCAINFO: 1" primary cell alone
+  and 2 for two "+GTCAINFO: 2" lines, and the simcom-a7-ca case the
+  count of the disabled SIMCOM A7xxx script.
 - The ch-to-band-rows case checks the ch_to_band rows of B5, B12, B26, B29,
   B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
   ranges, that its NR rows are the NR_BANDS rows of the modeminfo
