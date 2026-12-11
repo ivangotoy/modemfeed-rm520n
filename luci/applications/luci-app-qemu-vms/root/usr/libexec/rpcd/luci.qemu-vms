@@ -72,14 +72,13 @@ image_size_bytes() {
 
 find_free_port() {
 	local port
-	local tries=0
-	while [ "$tries" -lt 50 ]; do
-		port=$(awk -v min=8000 -v max=9999 'BEGIN{srand(); print int(min+rand()*(max-min+1))}')
+	# 50 tries from one seed: srand() seeds with the time in seconds, so a
+	# seed per try gave the same port for every try within a second
+	for port in $(awk -v min=8000 -v max=9999 'BEGIN{srand(); for (i = 0; i < 50; i++) print int(min+rand()*(max-min+1))}'); do
 		if ! netstat -ltn 2>/dev/null | grep -q ":$port "; then
 			echo "$port"
 			return 0
 		fi
-		tries=$((tries + 1))
 	done
 	return 1
 }

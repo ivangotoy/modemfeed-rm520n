@@ -2734,6 +2734,25 @@ for v in vm1 ../secret a/b "" -n; do
 done > "$WORK/out" 2>&1
 ok "logs sent" "$(tr '\n' '#' < "$WORK/out")" "log=vm1-log|#log=|#log=|#log=|#log=|#"
 
+# luci.qemu-vms find_free_port picks a random port for the ttyd console
+# and tries again while netstat lists it. The tries seeded awk each time
+# with the time in seconds, so within a second every try got the busy
+# port again and no console opened. netstat is a stub listing the port
+# the first call gave as busy; the second call runs right after it.
+new_case qemu-vms-free-port
+extract luci/applications/luci-app-qemu-vms/root/usr/libexec/rpcd/luci.qemu-vms '^find_free_port' '^}$' > "$WORK/ffp.sh"
+printf '%s\n' '#!/bin/sh' 'cat "$BUSY" 2> /dev/null' > "$WORK/bin/netstat"
+chmod 755 "$WORK/bin/netstat"
+env -i PATH="$WORK/bin" BUSY="$WORK/busy" "$SH" -c '
+	. "$0"
+	p=$(find_free_port)
+	echo "tcp 0 0 0.0.0.0:$p 0.0.0.0:* LISTEN" > "$BUSY"
+	q=$(find_free_port) || q=none
+	[ "$q" = "$p" ] && q=same
+	echo "$q"' "$WORK/ffp.sh" > "$WORK/out" 2>&1
+rm -f "$WORK/bin/netstat"
+ok "a free port when the first is busy" "$(grep -c '^8[0-9][0-9][0-9]$\|^9[0-9][0-9][0-9]$' "$WORK/out")" 1
+
 # luci-app-rtorrent: rtorrent (root) takes XML-RPC on a 0600 Unix socket
 # (scgi_local under umask 077), not on TCP 127.0.0.1:5000 where any local
 # user could send execute commands; LuCI connects with luasocket unix and
