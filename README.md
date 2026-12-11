@@ -71,6 +71,9 @@ scripts (`tests/modeminfo.sh`):
 - The quectel-rm520n-endc cases check the NR leg of an EN-DC answer (with
   and without a blank after "+QENG:"; the short line without NR resources
   gives empty NR values), and the telegram-plugin case its NR lines.
+- The telegram-plugin case (busybox leg) also checks that an EN-DC modem
+  gets the LTE lines of its anchor cell, and that with two modems the NR
+  values of the first do not reach the second, which has no NR keys.
 - The huawei-lte-rsrp case checks that HUAWEI reads the LTE RSRP from the
   RSRP field of ^HCSQ.
 - The huawei-monsc-arfcn case checks that HUAWEI takes the channel from

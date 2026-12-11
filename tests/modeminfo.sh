@@ -376,6 +376,18 @@ ok "telegram plugin NR signal line" "$(grep -c '^\*NR RSRP/RSRQ/SINR:\* -90dBm/-
 # RSSI and LAC/CID lines)
 ok "telegram plugin EN-DC LTE lines" "$(grep -c -e '^\*RSSI/RSRP:\* -67dBm/-95dBm$' -e '^\*RSRQ/SINR:\* -11dB/4dB$' -e '^\*eNBID-Cell/PCI:\* 43969-47/123$' "$WORK/out")|$(grep -c '^\*LAC/CID:' "$WORK/out")" "3|0"
 ok "telegram plugin asks for the NR keys" "$(grep -c "NR_RSRP=\$\['modem'\]\[0\]\['nr_rsrp'\] .*NR_PCI=\$\['modem'\]\[0\]\['nr_pci'\]" "$WORK/log")" 1
+# two modems, the second without NR keys (jsonfilter prints nothing for
+# an absent key): the NR values of the first must not reach the second
+add_modem 1 ttyUSB3 2c7c0801 quectel-rm520n-lte.txt
+cat > "$WORK/jsonfilter.out.1" << 'END'
+export MODE='LTE'; export DEVICE='Quectel RM520N-GL'; export CH='1300'; export COPS='Example';
+export PERS='58'; export CA='0'; export RSSI='-67'; export RSRP='-97'; export RSRQ='-11'; export SINR='8';
+export ENBID='43969'; export PCI='124'; export CELL='48'; export DIST=''; export SB='';
+END
+: > "$WORK/log"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
+ok "telegram plugin two modems: NR lines of the first only" "$(grep -c '^\*Modem [12]\*' "$WORK/out")|$(grep -c '^\*NR:\*' "$WORK/out")|$(sed -n '/^\*Modem 2\*/,$p' "$WORK/out" | grep -c '^\*NR')" "2|1|0"
 fi
 
 # Every AT exchange runs under "timeout 10" so a hung port cannot block the

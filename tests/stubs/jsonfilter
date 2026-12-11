@@ -1,3 +1,8 @@
 #!/bin/sh
 echo "jsonfilter $*" >> "$STUB_LOG"
-cat "$JSONFILTER_OUT"
+# a file $JSONFILTER_OUT.N answers the calls for modem section N
+f=$JSONFILTER_OUT
+case "$*" in
+*"['modem'][1]"*) [ ! -f "$f.1" ] || f=$f.1 ;;
+esac
+cat "$f"
