@@ -49,9 +49,10 @@ function modem_data(){
 				5) BWCx=20 ;;
 			esac
 			if [ $SCC1 -ne 0 ]; then
-				LTE_CA=1
+				LTE_CA=0
 				for a in "$SCx1" "$SCx2"; do
 					[ -n "$a" ] || continue
+					LTE_CA=$((LTE_CA + 1))
 					SCH=$(echo $a | awk -F[,] '{print $3}')
 					SCC="$SCC+$SCH"
 					SBW=$(echo $a | awk -F[,] '{print $5}')

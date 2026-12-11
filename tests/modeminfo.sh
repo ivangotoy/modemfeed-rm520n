@@ -542,17 +542,18 @@ ok "GOSUN LAC|CID with decimail" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" S
 	modem_data > /dev/null 2>&1; echo "$LAC|$CID"' sh "$WORK/root/usr/share/modeminfo" "$WORK/gosun.txt")" "6699|11256111"
 
 # DIS_SIMCOM_A7XXX (disabled upstream, not packaged): each secondary cell
-# of +ZCAINFO is added once; "$SCx1 $SCx2" in one word ran the loop once.
+# of +ZCAINFO is added once; "$SCx1 $SCx2" in one word ran the loop once;
+# lteca is the number of secondary cells (it was 1 for two).
 simcom_a7_scc() { # ZCAINFO_LINE
 	printf '%s\n' '+COPS: 0,0,"Example Mobile",7' "$1" > "$WORK/simcom.txt"
 	env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
 		. "$1/scripts/modeminfo"; . "$1/scripts/DIS_SIMCOM_A7XXX"
 		FAMILY=DIS_SIMCOM_A7XXX; s=0; O=$(cat "$2")
-		modem_data > /dev/null 2>&1; echo "$SCC|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt"
+		modem_data > /dev/null 2>&1; echo "$SCC|$BWCA|$LTE_CA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt"
 }
 new_case simcom-a7-ca
-ok "two SCCs" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20;1,1,3350,7,10')" "+1300+3350|30"
-ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20"
+ok "two SCCs" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20;1,1,3350,7,10')" "+1300+3350|30|2"
+ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20|1"
 
 # ch_to_band rows from the downlink edges of 3GPP TS 36.101 (EARFCN) and
 # TS 38.101-1/-2 (NR-ARFCN): B5 869-894 MHz, n20 791-821 MHz, n71 617-652
