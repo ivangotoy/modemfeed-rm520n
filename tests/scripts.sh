@@ -654,6 +654,13 @@ ok "apk del" "$(opkg_pm binopkga remove a)" "Package(s): a     removed."
 ok "opkg install failure" "$(opkg_pm binopkg install missing)" "Package(s): missing     not installed (opkg exit code 255)."
 ok "opkg remove failure" "$(opkg_pm binopkg remove missing)" "Package(s): missing     not removed (opkg exit code 255)."
 ok "opkg install" "$(opkg_pm binopkg install a)" "Package(s): a     installed."
+# list-installed NAME lists only the matching packages, as its help says
+ok "list-installed with a name" "$(opkg_apk list-installed busybox)" "Installed package(s):
+\`\`\`
+busybox\`\`\`"
+ok "list-installed with a pattern" "$(opkg_apk list-installed 'base-*')" "Installed package(s):
+\`\`\`
+base-files\`\`\`"
 
 # telegrambot /uci: show and get print passwords, keys and tokens as ***
 # (the bot sent them into the chat: Wi-Fi keys, WireGuard private keys, the

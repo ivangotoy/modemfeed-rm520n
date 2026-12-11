@@ -84,7 +84,17 @@ installed_(){
 	else
 		PKGS="$(opkg list-installed | awk '{print $1}')"
 	fi
-	#PKGS="Test TEst2 TEst3"
+	# list-installed NAME: only the packages whose name matches NAME (a
+	# shell pattern such as kmod-*)
+	if [ -n "$2" ]; then
+		SEL=
+		for p in $PKGS; do
+			case "$p" in
+			$2) SEL="$SEL $p" ;;
+			esac
+		done
+		PKGS=$SEL
+	fi
 	MSG="Installed package(s):\n\`\`\`\n$(echo ${PKGS})\`\`\`"
 }
 
@@ -127,7 +137,7 @@ case ${ACTION} in
 		echo -en "$MSG"
 	;;
 	list-installed)
-		installed_
+		installed_ "$@"
 		echo -en "$MSG"
 	;;
 	*)
