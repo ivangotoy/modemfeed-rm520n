@@ -539,6 +539,9 @@ for c in "LTE 2525 5" "5GNR 162000 n20" "5GNR 168000 0" "5GNR 125000 n71" \
 	set -- $c
 	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
 done
+# overlapping rows: the first row by index wins in every awk (428000 is in
+# the n1, n65 and n66 rows; "for (i in ...)" gave n65 in busybox awk)
+ok "5GNR 428000 first row" "$(awk -f "$C2B" 5GNR 428000)" n1
 ok "n18 row" "$(grep -c '"172000-175000:n18"' "$C2B")" 1
 # n260, 37-40 GHz: 2229166-2279165 (the last channel is 2279165, not 2279166)
 ok "n260 row" "$(grep -c '"2229166-2279165:n260"' "$C2B")" 1

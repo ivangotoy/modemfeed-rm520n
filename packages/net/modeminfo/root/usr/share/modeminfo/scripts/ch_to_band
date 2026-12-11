@@ -1,7 +1,9 @@
 #!/usr/bin/awk -f
 
-function find_band(value, bands) {
-    for (i in bands) {
+# the first row (by index) that holds the channel: "for (i in bands)" has
+# no defined order (busybox awk and gawk gave different bands)
+function find_band(value, bands,  i) {
+    for (i = 0; i in bands; i++) {
         split(bands[i], parts, /[-:]/)
         if (value >= parts[1] && value <= parts[2]) {
             return parts[3]
