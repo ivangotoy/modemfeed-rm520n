@@ -1703,6 +1703,20 @@ RTC="$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent"
 lua_run "$WORK/rth.lua"
 ok "durations" "$(cat "$WORK/out")" "5s|1m 1s|1h<br />30m 0s|2h<br />2m 2s|1d<br />1h 1m|&#8734;|&#8734;|&#8734;|"
 
+# common.get_cookies sends the cookies of /etc/cookies.txt whose domain
+# and path start the URL: as text (they were a Lua pattern, so a "-" in
+# a domain never matched and a "." matched any character)
+{
+	echo 'for _, m in ipairs({"socket.http", "ssl.https", "ssl", "ltn12", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
+	echo 'package.preload["nixio.fs"] = function() return { readfile = function() return "# cookies\nmy-tracker.example.com\tFALSE\t/\tFALSE\t4000000000\ta\t1\n.example.org\tTRUE\t/x\tTRUE\t4000000000\tb\t2\n" end } end'
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTC/string.lua'))"
+	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTC/common.lua'))"
+	echo 'local common = require "luci.model.cbi.rtorrent.common"'
+	echo 'for _, u in ipairs({ "http://my-tracker.example.com/announce", "https://t.example.org/x/a", "https://t.exampleXorg/x/a", "http://t.example.org/x/a" }) do io.write(common.get_cookies(u), "|") end'
+} > "$WORK/rtk.lua"
+lua_run "$WORK/rtk.lua"
+ok "cookies by domain and path" "$(cat "$WORK/out")" "a=1|b=2|||"
+
 # luci-app-rtorrent pages: torrent and file names come from the .torrent
 # (or the swarm, for magnet links) and go into raw HTML: the name column
 # and the page title; both escaped

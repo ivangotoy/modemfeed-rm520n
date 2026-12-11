@@ -126,8 +126,11 @@ function get_cookies(url)
 	for _, line in ipairs(fs.readfile(COOKIES_FILE):split("\n\r")) do
 		if not line:match("^\s*#.*") then
 			local domain, tailmatch, path, secure, expiration, name, value = unpack(line:split())
+			-- domain and path are text: "." and "-" in them are not pattern
+			-- items ("my-tracker" never matched itself)
 			local url_match = (secure == "TRUE") and "^https://" or "^https?://"
-			url_match = url_match .. (tailmatch == "TRUE" and ".*" or "") .. domain .. path
+			url_match = url_match .. (tailmatch == "TRUE" and ".*" or "")
+				.. (domain .. path):gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
 			if url:match(url_match) and tonumber(expiration) >= os.time() then
 				table.insert(cookies, name .. "=" .. value)
 			end
