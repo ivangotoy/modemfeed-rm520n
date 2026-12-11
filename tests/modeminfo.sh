@@ -120,6 +120,23 @@ expect 1 "device=Quectel RM520N-GL" "cops=Example Mobile" "mode=LTE+NR" "reg=1" 
 	"enbid=43969" "cell=47" "scc=+7+78" "bwca=140" "chiptemp=31" \
 	"firmware=RM520NGLAAR01A01M4G" "iccid=89001010000000000019" \
 	"imsi=001010123456789" "imei=490154203237518" "distance="
+# the NR leg of EN-DC: "NR5G-NSA",<MCC>,<MNC>,<PCID>,<RSRP>,<SINR>,<RSRQ>,
+# <ARFCN>,<band>,<NR_DL_bandwidth>,<scs> (Quectel RG520N&RG525F&RG5x0F&RM5x0N
+# Series AT Commands Manual V1.1, 5.20; NR SINR in dB), also printed without
+# a blank after "+QENG:" as in the manual's examples
+expect 1 "nr_rsrp=-90" "nr_sinr=20" "nr_rsrq=-11" "nr_arfcn=627264" "nr_band=78" "nr_pci=456"
+new_case quectel-rm520n-endc-noblank
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc-noblank.txt
+run_modeminfo
+expect 1 "mode=LTE+NR" "rsrp=-95" "nr_rsrp=-90" "nr_sinr=20" "nr_rsrq=-11" "nr_arfcn=627264" \
+	"nr_band=78" "nr_pci=456"
+# EN-DC without NR resources: the short NSA line holds invalid values
+# (65535, -32768) only; the NR keys stay empty, the LTE values stay
+new_case quectel-rm520n-endc-nonr
+add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc-nonr.txt
+run_modeminfo
+expect 1 "mode=LTE+NR" "rsrp=-95" "sinr=4" "nr_rsrp=" "nr_sinr=" "nr_rsrq=" "nr_arfcn=" \
+	"nr_band=" "nr_pci="
 
 new_case quectel-rm520n-lte
 add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-lte.txt
@@ -305,7 +322,8 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-endc.txt
 add_modem 1 ttyUSB0 "" generic-csq0.txt
 run_modeminfo
 expect 1 "cid=ABC12F" "pci=123" "enbid=43969" "cell=47"
-expect 2 "device=--" "lac=--" "cid=" "pci=" "enbid=" "cell=" "scc=" "bwca=" "lteca=" "chiptemp=--"
+expect 2 "device=--" "lac=--" "cid=" "pci=" "enbid=" "cell=" "scc=" "bwca=" "lteca=" "chiptemp=--" \
+	"nr_rsrp=" "nr_sinr=" "nr_rsrq=" "nr_arfcn=" "nr_band=" "nr_pci="
 
 # modeminfo-telegram plugin: ch_to_band is an awk program, the plugin must
 # run it rather than source it. jsonfilter is a stub printing $JSONFILTER_OUT.
@@ -341,6 +359,20 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WOR
 	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
 ok "telegram plugin LAC/CID line" "$(grep -c '^\*LAC/CID:\* 1A2B/ABC12F' "$WORK/out")" 1
 ok "telegram plugin asks for lac and cid" "$(grep -c "LAC=\$\['modem'\]\[0\]\['lac'\] .*CID=\$\['modem'\]\[0\]\['cid'\]" "$WORK/log")" 1
+ok "telegram plugin no NR line without NR values" "$(grep -c '^\*NR' "$WORK/out")" 0
+# EN-DC: the NR leg gets its own lines
+cat > "$WORK/jsonfilter.out" << 'END'
+export MODE='LTE+NR'; export DEVICE='Quectel RM520N-GL'; export CH='1300'; export COPS='Example';
+export PERS='58'; export CA='0'; export RSSI='-67'; export RSRP='-95'; export RSRQ='-11'; export SINR='4';
+export ENBID='43969'; export PCI='123'; export CELL='47'; export DIST=''; export SB='';
+export NR_RSRP='-90'; export NR_RSRQ='-11'; export NR_SINR='20'; export NR_BAND='78'; export NR_ARFCN='627264'; export NR_PCI='456';
+END
+: > "$WORK/log"
+env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" AT_FIXTURES="$WORK/at" STUB_LOG="$WORK/log" \
+	JSONFILTER_OUT="$WORK/jsonfilter.out" "$SH" "$WORK/telegram.sh" > "$WORK/out" 2> "$WORK/err"
+ok "telegram plugin NR line" "$(grep -c '^\*NR:\* n78 ARFCN 627264 PCI 456$' "$WORK/out")" 1
+ok "telegram plugin NR signal line" "$(grep -c '^\*NR RSRP/RSRQ/SINR:\* -90dBm/-11dB/20dB$' "$WORK/out")" 1
+ok "telegram plugin asks for the NR keys" "$(grep -c "NR_RSRP=\$\['modem'\]\[0\]\['nr_rsrp'\] .*NR_PCI=\$\['modem'\]\[0\]\['nr_pci'\]" "$WORK/log")" 1
 fi
 
 # Every AT exchange runs under "timeout 10" so a hung port cannot block the
@@ -605,7 +637,7 @@ add_modem 0 ttyUSB2 2c7c0801 quectel-rm520n-sa.txt
 run_modeminfo
 expect 1 "device=Quectel RM520N-GL" "mode=5GNR" "lac=1A2B3C" "cid=12AB34C05" "arfcn=627264" \
 	"pci=123" "bwdl=12" "rsrp=-95" "rsrq=-11" "sinr=15" "rssi=-73" "lteca=2" "scc=+28" "bwca=120" \
-	"enbid=" "cell=" "chiptemp=32"
+	"enbid=" "cell=" "chiptemp=32" "nr_arfcn=627264" "nr_band=78" "nr_rsrp="
 
 # Thales $QCSQ: <rscp>,<ecio>,<sir>,<pathloss>,<rssi> (Cinterion MV31-W AT
 # Command Reference Guide 80762ST11160A Rev 2, 13.30); RSSI comes from it.

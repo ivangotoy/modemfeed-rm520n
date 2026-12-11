@@ -67,6 +67,10 @@ const PROGRESS_CONFIG = {
 		calc: (vn, mn) => Math.floor(100 - (100 / mn) * vn),
 	},
 };
+// the NR leg of EN-DC: the scales of the LTE bars, own rows
+PROGRESS_CONFIG.nrrsrp = Object.assign({}, PROGRESS_CONFIG.rsrp, { selector: '#nrrsrp' });
+PROGRESS_CONFIG.nrrsrq = Object.assign({}, PROGRESS_CONFIG.rsrq, { selector: '#nrrsrq' });
+PROGRESS_CONFIG.nrsinr = Object.assign({}, PROGRESS_CONFIG.sinr, { selector: '#nrsinr' });
 
 // LTE EARFCN band/frequency table
 const LTE_BANDS = [
@@ -357,7 +361,8 @@ return view.extend({
 					// NR band (5G NR)
 					if (netmode === '5GNR' && nrArfcn) {
 						const nr = calcNrBand(nrArfcn);
-						nrBand = `n${nr.band}`;
+						// the band the modem reports, else the table's
+						nrBand = `n${modem.nr_band || nr.band}`;
 						nrDlfreq = nr.dlfreq;
 					}
 
@@ -448,6 +453,18 @@ return view.extend({
 
 					updateSignalBar('rsrp', i, modem.rsrp, ' dBm', 'rsrp', -140);
 					updateSignalBar('rsrq', i, modem.rsrq, ' dB',  'rsrq', -20);
+
+					// EN-DC: the NR leg (hidden without NR values)
+					const nrcellEl = getEl('nrcell' + i);
+					if (nrcellEl) {
+						const nsa = netmode === 'LTE+NR' && modem.nr_arfcn;
+						setRowVisible(nrcellEl, !!nsa);
+						if (nsa)
+							nrcellEl.textContent = `n${modem.nr_band || calcNrBand(modem.nr_arfcn).band} / ${modem.nr_arfcn} / ${modem.nr_pci || '--'}`;
+					}
+					updateSignalBar('nrrsrp', i, modem.nr_rsrp, ' dBm', 'nrrsrp', -140);
+					updateSignalBar('nrrsrq', i, modem.nr_rsrq, ' dB',  'nrrsrq', -20);
+					updateSignalBar('nrsinr', i, modem.nr_sinr, ' dB',  'nrsinr', -20);
 				}
 			});
 	},
@@ -478,6 +495,10 @@ return view.extend({
 			const snrnameId= 'snrname'+ i;
 			const rsrpId   = 'rsrp'   + i;
 			const rsrqId   = 'rsrq'   + i;
+			const nrcellId = 'nrcell' + i;
+			const nrrsrpId = 'nrrsrp' + i;
+			const nrrsrqId = 'nrrsrq' + i;
+			const nrsinrId = 'nrsinr' + i;
 
 			let o;
 			if (json.modem.length > 1) {
@@ -530,6 +551,28 @@ return view.extend({
 								E('td', { 'class': 'td left', 'width': '50%' }, [_('RSRQ')]),
 								E('td', { 'class': 'td left' },
 									E('div', { 'id': rsrqId, 'class': 'cbi-progressbar', 'title': '--' }, E('div'))
+								),
+							]),
+							E('tr', { 'class': 'tr cbi-rowstyle-2', 'style': 'display:none' }, [
+								E('td', { 'class': 'td left', 'width': '50%' }, [_('NR band/ARFCN/PCI')]),
+								E('td', { 'class': 'td left' }, E('span', { 'id': nrcellId }, ['--'])),
+							]),
+							E('tr', { 'class': 'tr cbi-rowstyle-1', 'style': 'display:none' }, [
+								E('td', { 'class': 'td left', 'width': '50%' }, [_('NR RSRP')]),
+								E('td', { 'class': 'td left' },
+									E('div', { 'id': nrrsrpId, 'class': 'cbi-progressbar', 'title': '--' }, E('div'))
+								),
+							]),
+							E('tr', { 'class': 'tr cbi-rowstyle-2', 'style': 'display:none' }, [
+								E('td', { 'class': 'td left', 'width': '50%' }, [_('NR RSRQ')]),
+								E('td', { 'class': 'td left' },
+									E('div', { 'id': nrrsrqId, 'class': 'cbi-progressbar', 'title': '--' }, E('div'))
+								),
+							]),
+							E('tr', { 'class': 'tr cbi-rowstyle-1', 'style': 'display:none' }, [
+								E('td', { 'class': 'td left', 'width': '50%' }, [_('NR SINR')]),
+								E('td', { 'class': 'td left' },
+									E('div', { 'id': nrsinrId, 'class': 'cbi-progressbar', 'title': '--' }, E('div'))
 								),
 							]),
 						])

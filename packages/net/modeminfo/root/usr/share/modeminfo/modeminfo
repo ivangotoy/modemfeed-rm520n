@@ -38,7 +38,13 @@ function json_status() {
 		"bwca": "$BWCA",
 		"iccid": "$ICCID",
 		"imsi": "$IMSI",
-		"pci": "$PCI"
+		"pci": "$PCI",
+		"nr_rsrp": "$NR_RSRP",
+		"nr_rsrq": "$NR_RSRQ",
+		"nr_sinr": "$NR_SINR",
+		"nr_arfcn": "$NR_ARFCN",
+		"nr_band": "$NR_BAND",
+		"nr_pci": "$NR_PCI"
 EOF
 }
 
@@ -49,7 +55,8 @@ EOF
 json_escape_vars() {
 	for var in DEVICE COPS MODE CSQ_PER LAC CID CSQ_RSSI SINR RSRP RSRQ IMEI \
 			REGST CSQ_COL EARFCN CHIPTEMP FW BWDL LTE_CA ENBID DISTANCE \
-			CELL SCC BWCA ICCID IMSI PCI; do
+			CELL SCC BWCA ICCID IMSI PCI NR_RSRP NR_RSRQ NR_SINR NR_ARFCN \
+			NR_BAND NR_PCI; do
 		eval "val=\${$var}"
 		case "$val" in
 		*[\\\"]*|*[[:cntrl:]]*)
@@ -132,7 +139,8 @@ for s in $SECTIONS; do
 		unset BWCA SCC SC BWDx BWPx BWCx BWDL LTE_CA \
         	        DEVICE COPS MODE CSQ_PER LAC CSQ_RSSI \
                 	SINR RSRP IMEI REGST EARFCN CHIPTEMP FW \
-	                ICCID IMSI RSRQ DISTANCE CID PCI ENBID CELL CSQ_COL
+	                ICCID IMSI RSRQ DISTANCE CID PCI ENBID CELL CSQ_COL \
+			NR_RSRP NR_RSRQ NR_SINR NR_ARFCN NR_BAND NR_PCI
 	fi
 done
 

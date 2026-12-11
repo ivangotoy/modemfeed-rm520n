@@ -50,6 +50,11 @@ function modem_data(){
 			for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
 			return n
 		}
+		# a field of the NR5G-NSA line, empty when it is not a valid number
+		function nrval(v) {
+			gsub(/[ \r]/, "", v)
+			return (v ~ /^-?[0-9]+$/ && v != "-32768" && v != "65535") ? v : ""
+		}
 		# EN-DC reports LTE on a separate "LTE" line; LTE-only and WCDMA use a
 		# single "servingcell" line with two extra leading fields.
 		$0 ~ /^\+QENG: "LTE"/ || $0 ~ /^\+QENG: "servingcell",[^,]*,"(LTE|WCDMA)"/ {
@@ -85,12 +90,22 @@ function modem_data(){
 		# 36-bit NR cell ID has no fixed gNB ID length, so ENBID/CELL stay empty.
 		$0 ~ /^\+QENG: "servingcell",[^,]*,"NR5G-SA"/ {
 			cid=$7; pci=$8; lac=$9; earfcn=$10; bw=$12; rsrp=$13; rsrq=$14; sinr=$15; sa=1
+			nr_arfcn=$10; nr_band=$11
+		}
+		# EN-DC: the NR leg, "NR5G-NSA",<MCC>,<MNC>,<PCID>,<RSRP>,<SINR>,<RSRQ>,
+		# <ARFCN>,<band>,<NR_DL_bandwidth>,<scs> (same manual, 5.20; its examples
+		# print no blank after the colon). SINR is in dB. Without NR resources
+		# the modem prints a short line of invalid values (65535, -32768).
+		$0 ~ /^\+QENG: ?"NR5G-NSA"/ {
+			nr_pci=nrval($4); nr_rsrp=nrval($5); nr_sinr=nrval($6); nr_rsrq=nrval($7)
+			nr_arfcn=nrval($8); nr_band=nrval($9)
 		}
 		/^\+QCAINFO/{lte_ca++}
-		END { print lac "|" cid "|" earfcn "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bw "|" bwc "|" pci "|" lte_ca "|" enbid "|" cell "|" sa}
+		END { print lac "|" cid "|" earfcn "|" rssi "|" sinr "|" rsrp "|" rsrq "|" bw "|" bwc "|" pci "|" lte_ca "|" enbid "|" cell "|" sa "|" nr_rsrp "|" nr_rsrq "|" nr_sinr "|" nr_arfcn "|" nr_band "|" nr_pci}
 	')
 	LAC=${1}; CID=${2}; EARFCN=${3}; [ "${4}" != "" ] && CSQ_RSSI=${4}; SINR=${5}; RSRP=${6} RSRQ=${7}
 	BWDL=${8}; BWDx=${9}; PCI=${10}; LTE_CA=${11}; ENBID=${12}; CELL=${13}; NR_SA=${14}
+	NR_RSRP=${15}; NR_RSRQ=${16}; NR_SINR=${17}; NR_ARFCN=${18}; NR_BAND=${19}; NR_PCI=${20}
 	IFS="$OIFS"; unset OIFS
 	if [ $LTE_CA -ge 2 ]; then
 		OIFS="$IFS"; IFS="|"

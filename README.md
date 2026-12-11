@@ -125,7 +125,13 @@ It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
 (3GPP TS 38.104 global raster).
 It checks the downlink frequency shown for an LTE band 31 and a UMTS
 band VIII channel.
+It checks the NR rows (band/ARFCN/PCI, RSRP, RSRQ and SINR bars) of an
+EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
+that a 5G SA cell shows the band the modem reports.
 It checks that the setup page lists the serial ports sorted.
+The quectel-rm520n-endc cases check the NR leg of an EN-DC answer (with
+and without a blank after "+QENG:"; the short line without NR resources
+gives empty NR values), and the telegram-plugin case its NR lines.
 The mmconfig-check-modems case runs the luci-app-mmconfig init script's
 check_modems with stub mmcli for no modem and for a new modem.
 The h2s-ui-no-socket case checks that the luci-proto-hev2socks form

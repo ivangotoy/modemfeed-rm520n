@@ -24,11 +24,19 @@ get_data(){
 		-e "LAC=$['modem'][$s]['lac']" \
 		-e "CID=$['modem'][$s]['cid']" \
 		-e "DIST=$['modem'][$s]['distance']" \
-		-e "SB=$['modem'][$s]['scc']"
+		-e "SB=$['modem'][$s]['scc']" \
+		-e "NR_RSRP=$['modem'][$s]['nr_rsrp']" \
+		-e "NR_RSRQ=$['modem'][$s]['nr_rsrq']" \
+		-e "NR_SINR=$['modem'][$s]['nr_sinr']" \
+		-e "NR_BAND=$['modem'][$s]['nr_band']" \
+		-e "NR_ARFCN=$['modem'][$s]['nr_arfcn']" \
+		-e "NR_PCI=$['modem'][$s]['nr_pci']"
 }
 
 for s in ${SECTIONS}; do
-	# jsonfilter prints shell-quoted "export VAR='value'" assignments
+	# jsonfilter prints shell-quoted "export VAR='value'" assignments; it
+	# prints nothing for an absent key, so clear the NR values first
+	NR_RSRP= NR_RSRQ= NR_SINR= NR_BAND= NR_ARFCN= NR_PCI=
 	eval "$(get_data)"
 	ch_to_band $CH
 	echo -ne "*Modem $(($s+1))*\n"
@@ -58,6 +66,10 @@ for s in ${SECTIONS}; do
 			echo -ne "*RSSI:*  ${RSSI}dBm\n*LAC/CID:* ${LAC}/${CID}"
 		;;
 	esac
+	# EN-DC: the NR leg, when the modem reports one
+	if [ "$NR_RSRP" ]; then
+		echo -ne "\n*NR:* n${NR_BAND} ARFCN ${NR_ARFCN} PCI ${NR_PCI}\n*NR RSRP/RSRQ/SINR:* ${NR_RSRP}dBm/${NR_RSRQ}dB/${NR_SINR}dB"
+	fi
 			
 	echo -e "\n"
 done

@@ -173,6 +173,52 @@ async function rssiBar() {
 		!err && bar.firstElementChild && bar.firstElementChild.style.width === '66%');
 }
 
+// EN-DC: the NR leg gets its own rows (band/ARFCN/PCI, RSRP, RSRQ, SINR bars),
+// hidden without NR values: LTE only, an empty NR key (no NR resources), an
+// absent key (other backends) and 5G SA (its values are the main rows).
+async function nrRows(extra) {
+	const els = {};
+	const el = id => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {}, attrs: {},
+		firstElementChild: { style: {} }, parentElement: { parentElement: { style: { display: 'none' } } },
+		setAttribute(k, v) { this.attrs[k] = v; } });
+	let pollFn;
+	const view = load('view/modem/main.js', {
+		L: L(), baseclass: {}, form: {}, ui: {}, dom: {}, widgets: {},
+		uci: { load: () => Promise.resolve(), get_first: () => undefined },
+		view: { extend: o => o },
+		poll: { add: fn => { pollFn = fn; } },
+		fs: { exec_direct: () => Promise.resolve(JSON.stringify({ modem: [ Object.assign({}, MODEM, { arfcn: '1300', reg: '1' }, extra) ] })) },
+		E: (tag) => ({ outerHTML: '<' + tag + '>' }),
+		_: s => s,
+		document: { getElementById: el, querySelector: sel => el(sel.slice(1)) }
+	});
+	await view.load();
+	await pollFn();
+	const shown = id => el(id).parentElement.parentElement.style.display === '';
+	return { shown, els, el };
+}
+
+async function nrLeg() {
+	const NSA = { mode: 'LTE+NR', nr_rsrp: '-90', nr_rsrq: '-11', nr_sinr: '20', nr_arfcn: '627264', nr_band: '78', nr_pci: '456' };
+	let r = await nrRows(NSA);
+	ok('main.js: EN-DC NR rows shown', [ 'nrcell0', 'nrrsrp0', 'nrrsrq0', 'nrsinr0' ].every(r.shown));
+	ok('main.js: EN-DC NR band/ARFCN/PCI (' + r.el('nrcell0').textContent + ')', r.el('nrcell0').textContent === 'n78 / 627264 / 456');
+	ok('main.js: EN-DC NR RSRP bar value', r.el('nrrsrp0').attrs.title === '-90 dBm');
+	ok('main.js: EN-DC NR SINR bar value', r.el('nrsinr0').attrs.title === '20 dB');
+	ok('main.js: EN-DC NR RSRQ bar value', r.el('nrrsrq0').attrs.title === '-11 dB');
+	for (const [ name, extra ] of [
+		[ 'LTE only', { mode: 'LTE' } ],
+		[ 'EN-DC without NR resources', { mode: 'LTE+NR', nr_rsrp: '', nr_rsrq: '', nr_sinr: '', nr_arfcn: '', nr_band: '', nr_pci: '' } ],
+		[ '5G SA', { mode: '5GNR', arfcn: '627264', nr_arfcn: '627264', nr_band: '78', nr_rsrp: '' } ] ]) {
+		r = await nrRows(extra);
+		ok('main.js: no NR rows for ' + name, ![ 'nrcell0', 'nrrsrp0', 'nrrsrq0', 'nrsinr0' ].some(r.shown));
+	}
+	// 5G SA: the band the modem reports before the table's (NR-ARFCN 627264
+	// lies in n77 and n78; the band field of the modem decides)
+	r = await nrRows({ mode: '5GNR', arfcn: '627264', nr_arfcn: '627264', nr_band: '77' });
+	ok('main.js: SA band from nr_band (' + r.el('mode0').textContent + ')', /n77\b/.test(r.el('mode0').textContent));
+}
+
 // The serial port list of the setup page comes sorted.
 function serialPorts() {
 	const declared = [];
@@ -246,6 +292,7 @@ async function intervals() {
 			ok('main.js: ' + mode + ' channel ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
 				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
 	await rssiBar();
+	await nrLeg();
 	serialPorts();
 	await intervals();
 	console.log('luci-app-modeminfo view tests: ' + passed + ' passed, ' + failed + ' failed');
