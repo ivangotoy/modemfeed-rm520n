@@ -2753,6 +2753,45 @@ env -i PATH="$WORK/bin" BUSY="$WORK/busy" "$SH" -c '
 rm -f "$WORK/bin/netstat"
 ok "a free port when the first is busy" "$(grep -c '^8[0-9][0-9][0-9]$\|^9[0-9][0-9][0-9]$' "$WORK/out")" 1
 
+# luci.qemu-vms start and restart: start_vm starts an enabled VM only and
+# returns 0 for a disabled one, so the call answered success for a VM that
+# never started. It now answers an error for a disabled or unknown VM; no
+# name still starts every enabled VM. The shipped script runs as rpcd runs
+# it (method on argv, JSON on stdin) with jshn, functions.sh, the init
+# script, ubus, kill and sleep as stand-ins.
+new_case qemu-vms-start-disabled
+mkdir -p "$WORK/qvr/run" "$WORK/qvr/log"
+cat > "$WORK/qvr/jshn.sh" << 'END'
+json_load() { JIN=$1; }
+json_get_var() { eval "$1=\$(printf '%s' \"\$JIN\" | sed -n 's/.*\"$2\": *\"\([^\"]*\)\".*/\1/p')"; }
+json_init() { :; }
+json_add_boolean() { printf '%s=%s|' "$1" "$2"; }
+json_add_string() { printf '%s=%s|' "$1" "$2"; }
+json_dump() { echo; }
+END
+cat > "$WORK/qvr/functions.sh" << 'END'
+config_load() { :; }
+config_get_bool() { case "$2" in *[!A-Za-z0-9_]*|'') eval "$1=\$4" ;; *) eval "$1=\${QV_EN_$2:-\$4}" ;; esac; }
+config_get() { :; }
+ubus() { echo "ubus $*" >> "$STUB_LOG"; }
+kill() { echo "kill $*" >> "$STUB_LOG"; }
+sleep() { :; }
+END
+printf '%s\n' '#!/bin/sh' 'echo "init $*" >> "$STUB_LOG"' > "$WORK/qvr/init"
+chmod 755 "$WORK/qvr/init"
+sed -e "s#/usr/share/libubox/jshn.sh#$WORK/qvr/jshn.sh#" -e "s#/lib/functions.sh#$WORK/qvr/functions.sh#" \
+	-e "s#^STATUS_DIR=.*#STATUS_DIR=$WORK/qvr/run#" -e "s#^LOG_DIR=.*#LOG_DIR=$WORK/qvr/log#" -e "s#/etc/init.d/qemu-vms#$WORK/qvr/init#g" \
+	"$TOP/luci/applications/luci-app-qemu-vms/root/usr/libexec/rpcd/luci.qemu-vms" > "$WORK/qvr/rpcd"
+qv() { : > "$WORK/log"; printf '%s\n' "$2" | env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" QV_EN_vm1=1 QV_EN_vm2=0 "$SH" "$WORK/qvr/rpcd" call "$1" 2>&1; tr '\n' '#' < "$WORK/log"; }
+ok "start of an enabled VM" "$(qv start '{"vm_name":"vm1"}')" "success=1|
+init start vm1#"
+ok "start of a disabled VM" "$(qv start '{"vm_name":"vm2"}')" "success=0|error=VM 'vm2' is not enabled|"
+ok "start of an unknown VM" "$(qv start '{"vm_name":"x;y"}')" "success=0|error=VM 'x;y' is not enabled|"
+ok "start without a name" "$(qv start '{}')" "success=1|
+init start #"
+ok "restart of a disabled VM" "$(qv restart '{"vm_name":"vm2"}')" "success=0|error=VM 'vm2' is not enabled|
+ubus call service delete {\"name\":\"qemu-vms\",\"instance\":\"qemu-vm2\"}#"
+
 # luci-app-rtorrent: rtorrent (root) takes XML-RPC on a 0600 Unix socket
 # (scgi_local under umask 077), not on TCP 127.0.0.1:5000 where any local
 # user could send execute commands; LuCI connects with luasocket unix and

@@ -267,8 +267,11 @@ return view.extend({
 	},
 
 	handleStart: function(name, ev) {
-		return callStart(name).then(function() {
-			ui.addNotification(null, E('p', _('Starting %s\u2026').format(name)), 'info');
+		return callStart(name).then(function(res) {
+			if (res && res.success === false)
+				ui.addNotification(null, E('p', res.error || _('Failed to start %s').format(name)), 'error');
+			else
+				ui.addNotification(null, E('p', _('Starting %s\u2026').format(name)), 'info');
 		});
 	},
 
@@ -279,8 +282,11 @@ return view.extend({
 	},
 
 	handleRestart: function(name, ev) {
-		return callRestart(name).then(function() {
-			ui.addNotification(null, E('p', _('Restarting %s\u2026').format(name)), 'info');
+		return callRestart(name).then(function(res) {
+			if (res && res.success === false)
+				ui.addNotification(null, E('p', res.error || _('Failed to start %s').format(name)), 'error');
+			else
+				ui.addNotification(null, E('p', _('Restarting %s\u2026').format(name)), 'info');
 		});
 	},
 

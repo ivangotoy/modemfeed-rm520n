@@ -39,6 +39,17 @@ get_pid() {
 	return 0
 }
 
+# start_vm starts an enabled VM only (and still returns 0): a start of a
+# disabled or unknown VM is reported as failed. No name means every
+# enabled VM, as for the init script.
+vm_startable() {
+	local enabled
+	[ -n "$1" ] || return 0
+	config_load qemu-vms
+	config_get_bool enabled "$1" enabled 0
+	[ "$enabled" = 1 ]
+}
+
 stop_vm_instance() {
 	local vm="$1"
 	# IMPORTANT: do NOT just `kill` the qemu pid here. The instance is
@@ -357,9 +368,14 @@ case "$1" in
 				json_dump
 				;;
 			start)
-				/etc/init.d/qemu-vms start "$vm_name" >/dev/null 2>&1
 				json_init
-				json_add_boolean "success" 1
+				if vm_startable "$vm_name"; then
+					/etc/init.d/qemu-vms start "$vm_name" >/dev/null 2>&1
+					json_add_boolean "success" 1
+				else
+					json_add_boolean "success" 0
+					json_add_string "error" "VM '$vm_name' is not enabled"
+				fi
 				json_dump
 				;;
 			stop)
@@ -372,10 +388,15 @@ case "$1" in
 			restart)
 				console_close "$vm_name" >/dev/null
 				stop_vm_instance "$vm_name"
-				sleep 1
-				/etc/init.d/qemu-vms start "$vm_name" >/dev/null 2>&1
 				json_init
-				json_add_boolean "success" 1
+				if vm_startable "$vm_name"; then
+					sleep 1
+					/etc/init.d/qemu-vms start "$vm_name" >/dev/null 2>&1
+					json_add_boolean "success" 1
+				else
+					json_add_boolean "success" 0
+					json_add_string "error" "VM '$vm_name' is not enabled"
+				fi
 				json_dump
 				;;
 			readlog)

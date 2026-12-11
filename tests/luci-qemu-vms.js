@@ -26,9 +26,10 @@ String.prototype.format = function() {
 };
 
 let modal = null;
+let reply = { log: EVIL };
 const deps = {
 	L: {}, dom: {}, ui: { createHandlerFn: () => () => {}, showModal: (t, c) => { modal = c; }, hideModal: () => {} },
-	rpc: { declare: () => () => Promise.resolve({ log: EVIL }) },
+	rpc: { declare: () => () => Promise.resolve(reply) },
 	uci: { sections: () => [] },
 	view: { extend: o => o },
 	E, _: s => s
@@ -70,6 +71,20 @@ status.handleLog('vm1').then(() => {
 	fields['edit-vnc-port'] = '5901';
 	status.saveEdit(null);
 	ok('section staged once the checks pass', added.join() === 'vm2');
+
+	// Start and Restart show the error the call answers (a disabled VM);
+	// they showed "Starting" for any answer
+	const shown = [];
+	deps.ui.addNotification = (t, m, type) => shown.push(type + ':' + html(m));
+	reply = { success: false, error: "VM 'vm3' is not enabled" };
+	return status.handleStart('vm3').then(() => status.handleRestart('vm3')).then(() => {
+		reply = { success: true };
+		return status.handleStart('vm1').then(() => status.handleRestart('vm1'));
+	}).then(() => {
+		ok('start and restart notes', shown.join('#') === "error:<p>VM 'vm3' is not enabled</p>#error:<p>VM 'vm3' is not enabled</p>#info:<p>Starting vm1\u2026</p>#info:<p>Restarting vm1\u2026</p>");
+		if (failed) console.log(shown.join('#'));
+	});
+}).then(() => {
 	console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 });
