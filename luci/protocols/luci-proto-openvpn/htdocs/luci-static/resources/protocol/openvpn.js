@@ -1668,7 +1668,7 @@ return network.registerProtocol('openvpn', {
 		kt.write = function(section_id, value) {};
 
 		sk = s.taboption('keygen', form.Value, '_skey', _('Server key'));
-		callGetSKeys(s.map.section).then(keys => {
+		callGetSKeys(s.section).then(keys => {
 			if (keys.skeys) {
 				for (let key of keys.skeys)
 					sk.value(key);

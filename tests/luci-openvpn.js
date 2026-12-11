@@ -3,7 +3,7 @@
 // table: every uci option has one widget (two widgets for one option made
 // LuCI keep the value of the first, so an edit in the second was lost).
 // It also renders the interface form with stand-ins: the values offered for
-// status_version.
+// status_version and the interface the key list is asked for.
 // Usage: node tests/luci-openvpn.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -64,5 +64,9 @@ proto.renderFormOptions(sect);
 // stored the index of the choice (0 or 1)
 ok('status_version values (' + widgets.status_version.values.join() + ')', widgets.status_version.values.join() === '1,2');
 
-console.log('luci-proto-openvpn option tests: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+setImmediate(() => {
+	// the key list is asked for the interface of this form
+	ok('getSKeys asked for the interface (' + rpcCalls.join(' / ') + ')', rpcCalls.includes('getSKeys vpn1'));
+	console.log('luci-proto-openvpn option tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+});
