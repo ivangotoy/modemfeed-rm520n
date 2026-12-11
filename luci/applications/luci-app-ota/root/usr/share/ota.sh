@@ -88,6 +88,10 @@ case $1 in
 		if [ ! -f /tmp/update.lock ]; then
 			echo -e "Check updates from ${URL_BASE}\n"
 		fi
+		# the lock marks the update the last check found (LuCI offers it,
+		# "upgrade" installs it): only this check may set it again, a check
+		# that finds no update (or fails) leaves none
+		rm -f /tmp/update.lock
 
 		# every check reads the server again (files kept from an earlier check
 		# hid a release published later until a reboot); fetch replaces a

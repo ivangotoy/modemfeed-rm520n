@@ -1188,6 +1188,15 @@ ok "old files kept during the download" "$(tr '\n' ' ' < "$WORK/otaseen")" "kept
 # a check whose downloads fail leaves no file of an earlier check
 ota_check fail
 ok "files left after a failed later check" "$(ls -A "$WORK/otatmp")" ""
+# update.lock marks an update a check found (LuCI offers it, "upgrade"
+# installs it); a later check that finds none, or fails, removes it (an
+# old lock kept offering the update)
+touch "$WORK/otatmp/update.lock"
+ota_check fail
+ok "lock after a failed check" "$(ls -A "$WORK/otatmp")" ""
+touch "$WORK/otatmp/update.lock"
+ota_check ok
+ok "lock after a check without an update" "$(ls -A "$WORK/otatmp" | grep -c update.lock)" 0
 
 # ota.sh upgrade: the download result is the uclient-fetch exit status;
 # it was the status of the progress reader (always 0), and any file the
