@@ -67,9 +67,9 @@ config option):
 - The qemu-vms view test saves a new VM that fails a check (no uci section
   is staged).
 - The smstools3 view test checks the send result message of send.js.
-- The cellled view test checks that each signal row shows its LED or its
-  quality by the global RGB LED option (no per-row RGB flag) and keeps
-  both on save.
+- The cellled view test checks that each signal row offers its LED or its
+  quality by the stored global RGB LED option (no per-row RGB flag), with
+  no row option depending on another section.
 
 Parser tests that feed made-up AT command responses to the modeminfo
 scripts (`tests/modeminfo.sh`):
