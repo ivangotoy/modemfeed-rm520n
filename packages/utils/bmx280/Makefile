@@ -2,10 +2,12 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=bmx280
 PKG_VERSION:=0.0.2
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_MAINTAINER:=Konstantine <shevlakov@132lan.ru>
 PKG_LICENSE:=GPL-2.0-or-later
+
+PKG_CONFIG_DEPENDS:= CONFIG_BMX280_FTDI
 
 include $(INCLUDE_DIR)/package.mk
 

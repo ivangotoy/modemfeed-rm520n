@@ -96,8 +96,10 @@ C compiler; they are skipped without them.
 - Feed-wide:
   - Every hunk of the feed's patch files has the line counts of its @@
     header (tests/lib/patch-hunks.awk).
-  - The config-in-depends case checks that every Config.in switch a
-    package Makefile reads is in its PKG_CONFIG_DEPENDS.
+  - The config-in-depends case checks that every config switch of a
+    package (in its Config.in or in a `Package/<name>/config` section of its
+    Makefile) that the package Makefile reads is in its
+    PKG_CONFIG_DEPENDS.
   - The makefile-build-define-order case checks that no package Makefile
     defines a Build/ step before it includes package.mk.
   - The kmod-nostdinc-passed case checks that a kernel module Makefile
