@@ -32,170 +32,206 @@ from the fork, use its clone URL in the `src-git modemfeed` line instead.
 
 # Tests
 
-`sh tests/run.sh` runs offline checks: `sh -n`/`bash -n` on shell
-scripts, `node --check` on JavaScript, JSON parsing, `luac -p` on Lua
-(when installed), shellcheck SC2070/SC2104/SC2105 (when installed), LuCI
-view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
-telegrambot, wizzard), the luci-proto-openvpn option table (one widget per
-uci option, `tests/luci-openvpn.js`), a check
-that every LuCI ACL exec grant has a caller (for luci-app-modeminfo also
-every ubus grant), strings inside _() do not count as callers, and the
-luci-app-mmconfig ACL grants no exec, parser tests that feed made-up
-AT command responses to the modeminfo scripts (`tests/modeminfo.sh`),
-tests of other packages' scripts with stub commands (`tests/scripts.sh`,
-including the shipped microdns defaults;
-its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
-modules (`tests/lib/rtorrent-pages.lua`), need a lua interpreter and its msg_control JSON case needs
-jq, and its qminfo JSON escaping case needs a C compiler, they are skipped
-without them; it also
-checks that no microdns thread keeps two 64 KiB buffers on its stack and
-that microdns starts at most 64 worker threads at a time (16 for TCP
-clients), by reading the C
-source, which is not compiled; and that every hunk of the feed's patch
-files has the line counts of its @@ header, tests/lib/patch-hunks.awk;
-and, from the patch text, that the fixed defects of the 3proxy mbedTLS
-backend patch and the libopenssl-gost provider patches stay fixed)
-and a check that no Makefile defines a misnamed `Package.<name>` section.
-The qemu-vms-vnc case builds the VNC options of start_vm (the password
-file becomes a QEMU secret object; a file that is not 0600 keeps VNC locked).
-start_vm of the qemu-vms init script runs with stub procd calls (a running
-VM keeps its instance).
-The qemu-vms USB passthrough unbind and release run on a fake sysfs tree.
-qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net.
-The qemu-vms view test saves a new VM that fails a check (no uci section
-is staged).
-pingcontrol runs with stub ubus and ping on an interface without a device.
-ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
-stub (the APN of each slot).
-The deepbot Lua cases check the curl transfer time of each call.
-They check that the proxy password stays out of the startup log line.
-They check the stored conversation sent to the API (its SQL query runs in
-sqlite3 when installed).
-The smstools3 view test checks the send result message of send.js.
-The smstools3.user case reads the sender from the From: header only.
-The smscommand case checks the optional secret word of the root phone
-section ("<secret> <command>").
-The ota.sh check case runs two checks against a stub wget (the second
-sees the newer server files).
-The openvpn-dns-hotplug case runs 90-dns up and down with the uci stub.
-The qminfo-bands case compiles the qminfo band tables with the C compiler
-(skipped without one).
-The opera-proxy-args case runs the init script's start_service with stub
-procd calls.
-The accel-ppp-config-depends case checks that every Config.in switch the
-accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
-The geoip-sort-ranges case compiles the sort and merge code that
-maxminddb-dump-country patches/0003 adds and runs it on country files
-written in CSV order (skipped without a C compiler).
-The css-hex-colors case checks the hex colours of the LuCI style sheets.
-The themes-postrm case checks that every theme removes the luci.themes
-entry its uci-defaults script adds.
-The html-entities case checks that the character references of the LuCI
-templates end with a semicolon.
-The qmbimat-lengths case checks, from the patch text, that qmbimat bounds
-the lengths of a modem reply by the received message.
-The ttl-ipt-chains case sources the luci-app-ttl iptables backend the way
-ttl.sh does and checks that it makes and hooks its chains.
-The ttl-proxy-ipv6 case runs the proxy method of both luci-app-ttl
-backends with an IPv6 lan address and an [ipv6]:port proxy., and that the nft
-backend jumps to FIXPROXY only for the lan device when no iface is set.
-The qemu-vms-example-config case checks that the shipped example VMs are
-disabled and that their passthrough lists name existing sections.
-The config-in-depends case checks that every Config.in switch a package
-Makefile reads is in its PKG_CONFIG_DEPENDS.
-The torrserver-go-build case checks that the torrserver build neither
-cleans the host Go cache nor runs go mod tidy.
-The n2n-configure-target case checks that n2n runs configure through
-Build/Configure/Default.
-The huawei-lte-rsrp case checks that HUAWEI reads the LTE RSRP from the
-RSRP field of ^HCSQ.
-The huawei-monsc-arfcn case checks that HUAWEI takes the channel from
-^MONSC when the modem gives no ^HFREQINFO.
-The simcom-bwca case checks that SIMCOM sets BWCA to the aggregated
-bandwidth only.
-The simcom-quoted-cell case checks that SIMCOM strips the quotes of the
-+CEREG TAC and cell ID (LAC, CID, eNB ID and cell).
-The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
-the LAC and CID fields of +CREG.
-The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
-"^CELLINFO: LTE," answer.
-The ch-to-band-rows case checks the ch_to_band rows of B5, B12, B26, B29,
-B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
-ranges.
-The modeminfo view test polls the Network page without and then with an
-RSSI value (the RSSI progress bar keeps its inner div).
-It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
-(3GPP TS 38.104 global raster).
-It checks the downlink frequency shown for an LTE band 31 and a UMTS
-band VIII channel, and the band and downlink frequency shown for LTE
-bands 12 and 66 and NR bands n28 and n40 channels.
-It checks the NR rows (band/ARFCN/PCI, RSRP, RSRQ and SINR bars) of an
-EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
-that a 5G SA cell shows the band the modem reports.
-It checks that the setup page lists the serial ports sorted.
-The quectel-rm520n-endc cases check the NR leg of an EN-DC answer (with
-and without a blank after "+QENG:"; the short line without NR resources
-gives empty NR values), and the telegram-plugin case its NR lines.
-The mmconfig-check-modems case runs the luci-app-mmconfig init script's
-check_modems with stub mmcli for no modem and for a new modem.
-The h2s-ui-no-socket case checks that the luci-proto-hev2socks form
-offers no Unix socket mode, which h2s.sh refuses.
-The telegrambot-long-reply case sends a plugin answer of 9000 characters
-in a ``` block and a line of 5000 Cyrillic characters, and checks that they
-arrive in parts of at most 4096 characters (each part a closed block, no
-character cut), and that a reply Telegram refuses as Markdown is sent again
-as plain text.
-The telegrambot-opkg-apk case runs the /opkg plugin with only apk
-installed: each command calls its apk counterpart and run-upgrade is
-refused.
-The telegrambot-uci-mask case checks that /uci show and get print the
-values of keys, passwords, tokens, the SIM PIN, the VLESS URI and the
-user part of proxy URLs as *** and other values as they are.
-The telegrambot-wol case runs the /wol plugin with one word and with an
-interface and a MAC address, and checks the /wol line of the help text.
-The teleproxy-i386-flags case checks that the i386 build of teleproxy
-uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
-The asterisk-chan-quectel-source case checks that asterisk-chan-quectel
-has a commit pin, a mirror hash and a version apk accepts.
-The asterisk-chan-quectel-gcc14 case checks the GCC 14 cast patch of
-asterisk-chan-quectel.
-The makefile-build-define-order case checks that no package Makefile
-defines a Build/ step before it includes package.mk.
-The geoip-range-check case checks that the range check of the -d CSV
-input of maxminddb-dump-country has no dead address family test.
-The kmod-nostdinc-passed case checks that a kernel module Makefile that
-sets NOSTDINC_FLAGS passes it to kbuild.
-The source-hash-sha256 case checks that no package pins its source
-with an MD5 sum.
-The source-url-https case checks that no package fetches its source
-over plain http or git.
-The routerich-menu-class case renders the routerich main menu in node with
-stand-ins and checks the li classes (skipped without node).
-The routerich-icons case checks that the icons of the routerich manifest
-are shipped and that no unlinked browserconfig.xml is shipped.
-The routerich-polyfill case checks that the empty polyfill.min.js is neither
-shipped nor loaded by the routerich templates.
-The themes-luci-js-once case checks that no theme header loads luci.js
-(luci-base header.ut loads it after the theme header).
-The tun2socks-socket-flag case runs the t2s proto setup with socket 0 and 1
-(with and without a sockpath) and checks the proxy and the errors.
-The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed rand()
-on /24 to /32 networks and checks that the /30 stays inside the network.
-The tun2socks-getaddr-seed case calls getaddr of t2s.sh 8 times in a row and
-checks that the generated /30s differ.
-The teleproxy-refresh-socks5 case runs teleproxy-config-refresh.sh with a
-SOCKS proxy without credentials and checks the proxy URL curl gets.
-The teleproxy-x86-subtargets case checks that teleproxy is not offered
-on the x86 subtargets whose CPUs lack SSE2.
-The pkg-version-apk case checks that no PKG_VERSION has a hyphen, which
-apk does not accept.
-The teleproxy-x86_64-flags case checks that teleproxy on x86_64 is built
-for the target CPU, with SSSE3 and PCLMUL for the CRC objects only.
-The libbrotli-private-staging case checks that libbrotli is staged under
-usr/lib/libbrotli and that vless-core-cli builds against it there.
-`sh tests/run.sh --busybox` runs the shell syntax check, the parser tests
-and the script tests in the `alpine:latest` container (busybox ash and awk)
-without network access.
+`sh tests/run.sh` runs offline checks; `sh tests/run.sh --busybox` runs
+the shell syntax check, the parser tests and the script tests in the
+`alpine:latest` container (busybox ash and awk) without network access.
+
+Checks of `tests/run.sh`:
+
+- `sh -n`/`bash -n` on shell scripts, `node --check` on JavaScript, JSON
+  parsing, `luac -p` on Lua (when installed), shellcheck
+  SC2070/SC2104/SC2105 (when installed).
+- Every LuCI ACL exec grant has a caller (for luci-app-modeminfo also
+  every ubus grant); strings inside _() do not count as callers; the
+  luci-app-mmconfig ACL grants no exec.
+- No Makefile defines a misnamed `Package.<name>` section.
+
+LuCI view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
+telegrambot, wizzard) and the luci-proto-openvpn option table (one widget
+per uci option, `tests/luci-openvpn.js`):
+
+- The modeminfo view test polls the Network page without and then with an
+  RSSI value (the RSSI progress bar keeps its inner div).
+  - It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
+    (3GPP TS 38.104 global raster).
+  - It checks the downlink frequency shown for an LTE band 31 and a UMTS
+    band VIII channel, and the band and downlink frequency shown for LTE
+    bands 12 and 66 and NR bands n28 and n40 channels.
+  - It checks the NR rows (band/ARFCN/PCI, RSRP, RSRQ and SINR bars) of an
+    EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
+    that a 5G SA cell shows the band the modem reports.
+  - It checks that the setup page lists the serial ports sorted.
+- The qemu-vms view test saves a new VM that fails a check (no uci section
+  is staged).
+- The smstools3 view test checks the send result message of send.js.
+
+Parser tests that feed made-up AT command responses to the modeminfo
+scripts (`tests/modeminfo.sh`):
+
+- The quectel-rm520n-endc cases check the NR leg of an EN-DC answer (with
+  and without a blank after "+QENG:"; the short line without NR resources
+  gives empty NR values), and the telegram-plugin case its NR lines.
+- The huawei-lte-rsrp case checks that HUAWEI reads the LTE RSRP from the
+  RSRP field of ^HCSQ.
+- The huawei-monsc-arfcn case checks that HUAWEI takes the channel from
+  ^MONSC when the modem gives no ^HFREQINFO.
+- The simcom-bwca case checks that SIMCOM sets BWCA to the aggregated
+  bandwidth only.
+- The simcom-quoted-cell case checks that SIMCOM strips the quotes of the
+  +CEREG TAC and cell ID (LAC, CID, eNB ID and cell).
+- The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
+  the LAC and CID fields of +CREG.
+- The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
+  "^CELLINFO: LTE," answer.
+- The ch-to-band-rows case checks the ch_to_band rows of B5, B12, B26, B29,
+  B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
+  ranges.
+
+Tests of other packages' scripts with stub commands (`tests/scripts.sh`).
+Its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
+modules (`tests/lib/rtorrent-pages.lua`), need a lua interpreter, its
+msg_control JSON case needs jq, and its qminfo JSON escaping case needs a
+C compiler; they are skipped without them.
+
+- Feed-wide:
+  - Every hunk of the feed's patch files has the line counts of its @@
+    header (tests/lib/patch-hunks.awk).
+  - The config-in-depends case checks that every Config.in switch a
+    package Makefile reads is in its PKG_CONFIG_DEPENDS.
+  - The makefile-build-define-order case checks that no package Makefile
+    defines a Build/ step before it includes package.mk.
+  - The kmod-nostdinc-passed case checks that a kernel module Makefile
+    that sets NOSTDINC_FLAGS passes it to kbuild.
+  - The source-hash-sha256 case checks that no package pins its source
+    with an MD5 sum.
+  - The source-url-https case checks that no package fetches its source
+    over plain http or git.
+  - The pkg-version-apk case checks that no PKG_VERSION has a hyphen,
+    which apk does not accept.
+- Patched or C code that is not compiled, checked from its text:
+  - The fixed defects of the 3proxy mbedTLS backend patch and the
+    libopenssl-gost provider patches stay fixed.
+  - No microdns thread keeps two 64 KiB buffers on its stack, and
+    microdns starts at most 64 worker threads at a time (16 for TCP
+    clients).
+  - The qmbimat-lengths case checks that qmbimat bounds the lengths of a
+    modem reply by the received message.
+  - The geoip-range-check case checks that the range check of the -d CSV
+    input of maxminddb-dump-country has no dead address family test.
+- Code compiled with the C compiler (skipped without one):
+  - The qminfo-bands case compiles the qminfo band tables.
+  - The geoip-sort-ranges case compiles the sort and merge code that
+    maxminddb-dump-country patches/0003 adds and runs it on country files
+    written in CSV order.
+- luci-app-mmconfig: the mmconfig-check-modems case
+  runs the luci-app-mmconfig init script's check_modems with stub mmcli
+  for no modem and for a new modem.
+- microdns: the shipped microdns defaults.
+- qemu-vms:
+  - The qemu-vms-vnc case builds the VNC options of start_vm (the password
+    file becomes a QEMU secret object; a file that is not 0600 keeps VNC
+    locked).
+  - start_vm of the qemu-vms init script runs with stub procd calls (a
+    running VM keeps its instance).
+  - The qemu-vms USB passthrough unbind and release run on a fake sysfs
+    tree.
+  - qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net.
+  - The qemu-vms-example-config case checks that the shipped example VMs
+    are disabled and that their passthrough lists name existing sections.
+- pingcontrol runs with stub ubus and ping on an interface without a
+  device.
+- ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
+  stub (the APN of each slot).
+- deepbot (Lua cases):
+  - They check the curl transfer time of each call.
+  - They check that the proxy password stays out of the startup log line.
+  - They check the stored conversation sent to the API (its SQL query runs
+    in sqlite3 when installed).
+- luci-app-smstools3:
+  - The smstools3.user case reads the sender from the From: header only.
+  - The smscommand case checks the optional secret word of the root phone
+    section ("<secret> <command>").
+- luci-app-ota: the ota.sh check case runs two checks against a stub wget
+  (the second sees the newer server files).
+- openvpn: the openvpn-dns-hotplug case runs 90-dns up and down with the
+  uci stub.
+- opera-proxy: the opera-proxy-args case runs the init script's
+  start_service with stub procd calls.
+- accel-ppp: the accel-ppp-config-depends case checks that every Config.in
+  switch the accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+- LuCI themes and templates:
+  - The css-hex-colors case checks the hex colours of the LuCI style
+    sheets.
+  - The themes-postrm case checks that every theme removes the
+    luci.themes entry its uci-defaults script adds.
+  - The html-entities case checks that the character references of the
+    LuCI templates end with a semicolon.
+  - The themes-luci-js-once case checks that no theme header loads
+    luci.js (luci-base header.ut loads it after the theme header).
+  - The routerich-menu-class case renders the routerich main menu in node
+    with stand-ins and checks the li classes (skipped without node).
+  - The routerich-icons case checks that the icons of the routerich
+    manifest are shipped and that no unlinked browserconfig.xml is
+    shipped.
+  - The routerich-polyfill case checks that the empty polyfill.min.js is
+    neither shipped nor loaded by the routerich templates.
+- luci-app-ttl:
+  - The ttl-ipt-chains case sources the luci-app-ttl iptables backend the
+    way ttl.sh does and checks that it makes and hooks its chains.
+  - The ttl-proxy-ipv6 case runs the proxy method of both luci-app-ttl
+    backends with an IPv6 lan address and an [ipv6]:port proxy, and checks
+    that the nft backend jumps to FIXPROXY only for the lan device when no
+    iface is set.
+- torrserver: the torrserver-go-build case checks that the torrserver
+  build neither cleans the host Go cache nor runs go mod tidy.
+- n2n: the n2n-configure-target case checks that n2n runs configure
+  through Build/Configure/Default.
+- luci-proto-hev2socks: the h2s-ui-no-socket case checks that the form
+  offers no Unix socket mode, which h2s.sh refuses.
+- telegrambot:
+  - The telegrambot-long-reply case sends a plugin answer of 9000
+    characters in a ``` block and a line of 5000 Cyrillic characters, and
+    checks that they arrive in parts of at most 4096 characters (each part
+    a closed block, no character cut), and that a reply Telegram refuses as
+    Markdown is sent again as plain text.
+  - The telegrambot-opkg-apk case runs the /opkg plugin with only apk
+    installed: each command calls its apk counterpart and run-upgrade is
+    refused.
+  - The telegrambot-uci-mask case checks that /uci show and get print the
+    values of keys, passwords, tokens, the SIM PIN, the VLESS URI and the
+    user part of proxy URLs as *** and other values as they are.
+  - The telegrambot-wol case runs the /wol plugin with one word and with
+    an interface and a MAC address, and checks the /wol line of the help
+    text.
+- teleproxy:
+  - The teleproxy-i386-flags case checks that the i386 build of teleproxy
+    uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
+  - The teleproxy-x86_64-flags case checks that teleproxy on x86_64 is
+    built for the target CPU, with SSSE3 and PCLMUL for the CRC objects
+    only.
+  - The teleproxy-x86-subtargets case checks that teleproxy is not offered
+    on the x86 subtargets whose CPUs lack SSE2.
+  - The teleproxy-refresh-socks5 case runs teleproxy-config-refresh.sh
+    with a SOCKS proxy without credentials and checks the proxy URL curl
+    gets.
+- asterisk-chan-quectel:
+  - The asterisk-chan-quectel-source case checks that
+    asterisk-chan-quectel has a commit pin, a mirror hash and a version
+    apk accepts.
+  - The asterisk-chan-quectel-gcc14 case checks the GCC 14 cast patch of
+    asterisk-chan-quectel.
+- tun2socks:
+  - The tun2socks-socket-flag case runs the t2s proto setup with socket 0
+    and 1 (with and without a sockpath) and checks the proxy and the
+    errors.
+  - The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed
+    rand() on /24 to /32 networks and checks that the /30 stays inside the
+    network.
+  - The tun2socks-getaddr-seed case calls getaddr of t2s.sh 8 times in a
+    row and checks that the generated /30s differ.
+- libbrotli: the libbrotli-private-staging case checks that libbrotli is
+  staged under usr/lib/libbrotli and that vless-core-cli builds against it
+  there.
 
 Update feeds and compile singe package
 
