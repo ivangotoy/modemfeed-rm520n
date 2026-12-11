@@ -8,6 +8,9 @@
 # bridges made here; only these are ever removed below
 CREATED=/var/run/qemu-vms/created-bridges
 
+# QEMU hands over the tap down: without this no frame passes
+ip link set "$1" up
+
 if [ -n "$2" ]; then
     # if custom user bridge
     if ! ip link show "$2" >/dev/null 2>&1; then

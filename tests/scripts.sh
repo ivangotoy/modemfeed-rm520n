@@ -2659,9 +2659,12 @@ printf '%s\n' '#!/bin/sh' ':' > "$WORK/bin/logger"
 chmod 755 "$WORK/bin/ip" "$WORK/bin/logger"
 env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$QN/qemu-ifup" tap2 br-new > /dev/null 2>&1
 ok "created bridge recorded" "$(cat "$QN/run/created-bridges" 2> /dev/null)" "br-new"
+# QEMU passes the tap down; the script sets it up (it never did)
+ok "tap set up (bridge given)" "$(grep -c '^ip link set tap2 up$' "$WORK/log")" 1
 printf 'br-gone\nbr-tap\n' > "$QN/run/created-bridges"
 : > "$WORK/log"
 env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$QN/qemu-ifup" tap0 > /dev/null 2>&1
+ok "tap set up (no bridge)" "$(grep -c '^ip link set tap0 up$' "$WORK/log")" 1
 ok "bridges deleted" "$(grep 'ip link delete' "$WORK/log" | tr '\n' ' ')" "ip link delete br-gone "
 ok "record left" "$(tr '\n' ' ' < "$QN/run/created-bridges")" "br-tap "
 rm -f "$WORK/bin/ip" "$WORK/bin/logger"
