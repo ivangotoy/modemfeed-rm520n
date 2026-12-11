@@ -72,7 +72,8 @@ PROGRESS_CONFIG.nrrsrp = Object.assign({}, PROGRESS_CONFIG.rsrp, { selector: '#n
 PROGRESS_CONFIG.nrrsrq = Object.assign({}, PROGRESS_CONFIG.rsrq, { selector: '#nrrsrq' });
 PROGRESS_CONFIG.nrsinr = Object.assign({}, PROGRESS_CONFIG.sinr, { selector: '#nrsinr' });
 
-// LTE EARFCN band/frequency table
+// LTE EARFCN band/frequency table: downlink ranges of 3GPP TS 36.101
+// table 5.7.3-1 (frul null: downlink-only band)
 const LTE_BANDS = [
 	{ min: 0,     max: 599,   frdl: 2110,  frul: 1920,  offset: 0,     band: '1'  },
 	{ min: 600,   max: 1199,  frdl: 1930,  frul: 1850,  offset: 600,   band: '2'  },
@@ -81,12 +82,32 @@ const LTE_BANDS = [
 	{ min: 2400,  max: 2649,  frdl: 869,   frul: 824,   offset: 2400,  band: '5'  },
 	{ min: 2750,  max: 3449,  frdl: 2620,  frul: 2500,  offset: 2750,  band: '7'  },
 	{ min: 3450,  max: 3799,  frdl: 925,   frul: 880,   offset: 3450,  band: '8'  },
+	{ min: 5010,  max: 5179,  frdl: 729,   frul: 699,   offset: 5010,  band: '12' },
+	{ min: 5180,  max: 5279,  frdl: 746,   frul: 777,   offset: 5180,  band: '13' },
+	{ min: 5280,  max: 5379,  frdl: 758,   frul: 788,   offset: 5280,  band: '14' },
+	{ min: 5730,  max: 5849,  frdl: 734,   frul: 704,   offset: 5730,  band: '17' },
+	{ min: 5850,  max: 5999,  frdl: 860,   frul: 815,   offset: 5850,  band: '18' },
+	{ min: 6000,  max: 6149,  frdl: 875,   frul: 830,   offset: 6000,  band: '19' },
 	{ min: 6150,  max: 6449,  frdl: 791,   frul: 832,   offset: 6150,  band: '20' },
+	{ min: 6450,  max: 6599,  frdl: 1495.9, frul: 1447.9, offset: 6450,  band: '21' },
+	{ min: 8040,  max: 8689,  frdl: 1930,  frul: 1850,  offset: 8040,  band: '25' },
+	{ min: 8690,  max: 9039,  frdl: 859,   frul: 814,   offset: 8690,  band: '26' },
 	{ min: 9210,  max: 9659,  frdl: 758,   frul: 703,   offset: 9210,  band: '28' },
+	{ min: 9660,  max: 9769,  frdl: 717,   frul: null,  offset: 9660,  band: '29' },
+	{ min: 9770,  max: 9869,  frdl: 2350,  frul: 2305,  offset: 9770,  band: '30' },
 	{ min: 9870,  max: 9919,  frdl: 462.5, frul: 452.5, offset: 9870,  band: '31' },
+	{ min: 9920,  max: 10359, frdl: 1452,  frul: null,  offset: 9920,  band: '32' },
+	{ min: 36200, max: 36349, frdl: 2010,  frul: 2010,  offset: 36200, band: '34' },
 	{ min: 37750, max: 38249, frdl: 2570,  frul: 2570,  offset: 37750, band: '38' },
+	{ min: 38250, max: 38649, frdl: 1880,  frul: 1880,  offset: 38250, band: '39' },
 	{ min: 38650, max: 39649, frdl: 2300,  frul: 2300,  offset: 38650, band: '40' },
 	{ min: 39650, max: 41589, frdl: 2496,  frul: 2496,  offset: 39650, band: '41' },
+	{ min: 41590, max: 43589, frdl: 3400,  frul: 3400,  offset: 41590, band: '42' },
+	{ min: 43590, max: 45589, frdl: 3600,  frul: 3600,  offset: 43590, band: '43' },
+	{ min: 46790, max: 54539, frdl: 5150,  frul: 5150,  offset: 46790, band: '46' },
+	{ min: 55240, max: 56739, frdl: 3550,  frul: 3550,  offset: 55240, band: '48' },
+	{ min: 66436, max: 67335, frdl: 2110,  frul: 1710,  offset: 66436, band: '66' },
+	{ min: 68586, max: 68935, frdl: 617,   frul: 663,   offset: 68586, band: '71' },
 ];
 
 // 5G NR bands for FR1 (3GPP TS 38.104)
@@ -101,6 +122,32 @@ const NR_BANDS = [
 	{ min: 653333, max: 680000, name: '77', tdd: true },
 	{ min: 620000, max: 653332, name: '78', tdd: true },
 	{ min: 693334, max: 733333, name: '79', tdd: true },
+	// downlink ranges of 3GPP TS 38.101-1 table 5.4.2.3-1; where ranges
+	// overlap the first row wins (n38 lies inside n41 and is left out)
+	{ min: 151600, max: 160600, name: '28' },
+	{ min: 386000, max: 398000, name: '2' },
+	{ min: 145800, max: 149200, name: '12' },
+	{ min: 149200, max: 151200, name: '13' },
+	{ min: 151600, max: 153600, name: '14' },
+	{ min: 172000, max: 175000, name: '18' },
+	{ min: 386000, max: 399000, name: '25' },
+	{ min: 171800, max: 178800, name: '26' },
+	{ min: 143400, max: 145600, name: '29' },
+	{ min: 470000, max: 472000, name: '30' },
+	{ min: 402000, max: 405000, name: '34', tdd: true },
+	{ min: 376000, max: 384000, name: '39', tdd: true },
+	{ min: 460000, max: 480000, name: '40', tdd: true },
+	{ min: 636667, max: 646666, name: '48', tdd: true },
+	{ min: 422000, max: 440000, name: '66' },
+	{ min: 422000, max: 440000, name: '65' },
+	{ min: 399000, max: 404000, name: '70' },
+	{ min: 123400, max: 130400, name: '71' },
+	{ min: 286400, max: 303400, name: '75' },
+	{ min: 295000, max: 303600, name: '74' },
+	{ min: 286400, max: 303400, name: '50', tdd: true },
+	{ min: 285400, max: 286400, name: '76' },
+	{ min: 285400, max: 286400, name: '51', tdd: true },
+	{ min: 496700, max: 499000, name: '53', tdd: true },
 ];
 
 // Non-LTE (UMTS/GSM) ARFCN band/frequency table
@@ -192,7 +239,7 @@ function calcLteBand(rfcn) {
 	const b = LTE_BANDS.find(b => rfcn >= b.min && rfcn <= b.max);
 	if (!b) return { band: String(rfcn), dlfreq: 0, ulfreq: 0 };
 	const dlfreq = b.frdl + (rfcn - b.offset) / 10;
-	const ulfreq = b.frul + (rfcn - b.offset) / 10;
+	const ulfreq = b.frul === null ? 0 : b.frul + (rfcn - b.offset) / 10;
 	return { band: b.band, dlfreq, ulfreq };
 }
 

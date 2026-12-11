@@ -117,14 +117,16 @@ The simcom-gsm-creg case checks that SIMCOM reads the 2G LAC and CID from
 the LAC and CID fields of +CREG.
 The meiglink-lte case checks that MEIGLINK reads the LTE fields of a
 "^CELLINFO: LTE," answer.
-The ch-to-band-rows case checks the ch_to_band rows of B5, n18, n20, n71,
-n257 and n258 against the 3GPP downlink ranges.
+The ch-to-band-rows case checks the ch_to_band rows of B5, B12, B26, B29,
+B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
+ranges.
 The modeminfo view test polls the Network page without and then with an
 RSSI value (the RSSI progress bar keeps its inner div).
 It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
 (3GPP TS 38.104 global raster).
 It checks the downlink frequency shown for an LTE band 31 and a UMTS
-band VIII channel.
+band VIII channel, and the band and downlink frequency shown for LTE
+bands 12 and 66 and NR band n28 channels.
 It checks the NR rows (band/ARFCN/PCI, RSRP, RSRQ and SINR bars) of an
 EN-DC modem, that LTE, 5G SA and EN-DC without NR values show none, and
 that a 5G SA cell shows the band the modem reports.

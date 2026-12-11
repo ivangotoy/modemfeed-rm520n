@@ -517,8 +517,10 @@ ok "one SCC" "$(simcom_a7_scc '+ZCAINFO: 0;1,1,1300,3,20')" "+1300|20"
 # lies inside n26, so its row is checked as text.
 new_case ch-to-band-rows
 C2B=$WORK/root/usr/share/modeminfo/scripts/ch_to_band
+# LTE rows: downlink ranges of 3GPP TS 36.101 table 5.7.3-1
 for c in "LTE 2525 5" "5GNR 162000 n20" "5GNR 168000 0" "5GNR 125000 n71" \
-	"5GNR 2090000 n257" "5GNR 2030000 n258"; do
+	"5GNR 2090000 n257" "5GNR 2030000 n258" "LTE 5100 12" "LTE 9700 29" "LTE 42000 42" \
+	"LTE 66500 66" "LTE 68700 71" "LTE 9000 26"; do
 	set -- $c
 	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
 done

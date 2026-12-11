@@ -275,7 +275,7 @@ async function intervals() {
 	overview();
 	acl();
 	await network();
-	// 5G SA: both backends send the NR-ARFCN in "arfcn" (none sends nr_arfcn)
+	// 5G SA: both backends send the NR-ARFCN in "arfcn" (QUECTEL also in nr_arfcn)
 	await network({ mode: '5GNR', arfcn: '627264' }, els =>
 		ok('main.js: 5G NR channel shown with its frequency', /^627264 \(\d+\.\d MHz\)$/.test((els.arfcn0 || {}).textContent)));
 	// NR-ARFCN to frequency, 3GPP TS 38.104 5.4.2.1: 5 kHz steps below
@@ -291,6 +291,15 @@ async function intervals() {
 		await network({ mode, arfcn }, els =>
 			ok('main.js: ' + mode + ' channel ' + arfcn + ' is ' + mhz + ' MHz (' + (els.arfcn0 || {}).textContent + ')',
 				(els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
+	// bands the tables did not name: downlink ranges of 3GPP TS 36.101 table
+	// 5.7.3-1 (B12 729 MHz at EARFCN 5010, B66 2110 MHz at 66436) and TS
+	// 38.101-1 table 5.4.2.3-1 (n28 151600-160600, 5 kHz raster)
+	for (const [ mode, arfcn, band, mhz ] of [ [ 'LTE', '5100', 'B12', '738.0' ], [ 'LTE', '66500', 'B66', '2116.4' ],
+		[ '5GNR', '158000', 'n28', '790.0' ] ])
+		await network({ mode, arfcn }, els =>
+			ok('main.js: ' + mode + ' channel ' + arfcn + ' is ' + band + ' at ' + mhz + ' MHz (' + (els.mode0 || {}).textContent
+				+ ', ' + (els.arfcn0 || {}).textContent + ')',
+				new RegExp(band + '\\b').test((els.mode0 || {}).textContent) && (els.arfcn0 || {}).textContent === arfcn + ' (' + mhz + ' MHz)'));
 	await rssiBar();
 	await nrLeg();
 	serialPorts();
