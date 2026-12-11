@@ -7,7 +7,8 @@
 # hotplug.d files and the sourced modeminfo vendor scripts count as sh),
 # node --check for .js, JSON.parse for .json, luac -p for Lua when available.
 # With node, tests/luci-*.js also render luci-app-modeminfo/smstools3/qemu-vms views,
-# the luci-app-telegrambot enable flag, luci-app-wizzard device strings,
+# the luci-app-telegrambot enable flag, the luci-app-cellled signal rows,
+# luci-app-wizzard device strings,
 # the luci-app-mmconfig info panel and luci-app-ota changelog escaping,
 # the luci-proto-openvpn option table (one widget per option) and form,
 # Wi-Fi/DNS checks,
@@ -113,6 +114,7 @@ if command -v node > /dev/null 2>&1; then
 	node tests/luci-telegrambot.js || fail=1
 	node tests/luci-wizzard.js || fail=1
 	node tests/luci-openvpn.js || fail=1
+	node tests/luci-cellled.js || fail=1
 	node tests/luci-acl.js || fail=1
 else
 	note "node: not available, .js and .json not checked"

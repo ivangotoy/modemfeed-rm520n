@@ -79,7 +79,8 @@ return view.extend({
 
 	load: function() {
 		return Promise.all([
-			callLEDs()
+			callLEDs(),
+			uci.load('cellled')
 		]);
 	},
 
@@ -170,21 +171,29 @@ return view.extend({
 		s.anonymous = true;
 		s.nodescriptions = true;
 
-		o = s.option(form.Flag, 'rgb', _('RGB Led'));
+		// the daemon takes the RGB or the linear mode of every row from the
+		// rgb_led option of the device section (a per-row RGB flag is not
+		// read): show the field of that mode and keep the other on save
+		var dev = uci.sections('cellled', 'device')[0];
+		var rgb_led = dev ? 'cellled.' + dev['.name'] + '.rgb_led' : null;
 
 		o = s.option(form.ListValue, 'led', _('LED'));
 		Object.keys(leds).sort().forEach(function(name) {
 			o.value(name);
 		});
 		o.rmempty = true;
-		o.depends('rgb', '0');
+		o.retain = true;
+		if (rgb_led)
+			o.depends(rgb_led, '0');
 
 		o = s.option(form.ListValue, 'type', _('Quality'));
 		o.value('poor',_('Poor'));
 		o.value('bad',_('Bad'));
 		o.value('fair',_('Fair'));
 		o.value('good',_('Good'));
-		o.depends('rgb', '1');
+		o.retain = true;
+		if (rgb_led)
+			o.depends(rgb_led, '1');
 
 		o = s.option(form.Value, 'rssi_min', _('Min.value %'));
 		o.datatype = 'and(uinteger,min(0),max(100))';

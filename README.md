@@ -47,7 +47,7 @@ Checks of `tests/run.sh`:
 - No Makefile defines a misnamed `Package.<name>` section.
 
 LuCI view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
-telegrambot, wizzard) and the luci-proto-openvpn option table (one widget
+telegrambot, wizzard, cellled) and the luci-proto-openvpn option table (one widget
 per uci option, `tests/luci-openvpn.js`; its interface form stores
 status_version as 1 or 2, shows the client options without "server", asks
 for the server keys of its interface and lets Clear unset the network
@@ -67,6 +67,9 @@ config option):
 - The qemu-vms view test saves a new VM that fails a check (no uci section
   is staged).
 - The smstools3 view test checks the send result message of send.js.
+- The cellled view test checks that each signal row shows its LED or its
+  quality by the global RGB LED option (no per-row RGB flag) and keeps
+  both on save.
 
 Parser tests that feed made-up AT command responses to the modeminfo
 scripts (`tests/modeminfo.sh`):
