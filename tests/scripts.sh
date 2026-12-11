@@ -1892,6 +1892,32 @@ lua_run "$WORK/dbd.lua"
 ok "usage days written and read" "$(cat "$WORK/out")" "UTC-DAY UTC-DAY UTC-DAY"
 ok "/limit list day" "$(grep -c "tu.date = date('now')" "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 1
 
+# deepbot creates the directory of the configured database (it created
+# /usr/share/deepbot only) with the path as one argument, and stops with a
+# log line when the database does not open (it went on and failed on a
+# nil db)
+cat > "$WORK/bin7/mkdir" << 'END'
+#!/bin/sh
+printf 'mkdir %s' "$#" >> "$STUB_LOG"
+for a in "$@"; do printf ' [%s]' "$a" >> "$STUB_LOG"; done
+echo >> "$STUB_LOG"
+END
+chmod 755 "$WORK/bin7/mkdir"
+{
+	echo "local DATABASE_NAME = \"/srv/bot data/it's;echo injected > $WORK/injected;'/chat.db\""
+	echo 'local db'
+	echo 'local function info() end local function err(m) io.write("ERR ", m, "|") end'
+	echo 'local sqlite3 = { OK = 0, open = function() return nil, 14, "unable to open database file" end }'
+	echo 'os.exit = function(c) error("exit " .. c, 0) end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function init_database[(]' '^end'
+	echo 'local ok, e = pcall(init_database) io.write(e)'
+} > "$WORK/dbi.lua"
+lua_run "$WORK/dbi.lua"
+ok "database directory as one argument" "$(cat "$WORK/log")" "mkdir 2 [-p] [/srv/bot data/it's;echo injected > $WORK/injected;']"
+ok "value run as shell code" "$(cat "$WORK/injected" 2> /dev/null)" ""
+ok "database open failure" "$(cat "$WORK/out")" "ERR Cannot open the database /srv/bot data/it's;echo injected > $WORK/injected;'/chat.db: unable to open database file|exit 1"
+rm -f "$WORK/bin7/mkdir"
+
 # the answer cache serves only the first message of an empty history: a
 # follow-up got the cached answer to an earlier first message, and /clear
 # left the entries. The cache, the history functions and call_deepseek

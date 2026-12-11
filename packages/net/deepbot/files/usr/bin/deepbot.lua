@@ -179,8 +179,17 @@ end
 local db
 
 local function init_database()
-    os.execute("mkdir -p /usr/share/deepbot")
-    db = sqlite3.open(DATABASE_NAME)
+    -- the database path is an option: create its own directory
+    local dir = DATABASE_NAME:match("^(.*)/[^/]*$")
+    if dir and dir ~= "" then
+        os.execute("mkdir -p '" .. (dir:gsub("'", "'\\''")) .. "'")
+    end
+    local code, msg
+    db, code, msg = sqlite3.open(DATABASE_NAME)
+    if not db then
+        err("Cannot open the database " .. DATABASE_NAME .. ": " .. tostring(msg or code))
+        os.exit(1)
+    end
     local rc = db:exec([[
         CREATE TABLE IF NOT EXISTS conversations (
             id        INTEGER PRIMARY KEY AUTOINCREMENT,
