@@ -1193,7 +1193,9 @@ local function run()
                 if not ok then err("dispatch error: " .. tostring(e)) end
             end
         else
-            if not res then socket.sleep(5) end
+            -- also on an answer that is not ok (a bad token, a second
+            -- poller): it comes back at once and the loop would spin
+            socket.sleep(5)
         end
     end
 end

@@ -1833,6 +1833,21 @@ fi
 } > "$WORK/dbq.lua"
 lua_run "$WORK/dbq.lua"
 ok "question and answer saved" "$(cat "$WORK/out")" "user=question assistant=answer"
+# deepbot long poll: an answer that is not ok (Telegram answers a bad
+# token or a second poller at once) waits before the next poll, as no
+# answer does; the loop spun without a pause. The loop is the shipped one.
+{
+	echo 'local polls = 0'
+	echo 'local function dbg() end local function info() end local function err() end local function dispatch() end'
+	echo 'local function tg_call() polls = polls + 1 if polls > 3 then error("stop") end if polls == 1 then return nil end return { ok = false } end'
+	echo 'local socket = { sleep = function(n) io.write("sleep ", n, "|") end }'
+	echo 'pcall(function()'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^    local offset = 0' '^    end$'
+	echo 'end)'
+} > "$WORK/dbl.lua"
+lua_run "$WORK/dbl.lua"
+ok "pause after no answer and after answers not ok" "$(cat "$WORK/out")" "sleep 5|sleep 5|sleep 5|"
+
 # the answer cache serves only the first message of an empty history: a
 # follow-up got the cached answer to an earlier first message, and /clear
 # left the entries. The cache, the history functions and call_deepseek
