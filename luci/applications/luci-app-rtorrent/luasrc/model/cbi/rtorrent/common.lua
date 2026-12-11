@@ -41,13 +41,17 @@ function human_size(bytes)
 	return string.format("%." .. acc .. "f " .. symbol[exp], value)
 end
 
+-- a duration in seconds; os.date("*t") read it as a local time of day,
+-- which shifted the hours by the time zone
 function human_time(sec)
-	local t = os.date("*t", sec)
-	if     t["day"]  > 25 then return "&#8734;"
-	elseif t["day"]  > 1 then return string.format("%dd<br />%dh %dm", t["day"] - 1, t["hour"], t["min"])
-	elseif t["hour"] > 1 then return string.format("%dh<br />%dm %ds", t["hour"] - 1, t["min"], t["sec"])
-	elseif t["min"]  > 0 then return string.format("%dm %ds", t["min"], t["sec"])
-	else   return string.format("%ds", t["sec"]) end
+	if not (sec < 25 * 86400) then return "&#8734;" end	-- also inf, nan
+	sec = math.floor(sec)
+	local d, h = math.floor(sec / 86400), math.floor(sec % 86400 / 3600)
+	local m, s = math.floor(sec % 3600 / 60), sec % 60
+	if     d > 0 then return string.format("%dd<br />%dh %dm", d, h, m)
+	elseif h > 0 then return string.format("%dh<br />%dm %ds", h, m, s)
+	elseif m > 0 then return string.format("%dm %ds", m, s)
+	else   return string.format("%ds", s) end
 end
 
 function div(body, ...)

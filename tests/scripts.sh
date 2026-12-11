@@ -1688,6 +1688,21 @@ ok "wget through the module" "$(cat "$WORK/out")|$(grep -c '^wget .*--output-doc
 # a link from an RSS feed that starts with "-" is a URL, not a wget option
 ok "URL read as an option" "$(grep -c '^wget .*--output-document=- -- --output-document=x$' "$WORK/log")" 1
 
+# common.human_time (ETA, tracker times) formats a duration; it read the
+# seconds as a local time of day (os.date "*t"), right only one hour east
+# of UTC (in UTC 1h 30m showed as "30m 0s"), and failed on an endless ETA
+new_case rtorrent-human-time
+RTC="$TOP/luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent"
+{
+	echo 'for _, m in ipairs({"socket.http", "ssl.https", "ssl", "ltn12", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTC/string.lua'))"
+	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTC/common.lua'))"
+	echo 'local common = require "luci.model.cbi.rtorrent.common"'
+	echo 'for _, s in ipairs({ 5, 61, 5400, 7322.5, 90061, 25 * 86400, 1 / 0, 0 / 0 }) do io.write(common.human_time(s), "|") end'
+} > "$WORK/rth.lua"
+lua_run "$WORK/rth.lua"
+ok "durations" "$(cat "$WORK/out")" "5s|1m 1s|1h<br />30m 0s|2h<br />2m 2s|1d<br />1h 1m|&#8734;|&#8734;|&#8734;|"
+
 # luci-app-rtorrent pages: torrent and file names come from the .torrent
 # (or the swarm, for magnet links) and go into raw HTML: the name column
 # and the page title; both escaped
