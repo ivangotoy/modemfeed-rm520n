@@ -623,6 +623,23 @@ done
 ok "plugin parameters with a glob character" "$(grep -c 'example-file' "$WORK/log")|$(tr '\n' '|' < "$WORK/log")" \
 	"0|opkg list kmod-*|opkg install *|uci show *|ping * -w 1 -q|ping * -w 1 -q|ifconfig *|"
 
+# telegrambot /opkg on OpenWrt 25.12 and newer: no opkg, apk manages the
+# packages (opkg-to-apk cheat sheet); the commands map to apk, run-upgrade
+# is refused (the wiki: apk upgrade breaks the system). Stub apk logs argv.
+new_case telegrambot-opkg-apk
+mkdir -p "$WORK/binapk"
+printf '#!/bin/sh\necho "apk $*" >> "$STUB_LOG"\n[ "$1" = info ] && printf "base-files\\nbusybox\\n"\n:\n' > "$WORK/binapk/apk"
+chmod 755 "$WORK/binapk/apk"
+opkg_apk() { env -i PATH="$WORK/binapk:$WORK/bin" STUB_LOG="$WORK/log" "$SH" "$TGP/opkg.sh" "$@"; }
+for c in "update" "list kmod-*" "list-upgrade" "install a b" "remove a" "list-installed"; do (set -f; opkg_apk $c > /dev/null 2>&1); done
+ok "apk calls" "$(tr '\n' '|' < "$WORK/log")" "apk update|apk list kmod-*|apk list --upgradeable|apk add a b|apk del a|apk info|"
+ok "installed packages" "$(opkg_apk list-installed)" "Installed package(s):
+\`\`\`
+base-files busybox\`\`\`"
+: > "$WORK/log"
+ok "run-upgrade refused" "$(opkg_apk run-upgrade)|$(cat "$WORK/log")" "Not run: apk upgrade is unsafe on OpenWrt. Use LuCI Attended Sysupgrade or owut.|"
+ok "help names apk" "$(opkg_apk help | grep -c 'commands (apk)')" 1
+
 # telegrambot /uci: show and get print passwords, keys and tokens as ***
 # (the bot sent them into the chat: Wi-Fi keys, WireGuard private keys, the
 # bot token, the SIM PIN of a modem interface, proxy credentials); other

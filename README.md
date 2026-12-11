@@ -143,6 +143,9 @@ in a ``` block and a line of 5000 Cyrillic characters, and checks that they
 arrive in parts of at most 4096 characters (each part a closed block, no
 character cut), and that a reply Telegram refuses as Markdown is sent again
 as plain text.
+The telegrambot-opkg-apk case runs the /opkg plugin with only apk
+installed: each command calls its apk counterpart and run-upgrade is
+refused.
 The telegrambot-uci-mask case checks that /uci show and get print the
 values of keys, passwords, tokens, the SIM PIN, the VLESS URI and the
 user part of proxy URLs as *** and other values as they are.

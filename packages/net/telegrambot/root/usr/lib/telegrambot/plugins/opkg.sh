@@ -5,13 +5,22 @@ set -f
 ACTION=$1
 PKG="$2 $3 $4 $5 $6"
 
+# OpenWrt 25.12 and newer manage packages with apk, not opkg (openwrt.org
+# opkg-to-apk cheat sheet)
+PM=opkg
+command -v opkg > /dev/null 2>&1 || ! command -v apk > /dev/null 2>&1 || PM=apk
+
 update_(){
-	opkg update > /dev/null 2>&1
+	$PM update > /dev/null 2>&1
 	MSG="List updated."
 }
 
 list_(){
-	PKGS="$(opkg list-upgradable)"
+	if [ $PM = apk ]; then
+		PKGS="$(apk list --upgradeable)"
+	else
+		PKGS="$(opkg list-upgradable)"
+	fi
 	MSG="\`\`\`\n$PKGS\`\`\`"
 	if [ "$PKGS" ]; then
 		MSG="Packages to upgrade are:\n${MSG}"
@@ -21,7 +30,7 @@ list_(){
 }
 
 listpkg_(){
-	PKGS="$(opkg ${ACTION} ${PKG})"
+	PKGS="$($PM ${ACTION} ${PKG})"
 	if [ "$PKGS" ]; then
 		MSG="\`\`\`\n$PKGS\`\`\`"
 	else
@@ -30,30 +39,48 @@ listpkg_(){
 }
 
 upgrade_(){
+	# apk upgrade breaks OpenWrt (packages with missing conflicts and
+	# dependencies); the wiki names attended sysupgrade instead
+	if [ $PM = apk ]; then
+		MSG="Not run: apk upgrade is unsafe on OpenWrt. Use LuCI Attended Sysupgrade or owut."
+		return
+	fi
 	PKGS="$(opkg list-upgradable | awk '{print $1}')"
 	opkg upgrade $(echo ${PKGS}) > /dev/null 2>&1
 	MSG="Upgraded package(s):\n\`\`\`\n${PKGS}\`\`\`"
 }
 
 install_(){
-	opkg ${ACTION} ${PKG} > /dev/null 2>&1
+	if [ $PM = apk ]; then
+		apk add ${PKG} > /dev/null 2>&1
+	else
+		opkg ${ACTION} ${PKG} > /dev/null 2>&1
+	fi
 	MSG="Package(s): $PKG installed."
 }
 
 remove_(){
-	opkg ${ACTION} ${PKG} > /dev/null 2>&1
+	if [ $PM = apk ]; then
+		apk del ${PKG} > /dev/null 2>&1
+	else
+		opkg ${ACTION} ${PKG} > /dev/null 2>&1
+	fi
 	MSG="Package(s): $PKG removed."
 }
 
 installed_(){
-	PKGS="$(opkg list-installed | awk '{print $1}')"
+	if [ $PM = apk ]; then
+		PKGS="$(apk info)"
+	else
+		PKGS="$(opkg list-installed | awk '{print $1}')"
+	fi
 	#PKGS="Test TEst2 TEst3"
 	MSG="Installed package(s):\n\`\`\`\n$(echo ${PKGS})\`\`\`"
 }
 
 help_(){
 	MSG="Usage: */opkg command [argument]*\n\
-	Aviable opkg commands:\n\
+	Aviable commands ($PM):\n\
 	\t\tupdate - update packages list\n\
 	\t\tlist pkgmane - show package\n\
 	\t\tinstall pkgname - install packages (max 5 package names)\n\
