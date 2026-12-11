@@ -295,7 +295,18 @@ new_case meiglink-lte
 add_modem 0 ttyUSB2 2dee4d22 meiglink-lte.txt
 run_modeminfo
 expect 1 "mode=LTE" "lac=1A2B" "cid=ABC12F" "arfcn=1300" "pci=123" "rsrp=-95" \
-	"rsrq=-10" "sinr=4" "bwdl=5" "enbid=43969" "cell=47"
+	"rsrq=-10" "sinr=4" "bwdl=5" "enbid=43969" "cell=47" "lteca=0"
+# lteca is the number of secondary cells: the serving cell line is not one
+# (it gave lteca=1 for one carrier); the SCC lines follow the field
+# positions the script reads (bandwidth $6, band $7)
+new_case meiglink-ca
+cp "$FIX/meiglink-lte.txt" "$WORK/meiglink-ca.txt"
+printf '%s\n' '^CELLINFO: "SCC",0,0,0,0,50,7' '^CELLINFO: "SCC",0,0,0,0,50,20' >> "$WORK/meiglink-ca.txt"
+FIX_SAVED=$FIX; FIX=$WORK
+add_modem 0 ttyUSB2 2dee4d22 meiglink-ca.txt
+FIX=$FIX_SAVED
+run_modeminfo
+expect 1 "mode=LTE" "lteca=2" "scc=+7+20"
 
 # A vendor script must restore IFS after modem_data; the caller keeps running
 # word splitting (later sections, kill $(pgrep ...)) with it.
