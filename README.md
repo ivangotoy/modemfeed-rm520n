@@ -48,7 +48,10 @@ Checks of `tests/run.sh`:
 
 LuCI view tests under node (modeminfo, smstools3, qemu-vms, mmconfig, ota,
 telegrambot, wizzard) and the luci-proto-openvpn option table (one widget
-per uci option, `tests/luci-openvpn.js`):
+per uci option, `tests/luci-openvpn.js`; its interface form stores
+status_version as 1 or 2, shows the client options without "server", asks
+for the server keys of its interface and lets Clear unset the network
+config option):
 
 - The modeminfo view test polls the Network page without and then with an
   RSSI value (the RSSI progress bar keeps its inner div).

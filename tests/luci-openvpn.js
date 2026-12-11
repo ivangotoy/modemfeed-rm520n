@@ -3,8 +3,8 @@
 // table: every uci option has one widget (two widgets for one option made
 // LuCI keep the value of the first, so an edit in the second was lost).
 // It also renders the interface form with stand-ins: the values offered for
-// status_version, the interface the key list is asked for and the uci
-// option Clear removes.
+// status_version, the options hidden without "server", the interface the
+// key list is asked for and the uci option Clear removes.
 // Usage: node tests/luci-openvpn.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -64,6 +64,11 @@ proto.renderFormOptions(sect);
 // status_version is stored as the number openvpn takes (1 or 2); the list
 // stored the index of the choice (0 or 1)
 ok('status_version values (' + widgets.status_version.values.join() + ')', widgets.status_version.values.join() === '1,2');
+// client options (pull, auth_user_pass, remote_random, redirect_gateway,
+// ...) show without "server": hidden behind it, a client config lost them
+// on save (form.js parse() removes an inactive option)
+const behindServer = Object.values(widgets).filter(w => w.deps.some(d => d && typeof d === 'object' && 'server' in d)).map(w => w.name);
+ok('options shown only with server: ' + behindServer.join(' '), behindServer.length === 0);
 
 setImmediate(() => {
 	// the key list is asked for the interface of this form

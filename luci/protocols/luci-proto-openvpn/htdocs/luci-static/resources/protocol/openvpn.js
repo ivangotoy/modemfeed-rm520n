@@ -1325,7 +1325,6 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'disable',
 		label: _('Client is disabled'),
@@ -1333,42 +1332,36 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'ifconfig_pool',
 		label: _('Set aside a pool of subnets')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'ifconfig_pool_persist',
 		label: _('Persist/unpersist ifconfig-pool')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'ifconfig_push',
 		label: _('Push an ifconfig option to remote')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'iroute',
 		label: _('Route subnet to client')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'iroute_ipv6',
 		label: _('Route v6 subnet to client')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'duplicate_cn',
 		label: _('Allow multiple clients with same certificate'),
@@ -1376,7 +1369,6 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.DirectoryPicker,
 		root_directory: '/etc/openvpn',
 		directory_create: true,
@@ -1385,7 +1377,6 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'ccd_exclusive',
 		label: _('Refuse connection if no custom client config'),
@@ -1394,7 +1385,6 @@ const openvpnOptions = [
 	/*
 	 * {
 	 * 	tab: 'push_opt',
-	 * 	depends: { server: "", "!reverse": true },
 	 * 	type: form.DirectoryPicker,
 	 * 	root_directory: '/var/run',
 	 * 	directory_create: true,
@@ -1404,49 +1394,42 @@ const openvpnOptions = [
 	 */
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'hash_size',
 		label: _('Set size of real and virtual address hash tables')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'bcast_buffers',
 		label: _('Number of allocated broadcast buffers')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'tcp_queue_limit',
 		label: _('Maximum number of queued TCP output packets')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'max_clients',
 		label: _('Allowed maximum of connected clients')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'max_routes_per_client',
 		label: _('Allowed maximum of internal')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'connect_freq',
 		label: _('Allowed maximum of new connections')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'username_as_common_name',
 		label: _('Use username as common name'),
@@ -1454,7 +1437,6 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'pull',
 		label: _('Accept options pushed from server'),
@@ -1462,28 +1444,24 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'auth_user_pass',
 		label: _('Authenticate using username/password')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'auth_retry',
 		label: _('Handling of authentication failures')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'explicit_exit_notify',
 		label: _('Send notification to peer on disconnect')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'remote_random',
 		label: _('Randomly choose remote server'),
@@ -1491,21 +1469,18 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'connect_retry',
 		label: _('Connection retry interval')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'http_proxy',
 		label: _('Connect to remote host through an HTTP proxy')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Flag,
 		name: 'http_proxy_retry',
 		label: _('Retry indefinitely on HTTP proxy errors'),
@@ -1513,49 +1488,42 @@ const openvpnOptions = [
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'http_proxy_timeout',
 		label: _('Proxy timeout in seconds')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.DynamicList,
 		name: 'http_proxy_option',
 		label: _('Set extended HTTP proxy options')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'socks_proxy',
 		label: _('Connect through Socks5 proxy')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'socks_proxy_retry',
 		label: _('Retry indefinitely on Socks proxy errors')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'resolv_retry',
 		label: _('If hostname resolve fails, retry')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'redirect_gateway',
 		label: _('Automatically redirect default route')
 	},
 	{
 		tab: 'push_opt',
-		depends: { server: "", "!reverse": true },
 		type: form.Value,
 		name: 'verify_client_cert',
 		label: _('Specify whether the client is required to supply a valid certificate')
