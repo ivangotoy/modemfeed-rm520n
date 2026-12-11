@@ -26,6 +26,10 @@ return view.extend({
 		o = s.option(form.DynamicList, 'phone', _('Phone'), _('Phone number must be without \"+\"'));
 		o.rmempty = true;
 
+		o = s.option(form.Value, 'secret', _('Secret word'), _('When set, a command SMS must be the secret word, a space and the command. It travels in clear text and stays in the incoming SMS.'));
+		o.password = true;
+		o.rmempty = true;
+
 		// Grid Section modems
 		s = m.section(form.GridSection, 'command', _('Command List'));
 		s.addremove = true;

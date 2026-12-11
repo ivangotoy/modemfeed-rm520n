@@ -774,6 +774,15 @@ ok "command SMS from 0100200300" "$(sms_event 0100200300 'status')" ""
 ok "command inside other text" "$(sms_event 100200300 'status please')" ""
 ok "command with CR/LF and spaces" "$(sms_event 100200300 "$(printf '  status \r\n')")" "ran-status"
 ok "command in other case" "$(sms_event 100200300 'Status')" ""
+# An optional secret word of the root phone section: the SMS must then be
+# "<secret> <command>"; the command alone or a wrong secret runs nothing.
+echo 'smstools3.@root_phone[0].secret=w0rd' >> "$WORK/uci"
+ok "secret set: command alone" "$(sms_event 100200300 'status')" ""
+ok "secret set: secret and command" "$(sms_event 100200300 'w0rd status')" "ran-status"
+ok "secret set: wrong secret" "$(sms_event 100200300 'word status')" ""
+ok "secret set: secret alone" "$(sms_event 100200300 'w0rd')" ""
+ok "secret set: secret glued to the command" "$(sms_event 100200300 'w0rdstatus')" ""
+ok "secret set: other sender" "$(sms_event 100200301 'w0rd status')" ""
 
 # teleproxy-config-refresh.sh: HTTP errors must not replace configs, SOCKS
 # credentials must not be on the curl command line, no temp files remain.

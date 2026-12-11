@@ -5,6 +5,9 @@
 #SECTIONS=$(uci show smstools3 | awk -F [\.][\]\[\@=] '/=command/{print $3}')
 SECTIONS=$(uci show smstools3 | awk -F [\.,=] '/=command/{print $2}')
 PHONE=$(uci -q get smstools3.@root_phone[0].phone)
+# optional secret word: the SMS must then be "<secret> <command>" (a sender
+# number can be spoofed)
+SECRET=$(uci -q get smstools3.@root_phone[0].secret)
 
 # Send SMS
 send_sms() {
@@ -33,6 +36,15 @@ smscmd(){
         MSG=$(printf '%s\n' "$content" | tr -d '\r' | awk '
             { s = s (NR > 1 ? "\n" : "") $0 }
             END { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); print s }')
+        if [ -n "$SECRET" ]; then
+            case $MSG in
+                "$SECRET "*|"$SECRET	"*)
+                    MSG=${MSG#"$SECRET"}
+                    MSG=${MSG#"${MSG%%[! 	]*}"}
+                ;;
+                *) continue ;;
+            esac
+        fi
         COMMAND_MODEM=$(uci -q get smstools3.${s}.modem)
 
         # the whole message must equal the command (case-sensitive)

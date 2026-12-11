@@ -73,6 +73,8 @@ They check the stored conversation sent to the API (its SQL query runs in
 sqlite3 when installed).
 The smstools3 view test checks the send result message of send.js.
 The smstools3.user case reads the sender from the From: header only.
+The smscommand case checks the optional secret word of the root phone
+section ("<secret> <command>").
 The ota.sh check case runs two checks against a stub wget (the second
 sees the newer server files).
 The openvpn-dns-hotplug case runs 90-dns up and down with the uci stub.
