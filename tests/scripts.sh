@@ -1189,6 +1189,31 @@ ok "old files kept during the download" "$(tr '\n' ' ' < "$WORK/otaseen")" "kept
 ota_check fail
 ok "files left after a failed later check" "$(ls -A "$WORK/otatmp")" ""
 
+# ota.sh upgrade: the download result is the uclient-fetch exit status;
+# it was the status of the progress reader (always 0), and any file the
+# download left counted as success, so a failed download went on to the
+# checksum. The download block runs with /tmp relocated and a stub
+# uclient-fetch that writes part of the file and exits FETCH_RC.
+new_case ota-upgrade-download
+cat > "$WORK/bin5/uclient-fetch" << 'END'
+#!/bin/sh
+printf 'part' > "$2"
+echo "firmware.bin 50% |****     |"
+exit "$FETCH_RC"
+END
+chmod 755 "$WORK/bin5/uclient-fetch"
+for t in mktemp tail; do p=$(command -v $t) && ln -sf "$p" "$WORK/bin5/$t"; done
+extract luci/applications/luci-app-ota/root/usr/share/ota.sh '# Download with uclient-fetch' '^				esac$' | sed "s#/tmp/#$WORK/otatmp/#g" > "$WORK/code"
+for rc in 1 0; do
+	env -i PATH="$WORK/bin5:$WORK/bin" FETCH_RC=$rc TMPDIR="$WORK/otatmp" "$SH" -c '
+		set_progress() { echo "progress $1"; }; sleep() { :; }; remove_files() { echo removed; }
+		. "$0"' "$WORK/code" 2>&1 | tr '\n' '|'
+	echo
+done > "$WORK/out"
+ok "failed download" "$(sed -n 1p "$WORK/out")" "progress downloading 50|Download failed for board: |progress error download|removed|"
+ok "download" "$(sed -n 2p "$WORK/out")" "progress downloading 50|Download complete.|progress downloading 100|"
+ok "status file removed" "$(ls -A "$WORK/otatmp" | grep -c tmp)" 0
+
 # luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
 # LED trigger; only "1" enables it. /sys/class/leds is relocated.
 new_case smstools3-led

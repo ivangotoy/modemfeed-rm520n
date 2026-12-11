@@ -151,16 +151,17 @@ for b in $BASE_BOARD; do
 				echo "from $URL_BASE"
 				set_progress "downloading 0"
 
-				# Download with uclient-fetch, parse % from stderr progress bar
-				uclient-fetch -O /tmp/firmware.bin ${URL_BASE}/targets/${DISTRIB_TARGET}/$FILE 2>&1 | while IFS= read -r line; do
+				# Download with uclient-fetch, parse % from stderr progress bar;
+				# its exit status comes through a file (ash has no PIPESTATUS,
+				# and a file left by a failed download is no success)
+				DL_ST=$(mktemp)
+				{ uclient-fetch -O /tmp/firmware.bin ${URL_BASE}/targets/${DISTRIB_TARGET}/$FILE 2>&1; echo $? > "$DL_ST"; } | while IFS= read -r line; do
 					pct=$(echo "$line" | grep -o '[0-9]*%' | tr -d '%' | tail -1)
 					[ -n "$pct" ] && set_progress "downloading $pct"
 				done
-				# Bash, not ash
-				#DL_RC=${PIPESTATUS[0]:-$?}
-				DL_RC=$?
-				# ash-safe fallback: check file exists and non-empty
-				[ -s /tmp/firmware.bin ] && DL_RC=0
+				DL_RC=$(cat "$DL_ST" 2>/dev/null)
+				rm -f "$DL_ST"
+				[ -n "$DL_RC" ] || DL_RC=1
 
 				sleep 2
 				case $DL_RC in
