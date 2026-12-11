@@ -27,11 +27,18 @@ function index()
 	entry({"admin", "rtorrent", "admin", "rss"}, cbi("rtorrent/admin/rss"), nil).leaf = true
 end
 
+-- the path is one request path segment: base64 with "-" and "_" for "+"
+-- and "/" (torrent/files.lua builds the links)
+local function path_arg()
+	local s = luci.dispatcher.context.requestpath[4] or ""
+	return nixio.bin.b64decode((s:gsub("[-_]", { ["-"] = "+", ["_"] = "/" })))
+end
+
 function download()
-	dm.download_file(nixio.bin.b64decode(luci.dispatcher.context.requestpath[4]))
+	dm.download_file(path_arg())
 end
 
 function downloadall()
-	dm.download_all(nixio.bin.b64decode(luci.dispatcher.context.requestpath[4]))
+	dm.download_all(path_arg())
 end
 

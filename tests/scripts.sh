@@ -1706,6 +1706,7 @@ ok "durations" "$(cat "$WORK/out")" "5s|1m 1s|1h<br />30m 0s|2h<br />2m 2s|1d<br
 # common.get_cookies sends the cookies of /etc/cookies.txt whose domain
 # and path start the URL: as text (they were a Lua pattern, so a "-" in
 # a domain never matched and a "." matched any character)
+new_case rtorrent-cookies
 {
 	echo 'for _, m in ipairs({"socket.http", "ssl.https", "ssl", "ltn12", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
 	echo 'package.preload["nixio.fs"] = function() return { readfile = function() return "# cookies\nmy-tracker.example.com\tFALSE\t/\tFALSE\t4000000000\ta\t1\n.example.org\tTRUE\t/x\tTRUE\t4000000000\tb\t2\n" end } end'
@@ -1729,6 +1730,33 @@ for p in main torrent/files torrent/info torrent/trackers torrent/peers; do
 done > "$WORK/out"
 ok "unescaped names" "$(grep -c '<img src=x' "$WORK/out")" 0
 ok "escaped names" "$(grep -c '&#60;img src=x onerror=alert(1)&#62;&#38;' "$WORK/out")" 7
+
+# the download links carry the path as base64 in one request path
+# segment, and the dispatcher splits the path on "/": a path whose base64
+# held "/" reached the download as a cut, different path. The links come
+# from the shipped files page (real base64), split as the dispatcher does,
+# and go to the shipped controller; "+" and "/" travel as "-" and "_".
+new_case rtorrent-download-links
+P='/mnt/usb/ab?ab>x'
+"$LUA" "$TOP/tests/lib/rtorrent-pages.lua" "$RTP/torrent/files.lua" "$RTP/common.lua" AB12 "$P" > "$WORK/links" 2>&1
+{
+	echo 'local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"'
+	echo 'local function b64decode(s) s = s:gsub("[^%w+/=]", "") return (s:gsub(".", function(x) if x == "=" then return "" end local r, f = "", B64:find(x, 1, true) - 1 for i = 6, 1, -1 do r = r .. (f % 2 ^ i - f % 2 ^ (i - 1) > 0 and "1" or "0") end return r end):gsub("%d%d%d?%d?%d?%d?%d?%d?", function(x) if #x ~= 8 then return "" end local c = 0 for i = 1, 8 do c = c + (x:sub(i, i) == "1" and 2 ^ (8 - i) or 0) end return string.char(c) end)) end'
+	echo 'package.preload["nixio"] = function() return { bin = { b64decode = b64decode } } end'
+	echo 'package.preload["luci.model.cbi.rtorrent.download"] = function() return { download_file = function(p) print("file " .. p) end, download_all = function(p) print("all " .. p) end } end'
+	echo "package.preload['luci.controller.rtorrent'] = assert(loadfile('$TOP/luci/applications/luci-app-rtorrent/luasrc/controller/rtorrent.lua'))"
+	echo 'luci = { dispatcher = { context = {} } }'
+	echo 'local c = require "luci.controller.rtorrent"'
+	echo 'local function split(u) local t = {} for seg in u:gsub("^/cgi%-bin/luci/", ""):gmatch("[^/]+") do t[#t + 1] = seg end return t end'
+	echo "for l in io.lines('$WORK/links') do"
+	echo '	local u = l:match("href=\"(/cgi%-bin/luci/admin/rtorrent/download/[^\"]*)\"") if u then luci.dispatcher.context.requestpath = split(u) c.download() end'
+	echo '	u = l:match("^redirect (.*)") if u then luci.dispatcher.context.requestpath = split(u) c.downloadall() end'
+	echo 'end'
+	# a link in the old form (plain base64) with neither "+" nor "/"
+	echo 'luci.dispatcher.context.requestpath = { "admin", "rtorrent", "download", "L21udC91c2IvYS5ta3Y=" } c.download()'
+} > "$WORK/rtl.lua"
+lua_run "$WORK/rtl.lua"
+ok "file and directory paths through the links" "$(tr '\n' '|' < "$WORK/out")" "file $P|all $P|file /mnt/usb/a.mkv|"
 
 # luci-app-rtorrent xmlrpc: string parameters (download directory, tags,
 # RSS rule values) are XML text; "&" and "<" must be escaped or the

@@ -27,7 +27,10 @@ end
 
 function format.file(r, v)
 	total["name"] = (total["name"] or 0) + 1
-	local url = luci.dispatcher.build_url("admin/rtorrent/download/") .. nixio.bin.b64encode(r["frozen_path"])
+	-- base64 with "-" and "_" for "+" and "/": the link is one segment of
+	-- the request path, which the dispatcher splits on "/"
+	local url = luci.dispatcher.build_url("admin/rtorrent/download/")
+		.. nixio.bin.b64encode(r["frozen_path"]):gsub("[+/]", { ["+"] = "-", ["/"] = "_" })
 	local link = r["chunks_percent"] == 100 and "<a href=\"" .. url .. "\">" .. common.html_escape(v) .. "</a>" or common.html_escape(v)
 	return "<img style=\"vertical-align: middle;\" src=\"" .. format["icon"](r, v) .. "\" /> " .. link
 end
@@ -131,7 +134,7 @@ end
 
 function f:on_cancel()
 	luci.http.redirect(luci.dispatcher.build_url("admin/rtorrent/downloadall/")
-		.. nixio.bin.b64encode(details["base_path"]))
+		.. nixio.bin.b64encode(details["base_path"]):gsub("[+/]", { ["+"] = "-", ["/"] = "_" }))
 end
 
 return f
