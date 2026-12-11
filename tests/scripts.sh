@@ -1848,6 +1848,22 @@ ok "question and answer saved" "$(cat "$WORK/out")" "user=question assistant=ans
 lua_run "$WORK/dbl.lua"
 ok "pause after no answer and after answers not ok" "$(cat "$WORK/out")" "sleep 5|sleep 5|sleep 5|"
 
+# deepbot cuts long texts (an answer over 4000 bytes, a /history line
+# over 200) at a character boundary: a byte cut left half a Cyrillic
+# letter before the "…", which Telegram rejects as invalid UTF-8
+{
+	echo 'local function split(t) return t:find("\208\226", 1, true) and "split" or "whole" end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function utf8_cut[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function sanitize_text[(]' '^end'
+	echo 'local t = sanitize_text(("a"):rep(3999) .. ("\208\182"):rep(2)) io.write("answer ", split(t), " ", #t, "|")'
+	echo 'local function get_history_messages() return { { role = "user", content = ("a"):rep(199) .. "\208\182x" } } end'
+	echo 'local function send_message(c, text) io.write("history ", split(text), "|") end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function handle_history[(]' '^end'
+	echo 'handle_history({ from = { id = 7 }, chat = { id = 7 } })'
+} > "$WORK/dbu.lua"
+lua_run "$WORK/dbu.lua"
+ok "cut at a character boundary" "$(cat "$WORK/out")" "answer whole 4002|history whole|"
+
 # the answer cache serves only the first message of an empty history: a
 # follow-up got the cached answer to an earlier first message, and /clear
 # left the entries. The cache, the history functions and call_deepseek

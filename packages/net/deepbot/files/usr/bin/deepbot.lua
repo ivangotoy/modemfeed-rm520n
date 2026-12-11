@@ -532,8 +532,19 @@ local function estimate_tokens(text)
     return math.max(1, math.floor(#text / 4))
 end
 
+-- the first n bytes of text, less the start of a character cut at byte n
+-- (a UTF-8 continuation byte 0x80-0xBF never starts a character)
+local function utf8_cut(text, n)
+    while n > 0 do
+        local b = text:byte(n + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        n = n - 1
+    end
+    return text:sub(1, n)
+end
+
 local function sanitize_text(text)
-    if #text > 4000 then text = text:sub(1, 4000) .. "…" end
+    if #text > 4000 then text = utf8_cut(text, 4000) .. "…" end
     return text
 end
 
@@ -743,7 +754,7 @@ local function handle_history(msg)
     local lines = { "📜 *Recent Conversation:*\n" }
     for i, m in ipairs(messages) do
         local role = (m.role == "user") and "👤 You" or "🤖 AI"
-        local text = m.content:sub(1, 200)
+        local text = utf8_cut(m.content, 200)
         if #m.content > 200 then text = text .. "…" end
         lines[#lines+1] = string.format("%s: %s\n", role, text)
         if i >= 10 then
