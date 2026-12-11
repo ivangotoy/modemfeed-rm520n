@@ -305,6 +305,14 @@ add_modem 0 ttyUSB2 2cb70104 fibocom-gtcainfo-pcc.txt
 run_modeminfo
 expect 1 "mode=LTE" "arfcn=1300" "lteca=0"
 FIX=$FIX_SAVED
+# the CA block reads the same "+GTCAINFO: 2" lines for the bands; the
+# script's ch_to_band path is pointed at the relocated copy here
+sed "s#/usr/share/modeminfo#$WORK/root/usr/share/modeminfo#g" \
+	"$WORK/root/usr/share/modeminfo/scripts/FIBOCOM" > "$WORK/fibocom-relocated"
+ok "FIBOCOM LTE_CA|SCC|BWCA" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+	. "$1/scripts/modeminfo"; . "$2"
+	FAMILY=FIBOCOM; s=0; O=$(cat "$3")
+	modem_data > /dev/null 2>&1; echo "$LTE_CA|$SCC|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/fibocom-relocated" "$WORK/fibocom-gtcainfo.txt")" "2|+7+20|50"
 
 # MEIGLINK: ^CELLINFO answers with a blank after the colon ("^CELLINFO: LTE,"),
 # the form its CA lines are matched in; the LTE fields must still be read.
