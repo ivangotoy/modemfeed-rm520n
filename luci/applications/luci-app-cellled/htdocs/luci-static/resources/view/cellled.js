@@ -173,27 +173,26 @@ return view.extend({
 
 		// the daemon takes the RGB or the linear mode of every row from the
 		// rgb_led option of the device section (a per-row RGB flag is not
-		// read): show the field of that mode and keep the other on save
+		// read): a row offers the field of the stored mode only. A depends
+		// on the device section cannot be used: the row editor is a modal
+		// map that holds the row alone. After the switch is changed the
+		// rows show the other field once the page is loaded again.
 		var dev = uci.sections('cellled', 'device')[0];
-		var rgb_led = dev ? 'cellled.' + dev['.name'] + '.rgb_led' : null;
 
-		o = s.option(form.ListValue, 'led', _('LED'));
-		Object.keys(leds).sort().forEach(function(name) {
-			o.value(name);
-		});
-		o.rmempty = true;
-		o.retain = true;
-		if (rgb_led)
-			o.depends(rgb_led, '0');
-
-		o = s.option(form.ListValue, 'type', _('Quality'));
-		o.value('poor',_('Poor'));
-		o.value('bad',_('Bad'));
-		o.value('fair',_('Fair'));
-		o.value('good',_('Good'));
-		o.retain = true;
-		if (rgb_led)
-			o.depends(rgb_led, '1');
+		if (dev && dev.rgb_led == '1') {
+			o = s.option(form.ListValue, 'type', _('Quality'));
+			o.value('poor',_('Poor'));
+			o.value('bad',_('Bad'));
+			o.value('fair',_('Fair'));
+			o.value('good',_('Good'));
+		}
+		else {
+			o = s.option(form.ListValue, 'led', _('LED'));
+			Object.keys(leds).sort().forEach(function(name) {
+				o.value(name);
+			});
+			o.rmempty = true;
+		}
 
 		o = s.option(form.Value, 'rssi_min', _('Min.value %'));
 		o.datatype = 'and(uinteger,min(0),max(100))';
