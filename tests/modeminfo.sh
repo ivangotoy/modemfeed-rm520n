@@ -699,6 +699,12 @@ ok "LTE_CA|BWCA" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/l
 	. "$1/scripts/modeminfo"; . "$1/scripts/SIMCOM"
 	FAMILY=SIMCOM; s=0; O=$(cat "$2")
 	modem_data > /dev/null 2>&1; echo "$LTE_CA|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt")" "1|30"
+# lteca is the number of secondary cells (it was 1 for any number)
+printf '%s\n' '+CA_Scell: 2,2,6300,4,3' >> "$WORK/simcom.txt"
+ok "LTE_CA|BWCA of two SCCs" "$(env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
+	. "$1/scripts/modeminfo"; . "$1/scripts/SIMCOM"
+	FAMILY=SIMCOM; s=0; O=$(cat "$2")
+	modem_data > /dev/null 2>&1; echo "$LTE_CA|$BWCA"' sh "$WORK/root/usr/share/modeminfo" "$WORK/simcom.txt")" "2|40"
 
 # SIMCOM: the parsed fields are joined with "|", so an empty one (no LTE
 # registration in +CEREG, no +CGMR/+ICCID answer) does not shift the later

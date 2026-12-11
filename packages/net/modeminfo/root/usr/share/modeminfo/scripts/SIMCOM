@@ -43,9 +43,9 @@ modem_data(){
 			ENBx=$(echo $CID | sed -e 's/..$//')
 			CELL=$(printf %d 0x${CID: -2})
 			ENBID=$(printf %d 0x$ENBx)
+			# lteca: the number of secondary cells (+CA_Scell lines)
 			LTE_CA=$(echo "$O" | grep -i CA_Scell | wc -l)
                         if [ $LTE_CA -gt 0 ]; then
-				LTE_CA=1
 				SCC=$(echo "$O" | awk -F'[,]' -v mode="$MODE" '
 					/CA_Scell/ && $3 > 1 {
 					# the modem text goes to sh below: numbers and mode names only
