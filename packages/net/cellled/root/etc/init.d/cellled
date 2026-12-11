@@ -19,8 +19,12 @@ start() {
 stop() {
 	rm -f /var/run/cellled.pid
 	# the loop first, then the cellled.sh run it started: that run would
-	# set the LEDs again after "led start" below
-	for p in $(pgrep -f /usr/bin/cellled) $(pgrep -f /usr/share/cellled.sh); do
+	# set the LEDs again after "led start" below. The run is looked up
+	# after the loop is gone, so the loop cannot start one in between.
+	for p in $(pgrep -f /usr/bin/cellled); do
+		kill "$p" >/dev/null 2>&1
+	done
+	for p in $(pgrep -f /usr/share/cellled.sh); do
 		kill "$p" >/dev/null 2>&1
 	done
 	/etc/init.d/led start
