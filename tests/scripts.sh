@@ -911,6 +911,9 @@ if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
 telegrambot_run 1000 /start
 ok "startup message sent" "$(grep -c 'TelegramBot started' "$WORK/log")" 1
 ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
+# A command runs without shell test errors (a test of the never set
+# send_hotname printed one for every command).
+ok "test errors on stderr" "$(grep -c -i -e 'operator' -e 'operand' "$WORK/err" || :)" 0
 # getUpdates is a long poll: the timeout parameter must reach the API (an
 # unquoted "&" in the URL put curl in the background and dropped it).
 ok "getUpdates long poll" "$(grep -c 'getUpdates?offset=0&timeout=45' "$WORK/log")" 1

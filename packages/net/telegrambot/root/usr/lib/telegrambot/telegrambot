@@ -230,11 +230,7 @@ do
 					cmd=$(printf '%s\n' "$flat" | awk '{print $1}')
 					prms=$(printf '%s\n' "$flat" | awk '{$1="";print $0}' | sed 's/^[ \t]*//g')
 					parms=${prms//[\"\&\;\\\>\<\|]/}
-					DATE=`date +%Y-%m-%d_%H:%M:%S`
 					RETURN_TEXT=""
-					if [ $send_hotname == 1 ]; then
-						RETURN_TEXT="$hostname ${RETURN_TEXT}"
-					fi
 					
 					case "$cmd" in
 						("/start"|"/help")
