@@ -114,15 +114,17 @@ for _, feed in ipairs(get_feeds(filter_enabled)) do
 	local channel = next_tag(rss, "channel")
 	local item, i = next_tag(channel, "item")
 	local lastupdate = tonumber(feed.lastupdate) or 0
-	if item then
-		uci:set(CONFIG, feed[".name"], "lastupdate", date.to_unix(next_tag(item, "pubDate")[1]))
-		uci:save(CONFIG)
-		uci:commit(CONFIG)
-	end
+	local newest = lastupdate
 	while item do
-		local pubdate = date.to_unix(next_tag(item, "pubDate")[1])
-		if pubdate > lastupdate then
-			local title = next_tag(item, "title")[1]
+		-- an item without a date or a title is skipped (it stopped the run);
+		-- the newest date is stored after the items, not the first one's
+		local pubtag, titletag = next_tag(item, "pubDate"), next_tag(item, "title")
+		local pubdate = pubtag and pubtag[1] and date.to_unix(pubtag[1])
+		local title = titletag and titletag[1]
+		if not pubdate or not title then
+			log("Skipped an item without a date or a title in \"" .. feed.name .. "\"")
+		elseif pubdate > lastupdate then
+			if pubdate > newest then newest = pubdate end
 			if feed_log ~= nil then
 				feed_log:write(os.date("!%Y-%m-%d %H:%M:%S", pubdate) .. 
 					" (" .. feed.name .. ") " .. title .. "\n")
@@ -151,6 +153,11 @@ for _, feed in ipairs(get_feeds(filter_enabled)) do
 			end
 		end
 		item, i = next_tag(channel, "item", i + 1)
+	end
+	if newest > lastupdate then
+		uci:set(CONFIG, feed[".name"], "lastupdate", newest)
+		uci:save(CONFIG)
+		uci:commit(CONFIG)
 	end
 end
 

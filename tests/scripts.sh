@@ -1866,6 +1866,34 @@ lua_run "$WORK/rss.lua"
 ok "rss_downloader runs to the end" "$(cat "$WORK/out")$(sed -n 's/.*module .\([^ ]*\). not found.*/missing \1/p' "$WORK/err")" "end"
 ok "luci-lib-httpprotoutils dependency" "$(grep -c '^LUCI_DEPENDS.*+luci-lib-httpprotoutils' "$RTL/Makefile")" 1
 
+# rss_downloader.lua adds the new items of a feed that match a rule. An
+# item without a date or a title stopped the run (the items after it were
+# never added), and the stored last date was the first item's, written
+# before the items, not the newest one. The shipped script runs with a
+# feed whose items are: dated 100, no date, dated 300, dated 200 without
+# a title, and a date that does not parse (to_unix answers nil).
+new_case rtorrent-rss-items
+{
+	echo "package.path = '$RTL/root/usr/lib/lua/?.lua;$RTL/root/usr/lib/lua/?/init.lua;' .. package.path"
+	echo 'for _, m in ipairs({"socket", "socket.unix", "socket.http", "ssl.https", "ssl", "ltn12", "lxp", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
+	echo 'local function it(d, t) local x = { tag = "item" } if d then x[#x + 1] = { tag = "pubDate", d } end if t then x[#x + 1] = { tag = "title", t } end x[#x + 1] = { tag = "link", "http://198.51.100.7/" .. (t or "x") } return x end'
+	echo 'local rss = { tag = "rss", { tag = "channel", it("100", "Show A"), it(nil, "Show B"), it("300", "Show C"), it("200", nil), it("Sun, 32 Foo", "Show D") } }'
+	echo 'package.preload["lxp.lom"] = function() return { parse = function() return rss end } end'
+	echo 'package.preload["luci.model.uci"] = function() return { cursor = function() return {'
+	echo '	foreach = function(self, c, t, f) if t == "rss-feed" then f({ [".name"] = "feed1", name = "f", url = "http://198.51.100.7/rss", enabled = "1", lastupdate = "50" }) else f({ name = "r", feed = "f", match = "show", destdir = "/mnt/usb", enabled = "1" }) end end,'
+	echo '	get = function() end, set = function(self, c, s, o, v) print("set " .. o .. " " .. v) end, save = function() end, commit = function() end } end } end'
+	echo 'package.preload["luci.http.date"] = function() return { to_unix = function(s) return tonumber(s) end } end'
+	echo 'package.preload["bencode"] = function() return { decode = function() return { info = { ["piece length"] = 1048576, pieces = ("x"):rep(20) } } end } end'
+	echo 'package.preload["rtorrent"] = function() return { call = function(...) local p = { ... } print("add " .. p[#p]) end } end'
+	echo 'package.preload["nixio"] = function() return { bin = { b64encode = function(s) return s end } } end'
+	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTL/luasrc/model/cbi/rtorrent/string.lua'))"
+	echo "local common = assert(loadfile('$RTL/luasrc/model/cbi/rtorrent/common.lua'))"
+	echo 'package.preload["luci.model.cbi.rtorrent.common"] = function() local m = common() package.loaded["luci.model.cbi.rtorrent.common"].get = function() return true, "torrent" end return package.loaded["luci.model.cbi.rtorrent.common"] end'
+	echo "local ok, e = pcall(dofile, '$RTL/root/usr/lib/lua/rss_downloader.lua') if not ok then print('error') end"
+} > "$WORK/rssi.lua"
+lua_run "$WORK/rssi.lua"
+ok "items added and the stored date" "$(grep -e '^add ' -e '^set ' -e '^error' "$WORK/out" | tr '\n' '|')" "add d.custom3.set=http://198.51.100.7/Show A|add d.custom3.set=http://198.51.100.7/Show C|set lastupdate 300|"
+
 # deepbot validate_utf8: only the bytes that never occur in UTF-8 (0xC0,
 # 0xC1, 0xF5-0xFF) become "?"; Cyrillic and accented text stays as it is
 new_case deepbot-validate-utf8
