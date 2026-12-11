@@ -1875,6 +1875,23 @@ ok "cut at a character boundary" "$(cat "$WORK/out")" "answer whole 4002|history
 lua_run "$WORK/dbg.lua"
 ok "prompt after the mention" "$(cat "$WORK/out")" "true What Is DNS? Ask"
 
+# deepbot counts the tokens of a UTC day, as /tokens says ("reset at
+# midnight UTC") and the /limit list reads them (date('now')); the usage
+# was written and read under the local date. os.date answers a marker per
+# format, so the test does not depend on the clock or the time zone.
+{
+	echo 'os.date = function(f) return f == "!%Y-%m-%d" and "UTC-DAY" or "LOCAL-DAY" end'
+	echo 'local days = {}'
+	echo 'local db = { exec = function(self, q) days[#days + 1] = q:match("%d%d%d%d%-%d%d%-%d%d") or q:match("[A-Z]+%-DAY") end, prepare = function() return { bind_values = function(self, ...) local v = { ... } if type(v[2]) == "string" and v[2]:find("DAY") then days[#days + 1] = v[2] end end, step = function() end, nrows = function() return function() end end, finalize = function() end } end }'
+	echo 'local function normalize_text(t) return t end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function save_message[(]' '^end'
+	extract packages/net/deepbot/files/usr/bin/deepbot.lua '^local function get_daily_token_usage[(]' '^end'
+	echo 'save_message(7, "assistant", "a", 5); get_daily_token_usage(7); io.write(table.concat(days, " "))'
+} > "$WORK/dbd.lua"
+lua_run "$WORK/dbd.lua"
+ok "usage days written and read" "$(cat "$WORK/out")" "UTC-DAY UTC-DAY UTC-DAY"
+ok "/limit list day" "$(grep -c "tu.date = date('now')" "$TOP/packages/net/deepbot/files/usr/bin/deepbot.lua")" 1
+
 # the answer cache serves only the first message of an empty history: a
 # follow-up got the cached answer to an earlier first message, and /clear
 # left the entries. The cache, the history functions and call_deepseek

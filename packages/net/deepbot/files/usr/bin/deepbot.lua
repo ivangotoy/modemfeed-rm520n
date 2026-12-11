@@ -422,7 +422,7 @@ local function save_message(user_id, role, content, tokens)
     stmt:step()
     stmt:finalize()
 
-    local today = os.date("%Y-%m-%d")
+    local today = os.date("!%Y-%m-%d")
     db:exec(string.format(
         "INSERT OR IGNORE INTO token_usage (user_id, date, tokens_used) VALUES (%.0f,'%s',0)",
         user_id, today
@@ -438,8 +438,10 @@ local function clear_user_conversation(user_id)
     cache_clear_user(user_id)
 end
 
+-- the usage day is the UTC date, as /tokens and the /limit list
+-- (date('now') in SQLite) count it
 local function get_daily_token_usage(user_id)
-    local today = os.date("%Y-%m-%d")
+    local today = os.date("!%Y-%m-%d")
     local stmt = db:prepare(
         "SELECT tokens_used FROM token_usage WHERE user_id=? AND date=?"
     )
