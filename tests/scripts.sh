@@ -2635,6 +2635,30 @@ done > "$WORK/out"
 ok "virtio disk and cdrom arguments" "$(sed -n 1p "$WORK/out")" "-drive|file=/mnt/vm disk,,1.img,if=virtio|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
 ok "scsi disk arguments" "$(sed -n 2p "$WORK/out")" "-device|virtio-scsi-pci,id=scsi0|-drive|file=/mnt/vm disk,,1.img,if=none,id=drive0|-device|scsi-hd,drive=drive0,bus=scsi0.0|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
 
+# qemu-vms PCI passthrough binds every device of the IOMMU group to
+# vfio-pci, but a PCI bridge of the group (class 0x0604) stays with its
+# driver: it was unbound too, cutting the host off what is behind it. The
+# shipped _add_pci runs on a fake sysfs (an endpoint and a bridge).
+new_case qemu-vms-pci-bridge
+QP="$WORK/qp"
+G="$QP/sys/kernel/iommu_groups/7"
+mkdir -p "$G/devices/0000:01:00.0" "$G/devices/0000:00:01.0" "$QP/sys/bus/pci/devices" "$QP/sys/bus/pci/drivers/vfio-pci" "$QP/drv/nouveau" "$QP/drv/pcieport" "$QP/run"
+ln -s "$G/devices/0000:01:00.0" "$QP/sys/bus/pci/devices/0000:01:00.0"
+ln -s "$G" "$G/devices/0000:01:00.0/iommu_group"
+echo 0x030000 > "$G/devices/0000:01:00.0/class"
+echo 0x060400 > "$G/devices/0000:00:01.0/class"
+ln -s "$QP/drv/nouveau" "$G/devices/0000:01:00.0/driver"
+ln -s "$QP/drv/pcieport" "$G/devices/0000:00:01.0/driver"
+sed -e "s#/sys/#$QP/sys/#g" "$WORK/qvinit.sh" > "$QP/init.sh"
+env -i PATH="$WORK/bin" "$SH" -c '
+	STATUS_DIR=$1/run; LOG_DIR=$1/run; cfg=vm1; running=0; pci_opts=
+	logger() { :; }; sleep() { :; }; basename() { echo "${1##*/}"; }; readlink() { command -p readlink "$@"; }
+	config_get() { eval "$1=01:00.0"; }
+	. "$0"; _add_pci p1; echo "$pci_opts"' "$QP/init.sh" "$QP" > "$WORK/out" 2>&1
+ok "endpoint unbound, recorded and overridden" "$(cat "$QP/drv/nouveau/unbind" "$QP/run/pci-orig-driver-0000:01:00.0" "$G/devices/0000:01:00.0/driver_override" 2> /dev/null | tr '\n' '|')" "0000:01:00.0nouveau|vfio-pci|"
+ok "bridge left bound" "$(ls "$QP/drv/pcieport" "$QP/run" | grep -c -F -e unbind -e 0000:00:01.0)$(ls "$G/devices/0000:00:01.0" | grep -c driver_override)" "00"
+ok "vfio-pci device option" "$(tail -n 1 "$WORK/out")" " -device vfio-pci,host=01:00.0"
+
 # qemu-vms USB passthrough: _unbind_usb_host records the driver of the
 # device and of each interface before it unbinds them, so that
 # release_usb_passthrough can bind them back (nothing was recorded, and

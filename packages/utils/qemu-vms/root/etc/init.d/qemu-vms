@@ -120,6 +120,14 @@ _add_pci() {
 		host_log "$cfg" "PCI passthrough: device $pci_id is in IOMMU group $iommu_group"
 		for dev in /sys/kernel/iommu_groups/$iommu_group/devices/*; do
 			local dev_name="$(basename "$dev")"
+			# a PCI bridge of the group stays with its driver (vfio allows
+			# pcieport); unbinding it cut the host off the devices behind it
+			case "$(cat "$dev/class" 2>/dev/null)" in
+				0x0604*)
+					host_log "$cfg" "PCI: $dev_name is a bridge, left bound"
+					continue
+					;;
+			esac
 			local current_driver="$(basename "$(readlink -f "$dev/driver" 2>/dev/null)" 2>/dev/null)"
 			if [ -n "$current_driver" ] && [ "$current_driver" != "vfio-pci" ]; then
 				local orig_file="$STATUS_DIR/pci-orig-driver-$dev_name"
