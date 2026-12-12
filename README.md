@@ -195,8 +195,8 @@ C compiler; they are skipped without them.
   - They check that the proxy password stays out of the startup log line.
   - They check the stored conversation sent to the API (its SQL query runs
     in sqlite3 when installed).
-  - They check that the answer cache serves only the first message of an
-    empty history, saves a hit in the history and is cleared with it.
+  - They check that the same first message of an empty history is
+    answered by the API again.
   - They check the pause of the long poll after an answer that is not ok,
     the cut of long texts at a character boundary, the case of a group
     prompt, the UTC day of the token usage, and the database directory

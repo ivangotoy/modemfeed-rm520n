@@ -349,38 +349,6 @@ local function get_all_user_limits()
     return result
 end
 
--- ===== LRU CACHE =====
--- answers to the first message of an empty history, keyed by user and
--- prompt
-local response_cache = {}
-local cache_order    = {}
-local CACHE_MAX      = 200
-
-local function cache_get(key) return response_cache[key] end
-local function cache_set(key, val)
-    if not response_cache[key] then
-        table.insert(cache_order, key)
-        if #cache_order > CACHE_MAX then
-            response_cache[table.remove(cache_order, 1)] = nil
-        end
-    end
-    response_cache[key] = val
-end
-
--- drop the entries of one user (their history was reset)
-local function cache_clear_user(user_id)
-    local p = tostring(user_id) .. "\0"
-    local keep = {}
-    for _, key in ipairs(cache_order) do
-        if key:sub(1, #p) == p then
-            response_cache[key] = nil
-        else
-            keep[#keep + 1] = key
-        end
-    end
-    cache_order = keep
-end
-
 -- ===== CONVERSATIONS =====
 local function get_user_messages(user_id, limit)
     limit = limit or 10
@@ -444,7 +412,6 @@ end
 
 local function clear_user_conversation(user_id)
     db:exec(string.format("DELETE FROM conversations WHERE user_id=%.0f", user_id))
-    cache_clear_user(user_id)
 end
 
 -- the usage day is the UTC date, as /tokens and the /limit list
@@ -623,20 +590,8 @@ end
 -- ===== DEEPSEEK API =====
 local function call_deepseek(user_id, prompt)
     local sys = "You are a helpful AI assistant for Telegram users."
-    -- the cache answers only the first message of an empty history: the
-    -- answer to a later message depends on the turns before it
     local conversation = get_user_messages(user_id, 10)
     local first = #conversation == 0
-    local cache_key = tostring(user_id) .. "\0" .. prompt
-    if first and cache_get(cache_key) then
-        info("Cache hit user=" .. user_id)
-        local data = cache_get(cache_key)
-        -- saved as a turn, so the next message has its history
-        save_message(user_id, "system", sys)
-        save_message(user_id, "user", prompt)
-        save_message(user_id, "assistant", data.choices[1].message.content)
-        return data
-    end
 
     local daily_usage = get_daily_token_usage(user_id)
     local user_limit  = get_user_limit(user_id)
@@ -703,7 +658,6 @@ local function call_deepseek(user_id, prompt)
         -- the question too, so the next request has both sides
         save_message(user_id, "user", prompt)
         save_message(user_id, "assistant", ai_reply, reply_tokens)
-        if first and #prompt < 100 then cache_set(cache_key, data) end
         info(string.format("AI OK user=%.0f tokens=%d/%d model=%s",
             user_id, daily_usage + reply_tokens, user_limit, data.model or AI_MODEL))
         return data
