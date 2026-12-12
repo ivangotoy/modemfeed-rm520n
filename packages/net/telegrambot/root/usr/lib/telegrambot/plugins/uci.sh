@@ -10,8 +10,8 @@ VARIABLE=$2
 # secret, token, pin or pincode, or ends in "_" and one of them (private_key,
 # sae_password, bot_token, ssh_passphrase), or is uri, socks_auth or
 # auth_socks is hidden; in any other
-# value the user part of a URL (scheme://user:pass@host, up to the last "@"
-# of the word) is, and in a proxy option also one without a scheme
+# value the user name and password of a URL (the text between the scheme's
+# "//" and the last "@" of the word) are, and in a proxy option also one without a scheme
 # (user:pass@host). MODE show reads "name=value" lines, MODE get the value
 # of the uci name NAME.
 mask() {
