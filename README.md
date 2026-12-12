@@ -182,6 +182,8 @@ C compiler; they are skipped without them.
   device.
 - ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
   stub (the APN of each slot).
+- The ssw-cron case builds the ssw schedule crontab: a revert past
+  midnight moves the weekday and day of month with it.
 - deepbot (Lua cases):
   - They check the curl transfer time of each call.
   - They check that the proxy password stays out of the startup log line.
@@ -239,13 +241,20 @@ C compiler; they are skipped without them.
   - The ttl-proxy-ipv6 case runs the proxy method of both luci-app-ttl
     backends with an IPv6 lan address and an [ipv6]:port proxy, and checks
     that the nft backend jumps to FIXPROXY only for the lan device when no
-    iface is set.
+    iface is set and that both take the first of several IPv4 addresses.
+  - The ttl-stop case runs stop_service of the init script with stub nft
+    and iptables and checks that it removes the chains and hooks, also
+    when nothing is set up.
 - torrserver: the torrserver-go-build case checks that the torrserver
   build neither cleans the host Go cache nor runs go mod tidy.
 - n2n: the n2n-configure-target case checks that n2n runs configure
   through Build/Configure/Default.
-- luci-proto-hev2socks: the h2s-ui-no-socket case checks that the form
-  offers no Unix socket mode, which h2s.sh refuses.
+- luci-proto-hev2socks:
+  - The h2s-ui-no-socket case checks that the form offers no Unix socket
+    mode, which h2s.sh refuses.
+  - The h2s-unix-socket case runs the h2s proto setup and checks that a
+    username without a password, or a password without a username, is
+    refused.
 - telegrambot:
   - The telegrambot-daemon case runs the daemon with a stub Bot API and
     checks among others that a command, an answer without "ok" and a
@@ -286,7 +295,10 @@ C compiler; they are skipped without them.
 - tun2socks:
   - The tun2socks-socket-flag case runs the t2s proto setup with socket 0
     and 1 (with and without a sockpath) and checks the proxy and the
-    errors.
+    errors, and that a configuration error starts nothing.
+  - The tun2socks-proto case also checks that ss without a password, ssh
+    without key or password and an unknown proxy type start nothing, and
+    that the ssh key file and passphrase are percent-encoded.
   - The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed
     rand() on /24 to /32 networks and checks that the /30 stays inside the
     network.
