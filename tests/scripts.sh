@@ -816,6 +816,12 @@ ok "secret set: wrong secret" "$(sms_event 100200300 'word status')" ""
 ok "secret set: secret alone" "$(sms_event 100200300 'w0rd')" ""
 ok "secret set: secret glued to the command" "$(sms_event 100200300 'w0rdstatus')" ""
 ok "secret set: other sender" "$(sms_event 100200301 'w0rd status')" ""
+# Sender and modem come from the header only; body lines "From:"/"Modem:"
+# were joined to them (printf also took the value as a format)
+sed -n '/^if \[ "$1" == "RECEIVED" \]; then$/,/^    message_modem=/p' \
+	"$TOP/luci/applications/luci-app-smstools3/root/usr/share/luci-app-smstools3/smscommand.sh" | sed 1d > "$WORK/smsparse.sh"
+printf 'From: 1002%%d\nModem: GSM1\n\nFrom: 00300\nModem: GSM2\n' > "$WORK/sms"
+ok "header From:/Modem: only" "$(env -i PATH="$WORK/bin" "$SH" -c '. "$0"; echo "$from|$message_modem"' "$WORK/smsparse.sh" RECEIVED "$WORK/sms")" "1002%d|GSM1"
 
 # teleproxy-config-refresh.sh: HTTP errors must not replace configs, SOCKS
 # credentials must not be on the curl command line, no temp files remain.

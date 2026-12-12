@@ -76,9 +76,11 @@ smscmd(){
 
 # parse incoming message
 if [ "$1" == "RECEIVED" ]; then
-    from=`grep "From:" $2 | awk -F ': ' '{printf $2}'`
+    # From:/Modem: of the header (up to the first blank line) only: a body
+    # line "From: ..." was joined to the sender
+    from=$(sed -n '/^$/q; s/^From: //p' "$2")
     content=$(sed -e '1,/^$/ d' < "$2")
-    message_modem=`grep "Modem:" $2 | awk -F ': ' '{printf $2}'`
+    message_modem=$(sed -n '/^$/q; s/^Modem: //p' "$2")
     # check ROOT messages
     for n in ${PHONE}; do
         if [ "$from" = "$n" ]; then
