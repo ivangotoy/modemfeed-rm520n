@@ -69,6 +69,10 @@ config option):
   the notes of Start and Restart for an error answer.
 - The smstools3 view test checks the send result message of send.js, the
   empty first phonebook entry and the cmd.js secret word password field.
+- The mmconfig view test checks that a stored network mode the modem does
+  not list is kept.
+- The wizzard view test runs the wizard apply and checks that the done
+  flag is staged and saved before the apply with rollback.
 - The cellled view test checks that each signal row offers its LED or its
   quality by the stored global RGB LED option (no per-row RGB flag), with
   no row option depending on another section.
@@ -147,9 +151,11 @@ C compiler; they are skipped without them.
   - The geoip-sort-ranges case compiles the sort and merge code that
     maxminddb-dump-country patches/0003 adds and runs it on country files
     written in CSV order.
-- luci-app-mmconfig: the mmconfig-check-modems case
-  runs the luci-app-mmconfig init script's check_modems with stub mmcli
-  for no modem and for a new modem.
+- luci-app-mmconfig:
+  - The mmconfig-check-modems case runs the luci-app-mmconfig init
+    script's check_modems with stub mmcli for no modem and for a new modem.
+  - The mmconfig-bands-order case runs get_mm_config with stub mmcli and
+    checks that the same bands in another order are not set again.
 - microdns: the shipped microdns defaults.
 - qemu-vms:
   - The qemu-vms-vnc case builds the VNC options of start_vm (the password
