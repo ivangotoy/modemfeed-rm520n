@@ -1137,8 +1137,6 @@ return baseclass.extend({
 			if (s.password)
 				tasks.push(callSetPassword('root', s.password));
 
-			tasks.push(L.resolveDefault(setFlags({ done: '1' }), null));
-
 			return callHooks(hookState()).catch(function(e) {
 				ui.addNotification(null, E('p', {}, [ _('Hooks could not be started: %s').format(e.message) ]), 'warning');
 
@@ -1151,7 +1149,13 @@ return baseclass.extend({
 
 				return Promise.all(tasks);
 			})
-				.then(function() { return uci.save(); })
+				.then(function() { return L.resolveDefault(uci.load('wizzard'), null); })
+				.then(function() {
+					// staged with the other changes, so a rolled-back apply
+					// rolls it back too (an rpc commit kept it)
+					uci.set('wizzard', 'main', 'done', '1');
+					return uci.save();
+				})
 				.then(function() { return ui.changes.apply(true); })
 				.catch(function(e) {
 					ui.addNotification(null, E('p', {}, [ e.message ]), 'danger');

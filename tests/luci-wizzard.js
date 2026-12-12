@@ -116,5 +116,37 @@ ok('rpc.declare calls found', calls.length > 0, true);
 for (const [ , obj, method ] of calls)
 	ok('ACL grants ubus ' + obj + ' ' + method, granted(obj, method), true);
 
-console.log('luci-app-wizzard view tests: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// doApply stages wizzard.main.done=1 with uci.set before uci.save(), so it is
+// part of the apply and its rollback; it was committed at once by rpc
+// (setFlags), so a rolled-back apply still left the wizard marked done.
+// The uci stand-in follows luci-base uci.js: set() is dropped unless the
+// package is loaded and the section exists, unload() drops staged values,
+// load() skips a loaded package.
+const da = src.match(/^\t\tfunction doApply\(\) \{[\s\S]*?^\t\t\}\n/m);
+ok('doApply found', !!da, true);
+function runApply(loaded) {
+	const log = [];
+	const db = { wizzard: { main: {} } };
+	const uci = {
+		values: loaded ? { wizzard: db.wizzard } : {}, changes: {},
+		load(p) { if (!this.values[p]) this.values[p] = db[p]; return Promise.resolve([ p ]); },
+		unload(p) { delete this.values[p]; delete this.changes[p]; },
+		set(c, sid, o, v) { if (!this.values[c] || !this.values[c][sid]) return; ((this.changes[c] ??= {})[sid] ??= {})[o] = v; },
+		save() { log.push('save ' + JSON.stringify(this.changes)); return Promise.resolve(); }
+	};
+	const deps = {
+		ui: { hideModal() {}, addNotification(t, m) { log.push('note ' + html(m)); }, changes: { apply(r) { log.push('apply ' + r); return Promise.resolve(); } } },
+		uci, s: { password: '' }, L: { resolveDefault: (p, d) => Promise.resolve(p).catch(() => d) },
+		clockEpoch: () => null, callSetLocaltime() {}, callSetPassword() {},
+		setFlags(v) { log.push('setFlags ' + JSON.stringify(v)); return Promise.resolve(); },
+		callHooks: () => Promise.resolve([]), hookState: () => '{}', E, _: x => x
+	};
+	const names = Object.keys(deps);
+	return new Function(...names, da[0] + '\nreturn doApply();')(...names.map(n => deps[n])).then(() => log);
+}
+(da ? Promise.all([ runApply(true), runApply(false) ]) : Promise.resolve([ [], [] ])).then(([ a, b ]) => {
+	ok('doApply: done staged, saved, then applied', a.join(' | '), 'save {"wizzard":{"main":{"done":"1"}}} | apply true');
+	ok('doApply: done staged when wizzard was not loaded', b.join(' | '), 'save {"wizzard":{"main":{"done":"1"}}} | apply true');
+	console.log('luci-app-wizzard view tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+});
