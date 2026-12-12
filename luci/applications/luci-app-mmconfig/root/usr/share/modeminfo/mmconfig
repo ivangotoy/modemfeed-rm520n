@@ -2,6 +2,12 @@
 
 . /lib/functions.sh
 
+# a band list ("a|b|...") in one fixed order: ModemManager reports the
+# current bands in its own order, the page stores them in its display order
+sort_bands(){
+	echo "$1" | tr '|' '\n' | sort | awk '{bands = (NR==1 ? $1 : bands "|"$1)} END {print bands}'
+}
+
 # get vars
 
 get_mm_config(){
@@ -20,6 +26,8 @@ get_mm_config(){
 		[ -n "$bands" ] || {
 			setbands=$defbands
 		}
+		curbands=$(sort_bands "$curbands")
+		setbands=$(sort_bands "$setbands")
 		[ "$curbands" = "$setbands" ] && [ "$preffer" = "$curpref" ] || {
 			modemif=$(uci show network | grep "$device" | awk -F [.] '{print $2}')
 			[ "$preffer" = "$curpref" ] ||	mmcli -m $device $setpref

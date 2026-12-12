@@ -3177,6 +3177,27 @@ new_case torrserver-go-build
 awk '/^define Build\/Compile$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/torrserver/Makefile" > "$WORK/tscomp"
 ok "go clean|go mod tidy|go build" "$(grep -c 'GO_HOST) clean' "$WORK/tscomp")|$(grep -c 'GO_HOST) mod tidy' "$WORK/tscomp")|$(grep -c 'GO_HOST) build' "$WORK/tscomp")" "0|0|1"
 
+# luci-app-mmconfig mmconfig get_mm_config: the stored bands and the
+# modem's current bands are compared as sets (sorted the same way on both
+# sides); in a different order they counted as changed, so every run set
+# the bands again and restarted the modem interface
+new_case mmconfig-bands-order
+mkdir -p "$WORK/binmb"
+p=$(command -v sort) && ln -s "$p" "$WORK/binmb/sort"
+sed -n '/^sort_bands()/,/^}/p; /^get_mm_config()/,/^}/p' "$TOP/luci/applications/luci-app-mmconfig/root/usr/share/modeminfo/mmconfig" > "$WORK/mmb.sh"
+mm_bands() { # STORED_BANDS CURRENT_BANDS(lines)
+	: > "$WORK/log"
+	env -i PATH="$WORK/binmb:$WORK/bin" STUB_LOG="$WORK/log" B="$1" CB="$2" "$SH" -c '
+		config_get() { case "$3" in device) v=/sys/devices/example/usb1/1-1 ;; bands) v=$B ;; preffer) v=4g ;; esac; eval "$1=\$v"; }
+		mmcli() { [ "$1" = -J ] || echo "mmcli $*" >> "$STUB_LOG"; }
+		jsonfilter() { case "$2" in *current-bands*) printf "%s\n" $CB ;; *supported-bands*) printf "%s\n" $CB ;; *) echo 4g ;; esac; }
+		uci() { :; }; ifstatus() { :; }; ifup() { echo "ifup $*" >> "$STUB_LOG"; }; sleep() { :; }
+		. "$0"; get_mm_config modem1' "$WORK/mmb.sh" > /dev/null 2>&1
+	grep -c -e '--set-current-bands' -e '^ifup' "$WORK/log"
+}
+ok "same bands, other order: nothing set" "$(mm_bands 'eutran-1 eutran-20 eutran-3' 'eutran-3 eutran-20 eutran-1')" 0
+ok "other bands: set" "$(mm_bands 'eutran-1 eutran-3' 'eutran-3 eutran-20 eutran-1')" 1
+
 # luci-app-mmconfig init check_modems: "No modems were found" from mmcli -L
 # is not a modem (its "No" made a section with an empty device), and a new
 # section gets a name no section has (the name was the last "uci show" line
