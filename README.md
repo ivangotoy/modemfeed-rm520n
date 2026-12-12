@@ -196,10 +196,16 @@ C compiler; they are skipped without them.
   - The smstools3.user case reads the sender from the From: header only.
   - The smscommand case checks the optional secret word of the root phone
     section (`<secret> <command>`).
-- luci-app-ota: the ota.sh check case runs two checks against a stub wget
-  (the second sees the newer server files).
-- openvpn: the openvpn-dns-hotplug case runs 90-dns up and down with the
-  uci stub.
+- luci-app-ota:
+  - The ota.sh check case runs two checks against a stub wget (the second
+    sees the newer server files); a check that fails or finds no update
+    leaves no update lock.
+  - The ota-upgrade-download case runs the upgrade download with a stub
+    uclient-fetch: a failed download reports "Download failed".
+- openvpn: the openvpn-dns-down case runs 90-dns up and down with the uci
+  stub (which keeps list values) and checks the lists and the marker
+  under /etc/openvpn-dns: values set by hand stay, an up after a reboot
+  replaces the pushed DNS, and the old /var/run marker still works.
 - opera-proxy: the opera-proxy-args case runs the init script's
   start_service with stub procd calls.
 - accel-ppp:
