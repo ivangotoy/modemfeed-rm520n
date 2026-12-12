@@ -1424,10 +1424,10 @@ sed -e "s#/var/run/#$WORK/t2srun/#g" -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-p
 t2s_setup() {
 	: > "$WORK/log"
 	rm -f "$WORK/log.yaml"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host=198.51.100.7:1080 T2S_proxy="$1" \
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host="${T2S_host-198.51.100.7:1080}" T2S_proxy="$1" \
 		T2S_base64enc="${T2S_base64enc-}" T2S_obfs_host="${T2S_obfs_host-}" \
 		T2S_ssh_key="${T2S_ssh_key-}" T2S_ssh_passphrase="${T2S_ssh_passphrase-}" \
-		T2S_username=exampleuser T2S_password="$2" T2S_encrypt=aes-128-gcm T2S_ip_manual=1 T2S_loglevel=error "$SH" -c '
+		T2S_username="${T2S_username-exampleuser}" T2S_password="$2" T2S_encrypt=aes-128-gcm T2S_ip_manual=1 T2S_loglevel=error "$SH" -c '
 		INCLUDE_ONLY=1
 		json_get_vars() { for v; do eval "$v=\${T2S_$v-}"; done; }
 		json_get_values() { :; }
@@ -1478,8 +1478,18 @@ ok "ssh without key or password: not started" "$(grep -c '^run ' "$WORK/log")" 0
 # put the rest of the passphrase on the command line
 T2S_ssh_key='/etc/t2s keys/id_ed25519' T2S_ssh_passphrase='a b&c#d%e+f"g' t2s_setup ssh ''
 ok "ssh key: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" \
-	'proxy: "ssh://198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%20keys%2Fid_ed25519&passphrase=a%20b%26c%23d%25e%2Bf%22g"'
+	'proxy: "ssh://exampleuser@198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%20keys%2Fid_ed25519&passphrase=a%20b%26c%23d%25e%2Bf%22g"'
 ok "ssh key: passphrase on the command line" "$(grep '^run ' "$WORK/log" | grep -c -e 'b&c' -e 'f"g' -e 'keys')" 0
+# ssh key login: the username goes in the URL user part (tun2socks takes
+# the ssh user only from there; it was left out), encoded as for a
+# password login; a host that holds user@ already and an empty username
+# leave the host as it is
+T2S_username='ex user' T2S_ssh_key=/etc/t2s/id_ed25519 t2s_setup ssh ''
+ok "ssh key: username in the URL" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ssh://ex%20user@198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%2Fid_ed25519"'
+T2S_host=someuser@198.51.100.7:1080 T2S_ssh_key=/etc/t2s/id_ed25519 t2s_setup ssh ''
+ok "ssh key: user@ in the host kept" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ssh://someuser@198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%2Fid_ed25519"'
+T2S_username= T2S_ssh_key=/etc/t2s/id_ed25519 t2s_setup ssh ''
+ok "ssh key: no username" "$(grep -c '^run ' "$WORK/log")|$(cat "$WORK/log.yaml" 2> /dev/null)" '1|proxy: "ssh://198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%2Fid_ed25519"'
 t2s_setup nosuch example-pass
 ok "unknown proxy type: not started" "$(grep -c '^run ' "$WORK/log")" 0
 

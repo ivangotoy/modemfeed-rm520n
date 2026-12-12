@@ -304,7 +304,8 @@ C compiler; they are skipped without them.
     errors, and that a configuration error starts nothing.
   - The tun2socks-proto case also checks that ss without a password, ssh
     without key or password and an unknown proxy type start nothing, and
-    that the ssh key file and passphrase are percent-encoded.
+    that the ssh key file and passphrase are percent-encoded. A key login
+    puts the username in the URL unless the host already holds user@.
   - The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed
     rand() on /24 to /32 networks and checks that the /30 stays inside the
     network.

@@ -232,12 +232,16 @@ proto_t2s_setup(){
 			;;
 			ssh)
 				[ "$ssh_key" ] && {
+					# tun2socks takes the ssh user only from the URL user
+					# part; a host that holds user@ already is kept
+					local u_host="$host"
+					[ "$username" ] && case "$host" in *@*) ;; *) u_host="${u_user}@${host}" ;; esac
 					# query values percent-encoded (tun2socks reads them with
 					# url.Query); a blank no longer splits the URL
 					[ "$ssh_passphrase" ] && {
-						ARGS="--proxy ${proxy}://${host}?privateKeyFile=$(t2s_urlenc "$ssh_key")&passphrase=$(t2s_urlenc "$ssh_passphrase")"
+						ARGS="--proxy ${proxy}://${u_host}?privateKeyFile=$(t2s_urlenc "$ssh_key")&passphrase=$(t2s_urlenc "$ssh_passphrase")"
 					} || {
-						ARGS="--proxy ${proxy}://${host}?privateKeyFile=$(t2s_urlenc "$ssh_key")"
+						ARGS="--proxy ${proxy}://${u_host}?privateKeyFile=$(t2s_urlenc "$ssh_key")"
 					}
 				} || {
 					[ "$username" -a "$password" ] && {
