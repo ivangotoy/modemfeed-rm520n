@@ -135,11 +135,13 @@ return view.extend({
                                                                                         'style': 'margin:5px 0; width:70%;',
                                                                                         'change': ui.createHandlerFn(this, 'handleCopy')
                                                                                 },
+                                                                        // an empty first entry: picking the first contact is a change
+                                                                        [ E('option', { 'value': '' }, _('-- Please choose --')) ].concat(
                                                                         (loadResults[0] || "").trim().split("\n").map(function(cmd) {
                                                                                 var fields = cmd.split(/;/);
                                                                                 var name = fields[0];
                                                                                 var code = fields[1];
-                                                                        return E('option', { 'value': code }, name ) })
+                                                                        return E('option', { 'value': code }, name ) }))
                                                                 )
                                                         ]) 
                                                 ]),

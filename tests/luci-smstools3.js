@@ -1,6 +1,7 @@
 'use strict';
-// Renders the luci-app-smstools3 inbox and outbox views under node and checks
-// that SMS fields are inserted as text (E() stand-in: tests/lib/luci-dom.js).
+// Renders the luci-app-smstools3 views under node: inbox and outbox insert SMS
+// fields as text, send.js reports the send result and offers an empty first
+// phonebook entry (E() stand-in: tests/lib/luci-dom.js).
 // Usage: node tests/luci-smstools3.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -96,6 +97,31 @@ function sendWith(res) {
 	const view = new Function(...names, fs.readFileSync(path.join(VIEWS, 'send.js'), 'utf8'))(...names.map(n => deps[n]));
 	return view.handleGo().then(() => notes);
 }
+// send.js phonebook: the first entry is empty, so picking the first contact
+// fires "change" and copies its number (it was preselected and could not be
+// picked)
+function find(n, f) {
+	if (!n || !n.kids) return null;
+	if (f(n)) return n;
+	for (const k of n.kids) { const r = find(k, f); if (r) return r; }
+	return null;
+}
+{
+	const deps = {
+		L: {}, dom: {}, form: {}, fs: {},
+		uci: { sections: () => [] },
+		ui: { createHandlerFn: () => () => {} },
+		view: { extend: o => o },
+		E, _: s => s
+	};
+	global.document = { getElementById: () => null, querySelectorAll: () => [] };
+	const names = Object.keys(deps);
+	const view = new Function(...names, fs.readFileSync(path.join(VIEWS, 'send.js'), 'utf8'))(...names.map(n => deps[n]));
+	const tk = find(view.render(['Alice;+491700000001\nBob;+491700000002', null]), n => n.attrs && n.attrs.id === 'tk');
+	const opts = tk ? tk.kids.map(o => o.attrs.value) : [];
+	ok('send.js: phonebook starts with an empty entry (' + opts.join(',') + ')', opts.join(',') === ',+491700000001,+491700000002');
+}
+
 sendWith({ code: 1, stdout: 'Text: hello\nError: No modems found in configuration and no modem specified.\n', stderr: '' }).then(n1 => {
 	ok('send.js: failed send reported (' + n1.join(' / ') + ')', n1.length === 1 && n1[0].indexOf('error: ') === 0 &&
 		n1[0].indexOf('No modems found') > 0 && n1[0].indexOf('Message sent') < 0);
