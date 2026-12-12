@@ -84,7 +84,8 @@ cron_shift_days(){ # TIME_ON DURATION "DOM MONTH DOW"
 	[ "$days" -gt 0 ] || { echo "$dom $mon $dow"; return; }
 	case "$dom" in
 		'*') ;;
-		'*/'*) dom="$((1 + days))-31/${dom#*/}" ;;
+		# busybox crond fills "*" from day 0: "*/N" runs on days N, 2N, ...
+		'*/'*) dom="$((${dom#*/} + days))-31/${dom#*/}" ;;
 		*) dom=$((dom + days)) ;;
 	esac
 	[ "$dom" = '*' ] || [ "${dom%%-*}" -le 31 ] || return 0

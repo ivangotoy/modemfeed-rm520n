@@ -268,8 +268,10 @@ ok "valid schedule" "$(cat "$WORK/crontab")" "0 1 * * * existing-job
 ssw_cron '23:30' 60 weekly 1 6
 ok "weekly revert past midnight" "$(sed 1d "$WORK/crontab")" "30 23 * * 6 /usr/share/ssw_schedule.sh # ssw-schedule
 30 0 * * 0 /usr/share/ssw_schedule.sh revert # ssw-schedule"
+# (busybox crond fills "*/3" from day 0: the switch runs on days 3, 6, ...,
+# so the reverts run on days 4, 7, ...)
 ssw_cron '23:00' 120 interval 3 1
-ok "interval revert past midnight" "$(sed -n 3p "$WORK/crontab")" "0 1 2-31/3 * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
+ok "interval revert past midnight" "$(sed -n 3p "$WORK/crontab")" "0 1 4-31/3 * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
 ssw_cron '23:30' 60 daily 1 1
 ok "daily revert past midnight" "$(sed -n 3p "$WORK/crontab")" "30 0 * * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
 : > "$WORK/log"
