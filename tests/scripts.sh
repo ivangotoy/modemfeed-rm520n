@@ -1457,6 +1457,8 @@ t2s_setup ss ''
 ok "ss without password: not started" "$(grep -c '^run ' "$WORK/log")" 0
 t2s_setup ssh ''
 ok "ssh without key or password: not started" "$(grep -c '^run ' "$WORK/log")" 0
+t2s_setup nosuch example-pass
+ok "unknown proxy type: not started" "$(grep -c '^run ' "$WORK/log")" 0
 
 # vless-core.init: one procd instance per enabled "vless-core" section. The
 # VLESS URI (it holds the client UUID) must not be on any daemon command
