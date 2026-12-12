@@ -227,6 +227,7 @@ proto_t2s_setup(){
 				} || {
 					proto_notify_error "$interface" CONFIGURE_FAILED
 					proto_set_available "$interface" 0
+					return 1
 				}
 			;;
 			ssh)
@@ -242,6 +243,7 @@ proto_t2s_setup(){
 					} || {
 						proto_notify_error "$interface" CONFIGURE_FAILED
 						proto_set_available "$interface" 0
+						return 1
 					}
 				}
 			;;
@@ -264,6 +266,7 @@ proto_t2s_setup(){
 				} || {
 					proto_notify_error "$interface" CONFIGURE_FAILED
 					proto_set_available "$interface" 0
+					return 1
 				}
 			}
 		;;
@@ -272,6 +275,7 @@ proto_t2s_setup(){
 	[ "x${ARGS}" = "x" ] && {
 		proto_notify_error "$interface" CONFIGURE_FAILED
 		proto_set_available "$interface" 0
+		return 1
 	}
 
 	case "$ARGS" in

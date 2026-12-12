@@ -1451,6 +1451,12 @@ ok "ss base64: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" \
 t2s_setup relay example-pass
 ok "relay: YAML user" "$(grep -c '"relay://exampleuser:example-pass@198.51.100.7:1080' "$WORK/log.yaml")" 1
 ok "files left in /var/run" "$(ls -A "$WORK/t2srun" | tr '\n' ' ')" "t2s-t2s0.yaml "
+# ss without a password and ssh without key or password fail and start
+# nothing (tun2socks ran without a proxy)
+t2s_setup ss ''
+ok "ss without password: not started" "$(grep -c '^run ' "$WORK/log")" 0
+t2s_setup ssh ''
+ok "ssh without key or password: not started" "$(grep -c '^run ' "$WORK/log")" 0
 
 # vless-core.init: one procd instance per enabled "vless-core" section. The
 # VLESS URI (it holds the client UUID) must not be on any daemon command
@@ -3326,6 +3332,9 @@ t2s_sock 1 /var/run/example.sock
 ok "socket 1: proxy" "$(grep '^yaml ' "$WORK/log")" 'yaml proxy: "socks5:///var/run/example.sock"'
 t2s_sock 1 ""
 ok "socket 1 without sockpath: errors" "$(grep -c -e '^error t2s0 CONFIGURE_FAILED$' -e '^available t2s0 0$' "$WORK/log")" 2
+# a configuration error ends the setup: tun2socks is not started with the
+# proxy address instead of the missing socket, or without a proxy
+ok "socket 1 without sockpath: not started" "$(grep -c '^yaml ' "$WORK/log")" 0
 
 # tun2socks t2s.sh getaddr: for a network prefix longer than /24 the /30 was
 # the network address plus up to 2^(32-prefix) - 1 blocks of 4, so it left
