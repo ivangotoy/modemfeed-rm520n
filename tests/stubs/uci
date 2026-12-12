@@ -1,12 +1,20 @@
 #!/bin/sh
-# Offline stand-in for uci: "key=value" lines in $UCI_DB, calls logged to $STUB_LOG.
+# Offline stand-in for uci: "key=value" lines in $UCI_DB (a list is one line
+# per value), calls logged to $STUB_LOG.
 echo "uci $*" >> "$STUB_LOG"
 [ "$1" = "-q" ] && shift
 cmd=$1
 shift
 case "$cmd" in
 get)
-	awk -v k="$1=" 'index($0, k) == 1 { print substr($0, length(k) + 1); f = 1; exit } END { exit !f }' "$UCI_DB"
+	awk -v k="$1=" 'index($0, k) == 1 { v = v (f ? " " : "") substr($0, length(k) + 1); f = 1 } END { if (f) print v; exit !f }' "$UCI_DB"
+	;;
+add_list)
+	echo "$1" >> "$UCI_DB"
+	;;
+del_list)
+	awk -v l="$1" '$0 != l' "$UCI_DB" > "$UCI_DB.new"
+	mv "$UCI_DB.new" "$UCI_DB"
 	;;
 show)
 	awk -v p="$1" 'index($0, p ".") == 1 || $0 == p' "$UCI_DB"

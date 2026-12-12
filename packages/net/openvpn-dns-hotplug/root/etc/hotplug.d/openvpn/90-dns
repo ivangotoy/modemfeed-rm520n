@@ -3,6 +3,7 @@
 # Written by Konstantine Shevlakov at <shevlakov@132lan.ru> 2022
 # OpenWrt 21 file location: /etc/hotplug.d/openvpn
 
+MARK_DIR=/etc/openvpn-dns
 
 # Get NameServers and Domain search
 get_ns(){
@@ -58,18 +59,22 @@ case $PROTO in
 					exit 0
 				fi
 				if  [ "$DNS" ]; then
+					# down removes only what up has set; the marker is
+					# under /etc (kept by sysupgrade) because the DNS is
+					# committed and so outlives a reboot
+					mkdir -p "$MARK_DIR"
+					touch "$MARK_DIR/$CFGIFACE"
 					unset_ns
 					set_ns
-					# down removes only what up has set
-					touch "/var/run/openvpn-dns.$CFGIFACE"
 					reload_config
 					logger -t "`basename $0`" "OpenVPN: adding DNS: $DNS from $INSTANCE" 
 				fi
 			;;
 			down)
 				# dns/dns_search set by hand (up keeps them) stay
-				[ -f "/var/run/openvpn-dns.$CFGIFACE" ] || exit 0
-				rm -f "/var/run/openvpn-dns.$CFGIFACE"
+				# (/var/run/openvpn-dns.<iface>: the marker of older versions)
+				[ -f "$MARK_DIR/$CFGIFACE" ] || [ -f "/var/run/openvpn-dns.$CFGIFACE" ] || exit 0
+				rm -f "$MARK_DIR/$CFGIFACE" "/var/run/openvpn-dns.$CFGIFACE"
 				unset_ns
 				reload_config
 				logger -t "`basename $0`" "OpenVPN: remove NS attributes from $INSTANCE"

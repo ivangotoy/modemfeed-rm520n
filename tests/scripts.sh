@@ -2559,11 +2559,13 @@ ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "
 
 # openvpn-dns-hotplug 90-dns (proto none): "down" removes only the DNS
 # servers that "up" set; dns set by hand, which "up" keeps, stays (down
-# deleted network.<iface>.dns every time)
+# deleted network.<iface>.dns every time). The marker of what up set is
+# under /etc and kept by sysupgrade: the DNS is committed, so a marker in
+# /var/run was lost on reboot and the pushed DNS then stayed for good
 new_case openvpn-dns-down
 OD="$WORK/od"
 mkdir -p "$OD/bin" "$OD/run"
-sed "s#/var/run/#$OD/run/#g" "$TOP/packages/net/openvpn-dns-hotplug/root/etc/hotplug.d/openvpn/90-dns" > "$OD/90-dns"
+sed -e "s#/var/run/#$OD/run/#g" -e "s#/etc/openvpn-dns#$OD/etc/openvpn-dns#g" "$TOP/packages/net/openvpn-dns-hotplug/root/etc/hotplug.d/openvpn/90-dns" > "$OD/90-dns"
 printf '%s\n' '#!/bin/sh' 'echo "{}"' > "$OD/bin/ifstatus"
 printf '%s\n' '#!/bin/sh' 'echo "$(basename "$0") $*" >> "$STUB_LOG"' > "$OD/bin/logger"
 cp "$OD/bin/logger" "$OD/bin/reload_config"
@@ -2583,6 +2585,11 @@ od_run up
 ok "pushed dns set" "$(grep -c '^uci -q add_list network.vpn.dns=192.0.2.53$' "$WORK/log")" 1
 od_run down
 ok "pushed dns removed" "$(grep -c '^uci -q delete network.vpn.dns$' "$WORK/log")|$(ls "$OD/run")" "2|"
+od_run up
+rm -f "$OD/run/"*
+od_run down
+ok "pushed dns removed after a reboot" "$(grep -c '^network.vpn.dns=' "$WORK/uci")|$(ls "$OD/etc/openvpn-dns" 2>/dev/null)" "0|"
+ok "sysupgrade keeps the marker" "$(cat "$TOP/packages/net/openvpn-dns-hotplug/root/lib/upgrade/keep.d/openvpn-dns-hotplug")" "/etc/openvpn-dns/"
 
 # ndpi-netfilter: xt_ndpi does not build without the conntrack destroy hook
 # kernel patch or livepatch (src/main.c #error), which OpenWrt kernels lack;
