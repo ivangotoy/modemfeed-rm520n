@@ -11,30 +11,47 @@ get_ns(){
 	DOMAIN=$(env |  awk '/dhcp-option DOMAIN/{gsub("'\''", "");print $NF}')
 }
 
-# Setting up NameServers and Domain
-set_ns(){
-	if [ "x$CFGIFACE" != "x" ]; then
-		for ns in $DNS; do
-			if [ "x$ns" != "x" ]; then
-				uci -q add_list network.$CFGIFACE.dns=$ns
-			fi
-		done
-		for dn in $DOMAIN; do
-			if [ "x$dn" != "x" ]; then
-				uci -q add_list network.$CFGIFACE.dns_search=$dn
-			fi
-		done
-	fi
-	uci -q commit network
-}
-
-# Delete NameServers and Domain
-unset_ns(){
-	if [ "x$CFGIFACE" != "x" ]; then
+# Remove what up added, as the marker records it ("<option> <value>"
+# lines); the marker of older versions (/var/run, written only when no dns
+# was set) stands for both whole lists. CLEARED is set if a marker existed.
+clear_ns(){
+	CLEARED=
+	[ "x$CFGIFACE" != "x" ] || return
+	if [ -f "/var/run/openvpn-dns.$CFGIFACE" ]; then
 		uci -q delete network.$CFGIFACE.dns
 		uci -q delete network.$CFGIFACE.dns_search
+		rm -f "/var/run/openvpn-dns.$CFGIFACE"
+		CLEARED=1
 	fi
-	uci -q commit network
+	if [ -f "$MARK_DIR/$CFGIFACE" ]; then
+		while read -r opt val; do
+			uci -q del_list "network.$CFGIFACE.$opt=$val"
+		done < "$MARK_DIR/$CFGIFACE"
+		rm -f "$MARK_DIR/$CFGIFACE"
+		CLEARED=1
+	fi
+}
+
+# Add a pushed value that is not in the list yet and record it in the marker
+# (before the commit), so values set by hand are never removed
+add_ns(){ # option value
+	case " $(uci -q get network.$CFGIFACE.$1) " in
+		*" $2 "*) return ;;
+	esac
+	echo "$1 $2" >> "$MARK_DIR/$CFGIFACE"
+	uci -q add_list "network.$CFGIFACE.$1=$2"
+}
+
+# Setting up NameServers and Domain
+set_ns(){
+	[ "x$CFGIFACE" != "x" ] || return
+	mkdir -p "$MARK_DIR"
+	for ns in $DNS; do
+		[ "x$ns" != "x" ] && add_ns dns "$ns"
+	done
+	for dn in $DOMAIN; do
+		[ "x$dn" != "x" ] && add_ns dns_search "$dn"
+	done
 }
 
 
@@ -51,31 +68,26 @@ done
 # Hotplug action
 case $PROTO in 
 	none)
-		# Check peerdns option in uci interface section
-		PEERDNS=$(uci -q get network.$CFGIFACE.dns)
 		case $ACTION in
 			up)
-				if [ "x${PEERDNS}" != "x" ]; then
-					exit 0
-				fi
-				if  [ "$DNS" ]; then
-					# down removes only what up has set; the marker is
-					# under /etc (kept by sysupgrade) because the DNS is
-					# committed and so outlives a reboot
-					mkdir -p "$MARK_DIR"
-					touch "$MARK_DIR/$CFGIFACE"
-					unset_ns
+				# what an earlier up added goes first (also after a
+				# reboot without a down); dns set by hand then blocks up
+				clear_ns
+				if [ "x$(uci -q get network.$CFGIFACE.dns)" = "x" ] && [ "$DNS" ]; then
 					set_ns
+					uci -q commit network
 					reload_config
-					logger -t "`basename $0`" "OpenVPN: adding DNS: $DNS from $INSTANCE" 
+					logger -t "`basename $0`" "OpenVPN: adding DNS: $DNS from $INSTANCE"
+				elif [ "$CLEARED" ]; then
+					uci -q commit network
+					reload_config
 				fi
 			;;
 			down)
-				# dns/dns_search set by hand (up keeps them) stay
-				# (/var/run/openvpn-dns.<iface>: the marker of older versions)
-				[ -f "$MARK_DIR/$CFGIFACE" ] || [ -f "/var/run/openvpn-dns.$CFGIFACE" ] || exit 0
-				rm -f "$MARK_DIR/$CFGIFACE" "/var/run/openvpn-dns.$CFGIFACE"
-				unset_ns
+				# only what up added goes; dns/dns_search set by hand stay
+				clear_ns
+				[ "$CLEARED" ] || exit 0
+				uci -q commit network
 				reload_config
 				logger -t "`basename $0`" "OpenVPN: remove NS attributes from $INSTANCE"
 			;;

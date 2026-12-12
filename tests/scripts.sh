@@ -2558,10 +2558,11 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/luci
 ok "uci-defaults migration" "$(grep askpass "$WORK/uci" | sort | tr '\n' ' ')" "network.vpn1.askpass=/etc/openvpn/pass network.vpn2.askpass=/etc/new "
 
 # openvpn-dns-hotplug 90-dns (proto none): "down" removes only the DNS
-# servers that "up" set; dns set by hand, which "up" keeps, stays (down
-# deleted network.<iface>.dns every time). The marker of what up set is
-# under /etc and kept by sysupgrade: the DNS is committed, so a marker in
-# /var/run was lost on reboot and the pushed DNS then stayed for good
+# servers and search domains that "up" added, as the marker records them;
+# dns set by hand blocks up and stays, a dns_search set by hand stays (up
+# and down deleted both whole lists). The marker is under /etc and kept by
+# sysupgrade: the DNS is committed, so a marker in /var/run was lost on
+# reboot and the pushed DNS then stayed for good
 new_case openvpn-dns-down
 OD="$WORK/od"
 mkdir -p "$OD/bin" "$OD/run"
@@ -2572,23 +2573,43 @@ cp "$OD/bin/logger" "$OD/bin/reload_config"
 chmod 755 "$OD/bin/"*
 for t in touch basename env; do p=$(command -v $t) && ln -s "$p" "$OD/bin/$t"; done
 echo none > "$OD/proto"
-od_run() { # ACTION
+od_run() { # ACTION [VAR=VALUE...]
+	a=$1
+	shift
 	env -i PATH="$OD/bin:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" JSONFILTER_OUT="$OD/proto" \
-		ACTION="$1" config=vpn1.conf dev=tun0 foreign_option_1='dhcp-option DNS 192.0.2.53' "$SH" "$OD/90-dns" > /dev/null 2>&1
+		ACTION="$a" config=vpn1.conf dev=tun0 foreign_option_1='dhcp-option DNS 192.0.2.53' "$@" "$SH" "$OD/90-dns" > /dev/null 2>&1
 }
-printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn.device=tun0" "network.vpn.dns=198.51.100.1" > "$WORK/uci"
+od_db() { # extra lines
+	printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn.device=tun0" "$@" > "$WORK/uci"
+}
+od_state() {
+	echo "$(grep '^network.vpn.dns' "$WORK/uci" | tr '\n' ' ')|$(cat "$OD/etc/openvpn-dns/"* "$OD/run/"* 2>/dev/null | tr '\n' ' ')"
+}
+od_db "network.vpn.dns=198.51.100.1"
 od_run up
+ok "dns set by hand blocks up" "$(od_state)" "network.vpn.dns=198.51.100.1 |"
 od_run down
-ok "dns set by hand kept" "$(grep '^network.vpn.dns' "$WORK/uci")" "network.vpn.dns=198.51.100.1"
-printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn.device=tun0" > "$WORK/uci"
+ok "dns set by hand kept" "$(od_state)" "network.vpn.dns=198.51.100.1 |"
+od_db
 od_run up
-ok "pushed dns set" "$(grep -c '^uci -q add_list network.vpn.dns=192.0.2.53$' "$WORK/log")" 1
+ok "pushed dns set and recorded" "$(od_state)" "network.vpn.dns=192.0.2.53 |dns 192.0.2.53 "
 od_run down
-ok "pushed dns removed" "$(grep -c '^uci -q delete network.vpn.dns$' "$WORK/log")|$(ls "$OD/run")" "2|"
+ok "pushed dns removed" "$(od_state)" "|"
 od_run up
 rm -f "$OD/run/"*
+od_run up foreign_option_1='dhcp-option DNS 192.0.2.54'
+ok "up after a reboot replaces the pushed dns" "$(od_state)" "network.vpn.dns=192.0.2.54 |dns 192.0.2.54 "
 od_run down
-ok "pushed dns removed after a reboot" "$(grep -c '^network.vpn.dns=' "$WORK/uci")|$(ls "$OD/etc/openvpn-dns" 2>/dev/null)" "0|"
+ok "pushed dns removed after a reboot" "$(od_state)" "|"
+od_db "network.vpn.dns_search=example.com"
+od_run up foreign_option_2='dhcp-option DOMAIN example.invalid' foreign_option_3='dhcp-option DOMAIN example.com'
+ok "domain set by hand not recorded" "$(od_state)" "network.vpn.dns_search=example.com network.vpn.dns=192.0.2.53 network.vpn.dns_search=example.invalid |dns 192.0.2.53 dns_search example.invalid "
+od_run down
+ok "domain set by hand kept" "$(od_state)" "network.vpn.dns_search=example.com |"
+od_db "network.vpn.dns=192.0.2.53" "network.vpn.dns_search=example.invalid"
+touch "$OD/run/openvpn-dns.vpn"
+od_run down
+ok "old marker: both lists removed" "$(od_state)" "|"
 ok "sysupgrade keeps the marker" "$(cat "$TOP/packages/net/openvpn-dns-hotplug/root/lib/upgrade/keep.d/openvpn-dns-hotplug")" "/etc/openvpn-dns/"
 
 # ndpi-netfilter: xt_ndpi does not build without the conntrack destroy hook
