@@ -232,10 +232,12 @@ proto_t2s_setup(){
 			;;
 			ssh)
 				[ "$ssh_key" ] && {
+					# query values percent-encoded (tun2socks reads them with
+					# url.Query); a blank no longer splits the URL
 					[ "$ssh_passphrase" ] && {
-						ARGS="--proxy ${proxy}://${host}?privateKeyFile=${ssh_key}&passphrase=${ssh_passphrase}"
+						ARGS="--proxy ${proxy}://${host}?privateKeyFile=$(t2s_urlenc "$ssh_key")&passphrase=$(t2s_urlenc "$ssh_passphrase")"
 					} || {
-						ARGS="--proxy ${proxy}://${host}?privateKeyFile=${ssh_key}"
+						ARGS="--proxy ${proxy}://${host}?privateKeyFile=$(t2s_urlenc "$ssh_key")"
 					}
 				} || {
 					[ "$username" -a "$password" ] && {

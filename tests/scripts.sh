@@ -1411,6 +1411,7 @@ t2s_setup() {
 	rm -f "$WORK/log.yaml"
 	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" T2S_host=198.51.100.7:1080 T2S_proxy="$1" \
 		T2S_base64enc="${T2S_base64enc-}" T2S_obfs_host="${T2S_obfs_host-}" \
+		T2S_ssh_key="${T2S_ssh_key-}" T2S_ssh_passphrase="${T2S_ssh_passphrase-}" \
 		T2S_username=exampleuser T2S_password="$2" T2S_encrypt=aes-128-gcm T2S_ip_manual=1 T2S_loglevel=error "$SH" -c '
 		INCLUDE_ONLY=1
 		json_get_vars() { for v; do eval "$v=\${T2S_$v-}"; done; }
@@ -1457,6 +1458,13 @@ t2s_setup ss ''
 ok "ss without password: not started" "$(grep -c '^run ' "$WORK/log")" 0
 t2s_setup ssh ''
 ok "ssh without key or password: not started" "$(grep -c '^run ' "$WORK/log")" 0
+# ssh key file and passphrase are percent-encoded query values (tun2socks
+# proxy/ssh/ssh.go reads them with url.Query); a blank split the URL and
+# put the rest of the passphrase on the command line
+T2S_ssh_key='/etc/t2s keys/id_ed25519' T2S_ssh_passphrase='a b&c#d%e+f"g' t2s_setup ssh ''
+ok "ssh key: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" \
+	'proxy: "ssh://198.51.100.7:1080?privateKeyFile=%2Fetc%2Ft2s%20keys%2Fid_ed25519&passphrase=a%20b%26c%23d%25e%2Bf%22g"'
+ok "ssh key: passphrase on the command line" "$(grep '^run ' "$WORK/log" | grep -c -e 'b&c' -e 'f"g' -e 'keys')" 0
 t2s_setup nosuch example-pass
 ok "unknown proxy type: not started" "$(grep -c '^run ' "$WORK/log")" 0
 
