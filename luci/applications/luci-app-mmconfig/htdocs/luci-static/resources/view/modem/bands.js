@@ -289,6 +289,10 @@ return view.extend({
                 modemObj.generic['supported-modes'].forEach(function(mode) {
                     o.value(mode, mode);
                 });
+                // a stored mode the modem does not list stays a choice: else
+                // the select shows the first mode and Save writes it
+                if (section.preffer && !modemObj.generic['supported-modes'].includes(section.preffer))
+                    o.value(section.preffer, section.preffer);
 
                 // Set current
               if (section.preffer) {

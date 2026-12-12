@@ -77,6 +77,12 @@ const modes = modeOption({ generic: { 'supported-modes': [ 'allowed: 4g; preferr
 ok('supported-modes: mode list stored', modes.cls === 'ListValue' && modes.rmempty === false &&
 	save(modes, undefined) === 'written allowed: 4g; preferred: none');
 
+
+// a stored mode that is not in supported-modes (other firmware, or set by
+// hand) is offered and kept; the select showed the first mode and Save
+// wrote it
+const other = modeOption({ generic: { 'supported-modes': [ 'allowed: 4g; preferred: none' ] } }, { preffer: 'allowed: 3g, 4g; preferred: 4g' });
+ok('stored mode not in supported-modes: kept', save(other, 'allowed: 3g, 4g; preferred: 4g') === 'kept');
 // No modem section in /etc/config/mmconfig: the hint must reach the page.
 // A form.NamedSection renders its options only for a uci section of that
 // name (form.js CBINamedSection.renderContents), so a hint in a NamedSection
