@@ -2450,21 +2450,33 @@ ok "leaf_qdisc kept while split" "$(awk '/s.option\(form.Value, .leaf_qdisc.,/ {
 # Unix socket mode reports an error instead of starting a tunnel that
 # cannot connect
 new_case h2s-unix-socket
-sed -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-proto.sh/d' -e '/^init_proto /d' \
+mkdir -p "$WORK/h2srun"
+sed -e '/^\. \/lib\//d' -e '/^\. \.\.\/netifd-proto.sh/d' -e '/^init_proto /d' -e "s#/var/run/#$WORK/h2srun/#g" \
 	"$TOP/luci/protocols/luci-proto-hev2socks/root/lib/netifd/proto/h2s.sh" > "$WORK/h2s.sh"
-env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" H2S_use_socket=1 H2S_socket=/var/run/example.sock "$SH" -c '
-	INCLUDE_ONLY=1
-	json_get_var() { eval "$1=\${H2S_$2-}"; }
-	json_get_values() { :; }
-	json_get_type() { eval "$1="; }
-	proto_notify_error() { echo "error $*" >> "$STUB_LOG"; }
-	proto_run_command() { echo "run $*" >> "$STUB_LOG"; }
-	for f in proto_init_update proto_add_data proto_close_data proto_set_keep proto_send_update \
-		proto_add_ipv4_address proto_add_ipv4_route proto_set_available proto_kill_command ip; do
-		eval "$f() { :; }"
-	done
-	. "$0"; proto_h2s_setup h2s0' "$WORK/h2s.sh" > /dev/null 2>&1
+h2s_setup() { # H2S_<option>=VALUE...
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$@" "$SH" -c '
+		INCLUDE_ONLY=1
+		json_get_var() { eval "$1=\${H2S_$2-}"; }
+		json_get_values() { :; }
+		json_get_type() { eval "$1="; }
+		proto_notify_error() { echo "error $*" >> "$STUB_LOG"; }
+		proto_run_command() { echo "run $*" >> "$STUB_LOG"; }
+		for f in proto_init_update proto_add_data proto_close_data proto_set_keep proto_send_update \
+			proto_add_ipv4_address proto_add_ipv4_route proto_set_available proto_kill_command ip; do
+			eval "$f() { :; }"
+		done
+		. "$0"; proto_h2s_setup h2s0' "$WORK/h2s.sh" > /dev/null 2>&1
+}
+h2s_setup H2S_use_socket=1 H2S_socket=/var/run/example.sock
 ok "Unix socket mode refused" "$(cat "$WORK/log")" "error h2s0 UNIX_SOCKET_UNSUPPORTED"
+# a username without a password is refused like a password without a
+# username ("a && b || c && d" let it through)
+: > "$WORK/log"
+h2s_setup H2S_server=192.0.2.1 H2S_port=1080 H2S_username=user
+ok "username without password refused" "$(grep -v '^uci ' "$WORK/log" | head -1)" "error h2s0 INVALID_AUTH"
+: > "$WORK/log"
+h2s_setup H2S_server=192.0.2.1 H2S_port=1080 H2S_password=secret
+ok "password without username refused" "$(grep -v '^uci ' "$WORK/log" | head -1)" "error h2s0 INVALID_AUTH"
 
 # luci-theme-dashboard ACL: the dashboard reads only /proc/net/arp; a
 # /proc/*/net/arp grant also let the session read the ARP table of every

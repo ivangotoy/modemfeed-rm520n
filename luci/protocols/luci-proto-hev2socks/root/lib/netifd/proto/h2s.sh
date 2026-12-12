@@ -126,8 +126,8 @@ proto_h2s_setup() {
 		}
 	fi
 
-	if [ -n "$username" ] && [ -z "$password" ] ||
-	   [ -z "$username" ] && [ -n "$password" ]; then
+	if { [ -n "$username" ] && [ -z "$password" ]; } ||
+	   { [ -z "$username" ] && [ -n "$password" ]; }; then
 		proto_notify_error "$interface" INVALID_AUTH
 		return 1
 	fi
