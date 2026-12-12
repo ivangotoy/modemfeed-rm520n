@@ -67,7 +67,8 @@ config option):
 - The qemu-vms view test saves a new VM that fails a check or has a name
   that is not a uci section name (no uci section is staged), and checks
   the notes of Start and Restart for an error answer.
-- The smstools3 view test checks the send result message of send.js.
+- The smstools3 view test checks the send result message of send.js, the
+  empty first phonebook entry and the cmd.js secret word password field.
 - The cellled view test checks that each signal row offers its LED or its
   quality by the stored global RGB LED option (no per-row RGB flag), with
   no row option depending on another section.
@@ -195,7 +196,8 @@ C compiler; they are skipped without them.
 - luci-app-smstools3:
   - The smstools3.user case reads the sender from the From: header only.
   - The smscommand case checks the optional secret word of the root phone
-    section (`<secret> <command>`).
+    section (`<secret> <command>`) and that sender and modem come from the
+    header only.
 - luci-app-ota:
   - The ota.sh check case runs two checks against a stub wget (the second
     sees the newer server files); a check that fails or finds no update
