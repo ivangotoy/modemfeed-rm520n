@@ -59,7 +59,8 @@ method_proxy(){
 	        # get ipaddress from iface if not defined
 		case $fam in
 	        	ip)
-				IPADDR=$(ifstatus "$ifn" | jsonfilter -e '@["ipv4-address"][*]["address"]')
+				# the first address: with several, the list broke the rules
+				IPADDR=$(ifstatus "$ifn" | jsonfilter -e '@["ipv4-address"][*]["address"]' | head -n1)
 				END="${IPADDR}:3128"
 			;;
 			ip6)

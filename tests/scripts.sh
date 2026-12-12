@@ -2369,6 +2369,20 @@ ttl_proxy "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh" ""
 # matched every interface, so traffic to the router from the wan was
 # redirected to the proxy)
 ok "nft PROXY jump without iface" "$(grep -o 'PROXY .*jump FIXPROXY' "$WORK/log")" "PROXY iif br-lan jump FIXPROXY"
+# with several IPv4 addresses on the interface the first one is used (the
+# list went into the rule and broke it)
+ttl_proxy4() {
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+		validate_ports() { :; }; validate_proxy() { :; }; validate_iface() { :; }; ifstatus() { :; }
+		jsonfilter() { printf "%s\n" 192.0.2.1 192.0.2.2; }
+		. "$1"; : > "$STUB_LOG"
+		method=proxy ports=all inet=ipv4 family=ip IPT=iptables ifn=lan DEV=br-lan iface= proxy=
+		method_proxy' sh "$1"
+}
+ttl_proxy4 "$TOP/luci/applications/luci-app-ttl/root/usr/share/ttlnft.sh"
+ok "nft first IPv4 address" "$(grep -o 'dnat to .*' "$WORK/log")" "dnat to 192.0.2.1:3128"
+ttl_proxy4 "$WORK/ttlipt.sh"
+ok "iptables first IPv4 address" "$(grep -o 'to-destination .*' "$WORK/log")" "to-destination 192.0.2.1:3128"
 rm -f "$WORK/bin/nft" "$WORK/bin/iptables" "$WORK/bin/ip6tables" "$WORK/bin/head"
 
 # cellled.sh: /usr/bin/cellled runs it again as soon as it ends; with no
