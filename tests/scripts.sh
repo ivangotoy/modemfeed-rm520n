@@ -243,15 +243,15 @@ ok "telegrambot config chmod 0600" "$(grep -c '^	chmod 0600 $(1)/etc/config/tele
 # arithmetic; only their shape is accepted.
 new_case ssw-cron
 {
-	sed -n '/^time_to_cron()/,/^}/p; /^time_add_min()/,/^}/p; /^cron_period_fields()/,/^}/p; /^update_cron()/,/^}/p' \
+	sed -n '/^time_to_cron()/,/^}/p; /^time_add_min()/,/^}/p; /^cron_shift_days()/,/^}/p; /^cron_period_fields()/,/^}/p; /^update_cron()/,/^}/p' \
 		"$TOP/packages/net/ssw/root/etc/init.d/ssw"
 } > "$WORK/sswcron"
-ssw_cron() { # TIME_ON DURATION
+ssw_cron() { # TIME_ON DURATION [PERIOD [PERIOD_DAYS WEEKDAY]]
 	printf '0 1 * * * existing-job\n' > "$WORK/crontab"
-	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" CRON="$WORK/crontab" T="$1" D="$2" "$SH" -c '
+	env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" CRON="$WORK/crontab" T="$1" D="$2" P="${3-}" PD="${4-}" W="${5-}" "$SH" -c '
 		CRON_FILE=$CRON; CRON_TAG="# ssw-schedule"
 		logger() { echo "logger $*" >> "$STUB_LOG"; }
-		config_get() { case "$3" in enable) v=1 ;; time_on) v=$T ;; duration) v=$D ;; *) v= ;; esac; eval "$1=\${v:-\$4}"; }
+		config_get() { case "$3" in enable) v=1 ;; time_on) v=$T ;; duration) v=$D ;; period) v=$P ;; period_days) v=$PD ;; weekday) v=$W ;; *) v= ;; esac; eval "$1=\${v:-\$4}"; }
 		. "$0"; update_cron' "$WORK/sswcron" > /dev/null 2>&1
 }
 ssw_cron '0:0 * * * * echo injected > /dev/null #' 0
@@ -262,6 +262,19 @@ ssw_cron '07:30' 90
 ok "valid schedule" "$(cat "$WORK/crontab")" "0 1 * * * existing-job
 30 7 * * * /usr/share/ssw_schedule.sh # ssw-schedule
 0 9 * * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
+# a revert past midnight runs on the following day: the weekday and the
+# day of month move with it (the revert ran on the switch day, almost a
+# week or N days later)
+ssw_cron '23:30' 60 weekly 1 6
+ok "weekly revert past midnight" "$(sed 1d "$WORK/crontab")" "30 23 * * 6 /usr/share/ssw_schedule.sh # ssw-schedule
+30 0 * * 0 /usr/share/ssw_schedule.sh revert # ssw-schedule"
+ssw_cron '23:00' 120 interval 3 1
+ok "interval revert past midnight" "$(sed -n 3p "$WORK/crontab")" "0 1 2-31/3 * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
+ssw_cron '23:30' 60 daily 1 1
+ok "daily revert past midnight" "$(sed -n 3p "$WORK/crontab")" "30 0 * * * /usr/share/ssw_schedule.sh revert # ssw-schedule"
+: > "$WORK/log"
+ssw_cron '12:00' 44640 interval 3 1
+ok "revert past day 31: not scheduled" "$(sed 1d "$WORK/crontab" | grep -c revert)|$(grep -c 'past the end of the month' "$WORK/log")" "0|1"
 
 # ssw_track.sh get_vars
 new_case ssw-get-vars

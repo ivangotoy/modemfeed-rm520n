@@ -69,6 +69,29 @@ time_add_min(){
 	printf "%s %s" "$m" "$h"
 }
 
+# Day fields of the revert entry: the "on" day fields "DOM MONTH DOW" moved
+# by the days the revert falls later (past midnight). Prints nothing when
+# cron cannot express it (a day of month past 31).
+cron_shift_days(){ # TIME_ON DURATION "DOM MONTH DOW"
+	local h m days dom mon dow
+	h=$(echo "${1%%:*}" | sed 's/^0*//')
+	m=$(echo "${1##*:}" | sed 's/^0*//')
+	days=$(( (${h:-0} * 60 + ${m:-0} + $2) / 1440 ))
+	set -f
+	set -- $3
+	set +f
+	dom=$1 mon=$2 dow=$3
+	[ "$days" -gt 0 ] || { echo "$dom $mon $dow"; return; }
+	case "$dom" in
+		'*') ;;
+		'*/'*) dom="$((1 + days))-31/${dom#*/}" ;;
+		*) dom=$((dom + days)) ;;
+	esac
+	[ "$dom" = '*' ] || [ "${dom%%-*}" -le 31 ] || return 0
+	[ "$dow" = '*' ] || dow=$(( (dow + days) % 7 ))
+	echo "$dom $mon $dow"
+}
+
 # Build cron day/month/weekday fields from period settings
 # Outputs: "dom month dow"
 cron_period_fields(){
@@ -124,8 +147,14 @@ update_cron(){
 		"$cron_on" "$fields" "$CRON_TAG" >> "$CRON_FILE"
 
 	if [ "$s_duration" -gt 0 ] 2>/dev/null; then
-		printf "%s %s /usr/share/ssw_schedule.sh revert %s\n" \
-			"$cron_off" "$fields" "$CRON_TAG" >> "$CRON_FILE"
+		# a revert past midnight runs on the following day(s)
+		fields=$(cron_shift_days "$s_time_on" "$s_duration" "$fields")
+		if [ -n "$fields" ]; then
+			printf "%s %s /usr/share/ssw_schedule.sh revert %s\n" \
+				"$cron_off" "$fields" "$CRON_TAG" >> "$CRON_FILE"
+		else
+			logger -t "SW SIM" "Revert not scheduled: it falls past the end of the month"
+		fi
 	fi
 
 	/etc/init.d/cron reload 2>/dev/null
