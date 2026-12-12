@@ -1,7 +1,8 @@
 'use strict';
 // Renders the luci-app-smstools3 views under node: inbox and outbox insert SMS
 // fields as text, send.js reports the send result and offers an empty first
-// phonebook entry (E() stand-in: tests/lib/luci-dom.js).
+// phonebook entry, cmd.js shows the secret word as a password field (E()
+// stand-in: tests/lib/luci-dom.js).
 // Usage: node tests/luci-smstools3.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -120,6 +121,19 @@ function find(n, f) {
 	const tk = find(view.render(['Alice;+491700000001\nBob;+491700000002', null]), n => n.attrs && n.attrs.id === 'tk');
 	const opts = tk ? tk.kids.map(o => o.attrs.value) : [];
 	ok('send.js: phonebook starts with an empty entry (' + opts.join(',') + ')', opts.join(',') === ',+491700000001,+491700000002');
+}
+
+// cmd.js: the secret word field is a password field
+{
+	const opts = {};
+	const section = { option: (cls, name) => (opts[name] = { name, value() {}, depends() {} }) };
+	const form = { Map: function() { this.section = () => section; this.render = () => null; },
+		TypedSection: 'TypedSection', GridSection: 'GridSection', Value: 'Value', Flag: 'Flag', ListValue: 'ListValue', DynamicList: 'DynamicList' };
+	const deps = { form, rpc: {}, fs: {}, view: { extend: o => o }, uci: { sections: () => [] }, ui: {}, widgets: {}, _: s => s };
+	const names = Object.keys(deps);
+	const view = new Function(...names, fs.readFileSync(path.join(VIEWS, 'cmd.js'), 'utf8'))(...names.map(n => deps[n]));
+	view.render();
+	ok('cmd.js: secret word is a password field', opts.secret && opts.secret.password === true);
 }
 
 sendWith({ code: 1, stdout: 'Text: hello\nError: No modems found in configuration and no modem specified.\n', stderr: '' }).then(n1 => {
