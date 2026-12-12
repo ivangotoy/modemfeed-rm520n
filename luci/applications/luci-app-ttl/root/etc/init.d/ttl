@@ -8,6 +8,33 @@ start_service(){
 	logger -t "TTL" "TTL reload"
 }
 
+# remove the chains and hooks start made (the shared mangle/nat tables stay);
+# with nothing set up every command just fails quietly
+stop_service(){
+	local fml ch T c
+	if [ -x /usr/sbin/nft ]; then
+		for fml in ip ip6; do
+			for ch in mangle:TTLFIX mangle:TTL_OUT mangle:TTL_POST nat:PROXY nat:FIXPROXY; do
+				nft flush chain $fml ${ch%%:*} ${ch#*:} 2>/dev/null
+				nft delete chain $fml ${ch%%:*} ${ch#*:} 2>/dev/null
+			done
+		done
+	else
+		for T in iptables ip6tables; do
+			command -v $T > /dev/null || continue
+			$T -t mangle -D PREROUTING -j TTLFIX 2>/dev/null
+			$T -t mangle -D OUTPUT -j TTL_OUT 2>/dev/null
+			$T -t mangle -D POSTROUTING -j TTL_POST 2>/dev/null
+			$T -t nat -D PREROUTING -j PROXY 2>/dev/null
+			for c in mangle:TTLFIX mangle:TTL_OUT mangle:TTL_POST nat:PROXY nat:FIXPROXY; do
+				$T -t ${c%%:*} -F ${c#*:} 2>/dev/null
+				$T -t ${c%%:*} -X ${c#*:} 2>/dev/null
+			done
+		done
+	fi
+	logger -t "TTL" "TTL stopped"
+}
+
 reload_service(){
 	(
 		flock -n 9 || exit 0

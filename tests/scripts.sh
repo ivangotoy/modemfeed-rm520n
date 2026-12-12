@@ -2320,6 +2320,26 @@ ok "chains made" "$(grep -c -e '-N TTLFIX$' -e '-N PROXY$' "$WORK/log")" "4"
 ok "hooks added" "$(grep -c -e '-I PREROUTING -j TTLFIX$' -e '-I PREROUTING -j PROXY$' "$WORK/log")" "4"
 rm -f "$WORK/bin/iptables" "$WORK/bin/ip6tables"
 
+# luci-app-ttl init: stop removes the chains and hooks start made (there
+# was no stop_service: the rules stayed after "stop" and "disable"), with
+# nft or else iptables/ip6tables, and also runs through when nothing is set
+# up (every stub command then fails)
+new_case ttl-stop
+sed -n '/^stop_service()/,/^}/p' "$TOP/luci/applications/luci-app-ttl/root/etc/init.d/ttl" | sed "s#/usr/sbin/nft#$WORK/ttlnft#" > "$WORK/ttlstop.sh"
+mkdir -p "$WORK/ttlbin"
+for t in nft iptables ip6tables logger; do printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\nexit $TTL_RC\n' "$t" > "$WORK/ttlbin/$t"; chmod 755 "$WORK/ttlbin/$t"; done
+ttl_stop() { # RC
+	: > "$WORK/log"
+	env -i PATH="$WORK/ttlbin:$WORK/bin" STUB_LOG="$WORK/log" TTL_RC="$1" "$SH" -c '. "$1"; stop_service' sh "$WORK/ttlstop.sh" > /dev/null 2>&1
+	echo "$(grep -c -e '^nft delete chain ' -e '^ip6\{0,1\}tables -t [a-z]* -X ' "$WORK/log")|$(grep -c -e ' -D [A-Z]* -j ' "$WORK/log")|$(grep -c '^logger ' "$WORK/log")"
+}
+cp "$WORK/ttlbin/nft" "$WORK/ttlnft"
+ok "nft: own chains deleted" "$(ttl_stop 0)" "10|0|1"
+ok "nft: nothing set up" "$(ttl_stop 1)" "10|0|1"
+rm -f "$WORK/ttlnft"
+ok "iptables: chains and hooks removed" "$(ttl_stop 0)" "10|8|1"
+ok "iptables: nothing set up" "$(ttl_stop 1)" "10|8|1"
+
 # luci-app-ttl proxy method with IPv6: nft and iptables need [addr]:port
 # for an IPv6 DNAT target (the nft backend wrote addr:3128 for the lan
 # address), and the port of a "[ipv6]:port" proxy is after the last ":"
