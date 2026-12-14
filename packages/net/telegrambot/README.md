@@ -7,7 +7,7 @@ Telegram bot for routers with OpenWrt. It answers commands from one chat
 
 Built into the daemon:
 
-  - `/start`, `/help`: the short command list
+  - `/start`, `/help`: the command list (every command below)
   - `/reboot`: reboot the router (refused in the first 180 s after boot)
   - `/wol <interface> <mac_address>`: wake on LAN (needs `etherwake`)
   - `/loc`: the GPS location of the modem (needs ModemManager, `mmcli`)

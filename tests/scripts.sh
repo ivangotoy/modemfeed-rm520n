@@ -964,6 +964,13 @@ if [ "$(grep -c '^done&$' "$WORK/telegrambot")" = 0 ]; then
 # redirection target made ash skip every curl call).
 telegrambot_run 1000 /start
 ok "startup message sent" "$(grep -c 'TelegramBot started' "$WORK/log")" 1
+# /start lists every command of the package: the built-in ones and each
+# plugin it ships (it named 8 of them, not /uci, /opkg, /ping ...)
+missing=
+for n in reboot wol loc modeminfo $(ls "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins" | sed -n 's/\.sh$//p'); do
+	grep -q -F -e "*/$n*" -e "*/$n " "$WORK/log" || missing="$missing $n"
+done
+ok "commands missing from /start" "$missing" ""
 ok "reply sent" "$(grep -c 'reply_to_message_id=7' "$WORK/log")" 1
 # A command runs without shell test errors (a test of the never set
 # send_hotname printed one for every command).

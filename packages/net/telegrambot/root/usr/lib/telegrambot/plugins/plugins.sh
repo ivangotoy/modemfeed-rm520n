@@ -1,7 +1,7 @@
 #!/bin/sh
 
 IFS=
-echo -ne "Aviable commands are:\n"
+echo -ne "Available commands are:\n"
 
 cd /usr/lib/telegrambot/plugins
 

@@ -268,7 +268,8 @@ C compiler; they are skipped without them.
 - telegrambot:
   - The telegrambot-daemon case runs the daemon with a stub Bot API and
     checks among others that a command, an answer without "ok" and a
-    config without the enabled option print no shell test errors.
+    config without the enabled option print no shell test errors, and
+    that /start names every built-in command and every shipped plugin.
   - The telegrambot-long-reply case sends a plugin answer of 9000
     characters in a ``` block and a line of 5000 Cyrillic characters, and
     checks that they arrive in parts of at most 4096 characters (each part

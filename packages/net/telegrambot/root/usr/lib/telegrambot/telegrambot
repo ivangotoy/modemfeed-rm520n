@@ -71,14 +71,26 @@ Commands are words beginning with a slash.
 Try it !
 Send [/start](/start) to get my commands list."
 
-command_start="*/memory* return RAM info
+# every command of the package (built in and plugins/), and /modeminfo of
+# the modeminfo package
+command_start="*/memory* RAM info
+*/uptime* uptime and load
+*/kernel* kernel version
 */leases* current dhcp leases
+*/netstat* network connections
+*/ifconfig <interface>* one interface
+*/ping <host>* host Up or Down
+*/wanip* WAN ip address
 */wll_list* wifi clients
+*/wifi_list* wifi interfaces
+*/swports_list* switch port states
+*/uci show|get ...* uci values (secrets hidden)
+*/opkg help* packages (opkg or apk)
 */reboot* reboot the device
 */wol <interface> <mac_address>* wake on lan over the Internet
 */loc* get current location via modemmanager
-*/wanip* WAN ip address
-*/plugins* aviable commands"
+*/modeminfo* modem status (with the modeminfo package)
+*/plugins* available commands"
 
 tg_api sendMessage -X POST \
 	-d chat_id=$chat_id \
