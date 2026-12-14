@@ -38,7 +38,8 @@ Any other executable `<name>.sh` in the plugins directory answers
 `/<name>`; the words after the command are its arguments.
 
 A reply longer than 4096 characters (the Telegram limit of one message)
-arrives in several messages. A reply Telegram refuses as Markdown is sent
+arrives in several messages, at most 10: the 10th ends with
+"... output truncated after 10 messages" and the rest is not sent. A reply Telegram refuses as Markdown is sent
 again as plain text.
 
 ## Installation

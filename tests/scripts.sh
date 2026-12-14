@@ -1083,6 +1083,14 @@ tg_long "$WORK/long2"
 ok "5000 Cyrillic characters in one line: part lengths" "$(tg_parts)" "4088 912 | 0 0 "
 ok "parts start with a whole character" "$(for f in "$WORK"/log.tgtext.*; do head -c 1 "$f" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '; done | tr '\n' ' ')" "1 1 "
 ok "Cyrillic parts put together" "$(cat "$WORK"/log.tgtext.1 "$WORK"/log.tgtext.2 | cksum)" "$(cksum < "$WORK/long2")"
+# a reply of 15 parts (60000 characters) is cut after 10 messages, the
+# 10th says so and stays within 4096 characters (no flood of the chat)
+i=0; while [ $i -lt 2000 ]; do printf 'line %04d of a very long list..\n' $i; i=$((i + 1)); done > "$WORK/long4"
+tg_long "$WORK/long4"
+ok "60000 characters: messages sent" "$(ls "$WORK"/log.tgtext.* | grep -c .)" 10
+ok "10th message says it was cut" "$(tail -n 1 "$WORK/log.tgtext.10" 2> /dev/null)" "... output truncated after 10 messages"
+ok "10th message length" "$([ "$(tg_chars "$WORK/log.tgtext.10")" -le 4096 ] && echo within)" within
+ok "no line lost before the cut" "$(i=1; while [ $i -le 10 ]; do cat "$WORK/log.tgtext.$i"; echo; i=$((i + 1)); done | grep '^line ' | awk '{ if ($2 + 0 != n++) bad = 1 } END { print (bad ? "gap" : "none") }')" none
 # a text Telegram refuses as Markdown is sent again as plain text
 printf 'a_b *c\n' > "$WORK/long3"
 tg_long "$WORK/long3" 1
