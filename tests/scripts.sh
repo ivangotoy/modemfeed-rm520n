@@ -3081,6 +3081,14 @@ mkdir -p "$WORK/opdir"; : > "$WORK/opdir/-x-glob"
 	procd_append_param() { shift; for a; do printf "[%s]" "$a"; done; }
 	. "$0"; start_service' "$WORK/op.sh") > "$WORK/out" 2>&1
 ok "argv" "$(cat "$WORK/out")" "[-country][EU][-bind-address][127.0.0.1:18080][-verbosity][20][-timeout][10s][-api-proxy][http://192.0.2.7:3128][-x*]"
+# uci commit opera-proxy reloads the service (there was no reload trigger,
+# so a change waited for a manual restart); reload is the procd default
+# (start), not a stop and start
+env -i PATH="$WORK/bin" "$SH" -c '
+	service_triggers() { :; }; reload_service() { echo "default reload"; }
+	procd_add_reload_trigger() { echo "trigger $*"; }
+	. "$0"; service_triggers; reload_service' "$TOP/packages/net/opera-proxy/files/opera-proxy.init" > "$WORK/out" 2>&1
+ok "reload trigger|reload" "$(cat "$WORK/out" | tr '\n' '|')" "trigger opera-proxy|default reload|"
 
 # accel-ppp: every Config.in switch the Makefile reads is in
 # PKG_CONFIG_DEPENDS, so changing one rebuilds the package (a stale build

@@ -230,7 +230,9 @@ C compiler; they are skipped without them.
   under /etc/openvpn-dns: values set by hand stay, an up after a reboot
   replaces the pushed DNS, and the old /var/run marker still works.
 - opera-proxy: the opera-proxy-args case runs the init script's
-  start_service with stub procd calls.
+  start_service with stub procd calls, and checks that service_triggers
+  adds a reload trigger for the opera-proxy config and that reload is the
+  procd default.
 - accel-ppp:
   - The accel-ppp-config-depends case checks that every Config.in switch
     the accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.

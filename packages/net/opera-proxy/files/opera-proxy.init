@@ -41,7 +41,8 @@ start_service() {
 	procd_close_instance
 }
 
-reload_service() {
-	stop
-	start
+# a committed config change reloads the service: procd restarts the
+# instance only when its command line changed
+service_triggers() {
+	procd_add_reload_trigger opera-proxy
 }
