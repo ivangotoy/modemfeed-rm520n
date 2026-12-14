@@ -225,7 +225,8 @@ C compiler; they are skipped without them.
     for this board".
   - The ota view test runs "Check for Updates" with stub check outputs: the
     version block shows the reason ota.sh printed last, and "No updates
-    available" when it printed only its first line or set an update lock.
+    available" when it printed only its first line, found the firmware
+    current or set an update lock.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
 - openvpn: the openvpn-dns-down case runs 90-dns up and down with the uci

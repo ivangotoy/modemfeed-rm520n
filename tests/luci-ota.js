@@ -59,6 +59,7 @@ ok('changelog is escaped', out.indexOf('<img') < 0);
 	ok('reason: board not listed', await check('Check updates from https://example.com/latest\n\nNo updates for this board: example,board\n')
 		=== 'No updates for this board: example,board');
 	ok('only the first line: old text', await check('Check updates from https://example.com/latest\n\n') === 'No updates available');
+	ok('firmware current: old text', await check('Check updates from https://example.com/latest\n\nUpdate not found!\n') === 'No updates available');
 	lock = true;
 	ok('update lock without changelog: old text', await check('Please run script again for download and install update!\n') === 'No updates available');
 	console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');

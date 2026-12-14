@@ -144,13 +144,15 @@ return view.extend({
 
     // The last line ota.sh check printed: why no update was found (server
     // without files for this target, board not listed, unsupported platform,
-    // no local version). Empty when it printed only its first line.
+    // no local version). Empty when it printed only its first line, or
+    // "Update not found!" (the firmware is current: the translated
+    // "No updates available" stays).
     checkReason: function(out) {
         var lines = String(out || '').split('\n')
             .map(function(l) { return l.trim(); })
             .filter(function(l) { return l.length > 0; });
         var last = lines.length ? lines[lines.length - 1] : '';
-        return /^Check updates from /.test(last) ? '' : last;
+        return /^(Check updates from |Update not found!$)/.test(last) ? '' : last;
     },
 
     verifyCheckResult: function(currentVer, reason) {
