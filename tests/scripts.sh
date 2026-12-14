@@ -1445,6 +1445,11 @@ echo 'teleproxy.default.relay=--example-relay' >> "$WORK/uci"
 tp_start
 ok "direct unset: --direct|relay|SOCKS|errors" "$(grep -c -e ' --direct' "$WORK/log")|$(grep -c -e ' --example-relay$' "$WORK/log")|$(grep -c -e '--socks ' "$WORK/log")|$(cat "$WORK/log.err")" "0|1|0|"
 sed -i.bak -e '/^teleproxy.default.relay=/d' "$WORK/uci"
+# direct 0 (or unset) without a relay keeps --direct
+echo 'teleproxy.default.direct=0' >> "$WORK/uci"
+tp_start
+ok "direct 0 without relay: --direct|errors" "$(grep -c -e ' --direct$' "$WORK/log")|$(cat "$WORK/log.err")" "1|"
+sed -i.bak -e '/^teleproxy.default.direct=/d' "$WORK/uci"
 echo 'teleproxy.default.direct=1' >> "$WORK/uci"
 sed -i.bak -e '/auth_socks=/d' -e 's/^teleproxy.default.secret=.*/teleproxy.default.secret=0123456789abcdef0123456789abcdef/' "$WORK/uci"
 tp_start

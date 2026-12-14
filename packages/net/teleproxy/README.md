@@ -10,7 +10,8 @@ config teleproxy 'default'
   option address '0.0.0.0'      # listen ipaddr or '::' with ipv6
   option ipv6 '1'               # Use IPv6 proto
   option port '8443'            # proxy port
-  option direct '1'             # connect directly to Telegram DCs instead of through ME relays (unset or 0: relays)
+  option direct '1'             # connect directly to Telegram DCs instead of through ME relays
+  option relay 'args'           # with direct unset or 0: the relay arguments; without relay teleproxy runs with --direct
   option aes_pwd 'file'         # sets custom secret.conf file
   option socks 'addr:port'      # route upstream DC connections through SOCKS5 proxy
   option socks_auth 'user:pass' # autentification on SOCKS5 upstream proxy
