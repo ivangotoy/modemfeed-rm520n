@@ -18,13 +18,6 @@ load_config_gpio(){
 	done
 }
 
-load_config_failover(){
-	local enable mode interval times_rsrp times_ping revert rsrp host
-	for c in enable mode interval times_rsrp times_ping revert rsrp host; do
-		config_get $1_$c "$1" $c
-	done
-}
-
 reload_iface(){
 	[ "$iface" ] && {
 		for i in $iface; do

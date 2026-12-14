@@ -47,7 +47,7 @@ NODE="SW SIM"
 
 # Get Variables
 get_vars(){
-	for v in enable interval revert rsrp times_rsrp apn1 apn2; do
+	for v in enable interval rsrp times_rsrp apn1 apn2; do
 		eval "$v=\$(uci -q get ssw.failover.${v} 2>/dev/null)"
 	done
 	for d in modem sim; do

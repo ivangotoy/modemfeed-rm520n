@@ -290,6 +290,15 @@ EOF
 run_extract "$WORK/code" 'get_vars; echo "$enable|$interval|$modem_gpio|$apn1"'
 ok "options read" "$(cat "$WORK/out")" "1|60|gpio5|internet;echo injected > $WORK/injected"
 ok "uci value executed" "$(cat "$WORK/injected" 2> /dev/null)" ""
+# the failover "Auto-revert to default SIM" switch is gone: nothing
+# implemented it. The page no longer offers it, and an old config that
+# still has option revert is ignored.
+echo 'ssw.failover.revert=1' >> "$WORK/uci"
+run_extract "$WORK/code" 'get_vars; echo "${revert-unset}"'
+ok "old option revert read" "$(cat "$WORK/out")" "unset"
+ok "failover options on the page" "$(awk '/s = m.section\(form.TypedSection, .failover.,/ { on = 1 } on && /s = m.section\(form.TypedSection, .schedule.,/ { on = 0 }
+	on && match($0, /s\.option\(form\.[A-Za-z]+, '"'"'[a-z_0-9]+'"'"'/) { x = substr($0, RSTART, RLENGTH); sub(/.*, '"'"'/, "", x); sub(/'"'"'$/, "", x); printf "%s ", x }' \
+	"$TOP/luci/applications/luci-app-ssw/htdocs/luci-static/resources/view/modem/ssw.js")" "enable apn1 apn2 rsrp interval times_rsrp "
 
 # ssw_schedule.sh get_vars (cron, root): uci values are data, too.
 new_case ssw-schedule-get-vars

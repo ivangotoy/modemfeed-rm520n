@@ -197,6 +197,9 @@ C compiler; they are skipped without them.
   device.
 - ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
   stub (the APN of each slot).
+- The ssw-get-vars case checks that ssw_track.sh reads the failover
+  options as data, ignores the removed option revert, and that the LuCI
+  page offers no revert switch for failover.
 - The ssw-cron case builds the ssw schedule crontab: a revert past
   midnight moves the weekday and day of month with it.
 - deepbot (Lua cases):

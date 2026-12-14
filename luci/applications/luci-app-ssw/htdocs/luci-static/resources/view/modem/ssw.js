@@ -55,12 +55,6 @@ return view.extend({
 		o.placeholder = 'internet';
 		o.depends({enable: '1'});
 
-		o = s.option(form.Flag, 'revert', _('Auto-revert to default SIM'),
-			_('Automatically switch back to the default SIM after a period of time.<br />' +
-			  'The revert timeout starts at <code>2 × (Interval × Probes)</code> seconds<br />' +
-			  'and doubles with each consecutive failed attempt.'));
-		o.depends({enable: '1'});
-
 		o = s.option(form.ListValue, 'rsrp', _('Signal threshold (RSRP/RSCP)'),
 			_('Switch to the reserve SIM when the averaged signal falls below this value.<br />' +
 			  'For LTE and 5G use <strong>RSRP</strong>; for 3G (WCDMA) use <strong>RSCP</strong>.<br />' +
