@@ -139,6 +139,12 @@ C compiler; they are skipped without them.
     over plain http or git.
   - The pkg-version-apk case checks that no PKG_VERSION has a hyphen,
     which apk does not accept.
+  - The secret-config-modes case and the per-package config-mode cases
+    check that config files holding credentials are installed 0600.
+  - The conffiles-declared case checks that every shipped /etc/config
+    file is declared as a conffile.
+  - The luci-postinst-rpcd case checks that a LuCI package with an rpcd
+    ACL whose postinst replaces the luci.mk one reloads rpcd itself.
 - Patched or C code that is not compiled, checked from its text:
   - The fixed defects of the 3proxy mbedTLS backend patch and the
     libopenssl-gost provider patches stay fixed.
@@ -293,6 +299,9 @@ C compiler; they are skipped without them.
     an interface and a MAC address, and checks the /wol line of the help
     text.
 - teleproxy:
+  - The teleproxy-init case runs the init script and checks that the
+    MTProto secret and the SOCKS credentials go to a 0600 TOML file, not
+    the command line.
   - The teleproxy-i386-flags case checks that the i386 build of teleproxy
     uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
   - The teleproxy-x86_64-flags case checks that teleproxy on x86_64 is
@@ -324,6 +333,37 @@ C compiler; they are skipped without them.
     network.
   - The tun2socks-getaddr-seed case calls getaddr of t2s.sh 8 times in a
     row and checks that the generated /30s differ.
+- luci-app-atinout: the atinout-helper cases check that an AT command
+  reaches atinout unchanged (a "*" is not glob-expanded) and that atinout
+  is the process rpcd kills when its exec timeout expires.
+- cellled: the cellled-init case checks that a stale pid file does not
+  stop a start; cellled-no-signal and cellled-no-timeout check that
+  cellled.sh waits its timeout (5 s when unset) without a signal value;
+  cellled-empty-qmi that an empty qmicli/uqmi answer is no signal value;
+  cellled-use-pwm that the PWM flag dims the RGB level.
+- dnsd: the dnsd-init case runs the init script and checks that the proxy
+  credentials reach dnsd in the instance environment, not on its command
+  line.
+- 3proxy: the 3proxy-procd case checks that the shipped config does not
+  make 3proxy fork into the background under procd.
+- luci-app-ifb-shaper: the ifb-shaper-leaf-retain case checks that the
+  hidden leaf_qdisc option is kept on save.
+- imei_generator: the imei-generator-m-no-value case compiles
+  imei_generator and runs it with "-m" and no value (skipped without a C
+  compiler).
+- mwan3-autobalancer: the mwan3-autobalancer-reload case checks the procd
+  file param that makes a config change restart the daemon.
+- nat64: the nat64-icmpv6-checksum case checks that the ICMPv6 checksum of
+  a translated packet uses csum_ipv6_magic and that no patch sums the
+  sk_buff itself.
+- natflow: the natflow-no-kmod case checks that natflow-boot start and stop
+  write no files at the /dev control node paths without kmod-natflow.
+- ndpi-netfilter: the ndpi-murmurhash-tail case checks that the MurmurHash
+  tail switch falls through, ndpi-userid-count that USE_HACK_USERID can be
+  enabled, and ndpi-broken that both packages depend on BROKEN.
+- vless-core-cli: the vless-core-init case checks one procd instance per
+  enabled section, with the VLESS URI passed in a 0600 file on fd 3, not on
+  the command line.
 - libbrotli: the libbrotli-private-staging case checks that libbrotli is
   staged under usr/lib/libbrotli and that vless-core-cli builds against it
   there.
