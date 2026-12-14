@@ -1382,25 +1382,28 @@ ok "accel-ppp.conf installed with INSTALL_CONF" "$(grep -A1 '^	$(INSTALL_CONF) \
 # teleproxy.init start: the MTProto secret and the SOCKS credentials must
 # not be on the daemon's command line; they go to a 0600 TOML file (teleproxy
 # --config, read before the privilege drop and on SIGHUP), written atomically.
-# config_* are stand-ins reading the uci stub; teleproxy, setsid, logger and
-# chown are stubs; /var/etc is relocated.
+# config_* are stand-ins reading the uci stub; teleproxy and chown are
+# stubs; the procd_set_param stand-in logs and runs the instance command;
+# /var/etc is relocated.
 new_case teleproxy-init
 mkdir -p "$WORK/bin6" "$WORK/varetc"
 printf '#!/bin/sh\necho "teleproxy $*" >> "$STUB_LOG"\nfor a in "$@"; do case "$prev" in --config) cat "$a" > "$STUB_LOG.toml"; ls -l "$a" | sed "s/^\\(..........\\).*/\\1/" > "$STUB_LOG.mode";; esac; prev=$a; done\n' > "$WORK/bin6/teleproxy"
-printf '#!/bin/sh\nexec "$@"\n' > "$WORK/bin6/setsid"
-printf '#!/bin/sh\ncat > /dev/null\n' > "$WORK/bin6/logger"
 printf '#!/bin/sh\necho "chown $*" >> "$STUB_LOG"\n' > "$WORK/bin6/chown"
-chmod 755 "$WORK/bin6/teleproxy" "$WORK/bin6/setsid" "$WORK/bin6/logger" "$WORK/bin6/chown"
+chmod 755 "$WORK/bin6/teleproxy" "$WORK/bin6/chown"
 sed -e "s#/usr/bin/\${NAME}#$WORK/bin6/teleproxy#" -e "s#/var/etc#$WORK/varetc#g" \
 	"$TOP/packages/net/teleproxy/files/teleproxy.init" > "$WORK/tpinit"
-tp_start() {
+tp_start() { # [FUNCTION]
 	: > "$WORK/log"
-	rm -f "$WORK/log.toml" "$WORK/log.mode"
+	rm -f "$WORK/log.toml" "$WORK/log.mode" "$WORK/log.param"
 	env -i PATH="$WORK/bin6:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" -c '
 		config_load() { :; }
 		config_foreach() { $1 default; }
 		config_get() { eval "$1=\$(uci -q get teleproxy.$2.$3)"; }
-		. "$0"; start; wait' "$WORK/tpinit" > /dev/null 2>&1
+		procd_open_instance() { echo open >> "$STUB_LOG.param"; }
+		procd_close_instance() { echo close >> "$STUB_LOG.param"; }
+		procd_set_param() { echo "$*" >> "$STUB_LOG.param"; [ "$1" != command ] || { shift; "$@"; }; }
+		procd_add_reload_trigger() { echo "trigger $*" >> "$STUB_LOG.param"; }
+		. "$0"; ${1:-start_service}' "$WORK/tpinit" "$@" > /dev/null 2> "$WORK/log.err"
 }
 cat >> "$WORK/uci" << 'END'
 teleproxy.default.port=4843
@@ -1422,6 +1425,18 @@ ok "TOML config mode" "$(cat "$WORK/log.mode" 2> /dev/null)" "-rw-------"
 ok "TOML config owner" "$(grep -c '^chown daemon ' "$WORK/log")" 1
 ok "files left in /var/etc" "$(ls -A "$WORK/varetc" | tr '\n' ' ')" "teleproxy.toml "
 ok "other options kept" "$(grep -c -e ' -H 4843' -e ' --direct' "$WORK/log")" 1
+ok "procd instance: file, stdout, stderr" "$(grep -v -e '^command ' "$WORK/log.param" | tr '\n' '|')" "open|file /etc/config/teleproxy|stdout 1|stderr 1|close|"
+ok "no errors" "$(cat "$WORK/log.err")" ""
+tp_start service_triggers
+ok "reload trigger on the teleproxy config" "$(cat "$WORK/log.param")" "trigger teleproxy"
+# direct unset is relay mode as direct 0 ("[ "" -ne 1 ]" was a test error
+# that fell through to --direct)
+sed -i.bak '/^teleproxy.default.direct=/d' "$WORK/uci"
+echo 'teleproxy.default.relay=--example-relay' >> "$WORK/uci"
+tp_start
+ok "direct unset: --direct|relay|SOCKS|errors" "$(grep -c -e ' --direct' "$WORK/log")|$(grep -c -e ' --example-relay$' "$WORK/log")|$(grep -c -e '--socks ' "$WORK/log")|$(cat "$WORK/log.err")" "0|1|0|"
+sed -i.bak -e '/^teleproxy.default.relay=/d' "$WORK/uci"
+echo 'teleproxy.default.direct=1' >> "$WORK/uci"
 sed -i.bak -e '/auth_socks=/d' -e 's/^teleproxy.default.secret=.*/teleproxy.default.secret=0123456789abcdef0123456789abcdef/' "$WORK/uci"
 tp_start
 ok "plain secret and SOCKS without auth" "$(cat "$WORK/log.toml" 2> /dev/null)" '[[secret]]

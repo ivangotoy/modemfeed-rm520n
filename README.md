@@ -301,9 +301,10 @@ C compiler; they are skipped without them.
     an interface and a MAC address, and checks the /wol line of the help
     text.
 - teleproxy:
-  - The teleproxy-init case runs the init script and checks that the
-    MTProto secret and the SOCKS credentials go to a 0600 TOML file, not
-    the command line.
+  - The teleproxy-init case runs the init script with stub procd calls
+    and checks that the MTProto secret and the SOCKS credentials go to a
+    0600 TOML file, not the command line, that a config change reloads the
+    service and that an unset direct option is relay mode.
   - The teleproxy-i386-flags case checks that the i386 build of teleproxy
     uses the target CPU and adds SSSE3/PCLMUL to the CRC objects only.
   - The teleproxy-x86_64-flags case checks that teleproxy on x86_64 is
