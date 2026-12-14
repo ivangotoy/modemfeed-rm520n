@@ -62,7 +62,7 @@ config client 'laptop'
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `shaper` | – | Logical interface name of the shaper (required) |
+| `shaper` | – | Name of the `shaper` section the client belongs to (required) |
 | `address` | – | Host or network, IPv4 or IPv6; may be a list (required) |
 | `down_rate` / `down_ceil` | `1Mbit` / – | Guaranteed / maximum download (`down_ceil` required) |
 | `up_rate` / `up_ceil` | `1Mbit` / – | Guaranteed / maximum upload (`up_ceil` required) |

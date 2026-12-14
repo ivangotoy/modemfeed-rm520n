@@ -4,17 +4,28 @@
 编译/Compile
 ---
 
-```bash
-cd openwrt
-git clone https://github.com/muziling/3proxy-openwrt.git feeds/packages/net/3proxy
-rm -rf tmp/
+The package is part of this feed: add the feed to `feeds.conf` (see the
+feed README), then
 
+```bash
 ./scripts/feeds update -a
-./scripts/feeds install -a
+./scripts/feeds install 3proxy
 
 make menuconfig
 make package/3proxy/compile
 ```
+
+Configuration
+---
+
+`/etc/config/3proxy` (section type `3proxy`) has two options:
+
+- `config`: the 3proxy configuration file (default `/etc/3proxy.cfg`,
+  installed readable by root only).
+- `mptcp`: `1` starts 3proxy through `mptcpize` (package `mptcpize`) when
+  `/usr/bin/mptcpize` is installed; without it 3proxy starts as usual.
+
+3proxy runs under procd and logs its stderr to the system log.
 
 mbedTLS backend
 ---

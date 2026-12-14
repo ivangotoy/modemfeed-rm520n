@@ -25,8 +25,8 @@ All setting stored in `/etc/config/qemu-vms`
 |`vnc_port`|	integer	|VNC-port if `display_type=vnc` |	–
 |`vnc_listen`|	string	|VNC listen address |	127.0.0.1
 |`vnc_password_file`|	string	|file (mode 0600) holding the VNC password without a trailing newline; QEMU reads it on every start |	–
-|`pci_passthrough`|	list|	list pci devices passthrough|	–|
-|`usb_passthrough`|	list|	list usb devices passthrough|	–|
+|`pci_passthrough`|	list|	names of `pci-passthrough` sections|	–|
+|`usb_passthrough`|	list|	names of `usb-passthrough` sections|	–|
 |`network`|	list|	attached virtual network adapters | - |
 |`custom_arg`|	list|	Addional QEMU cmd args |	–|
 
@@ -64,7 +64,7 @@ config network 'example_lan'
 ```
 #
 
-#### `config pci_passthrough` — Passthrough PCI devices
+#### `config pci-passthrough` — Passthrough PCI devices
 |Option	| Type | Desc |
 |----------|-------|-------|
 |`pci_id`**|string|device BDF-addres| 
@@ -79,7 +79,7 @@ config pci-passthrough 'pci_example'
  ```
 #
 
- #### `config usb_passthrough` — Passthrough USB devices
+ #### `config usb-passthrough` — Passthrough USB devices
 
 |Option	| Type | Desc |
 |----------|-------|-------|
@@ -89,7 +89,7 @@ config pci-passthrough 'pci_example'
 ##### Example
 
 ```uci
-config usb_passthrough 'usb_example'
+config usb-passthrough 'usb_example'
     option vendor_id '0bda'
     option product_id 'c811'
  ```

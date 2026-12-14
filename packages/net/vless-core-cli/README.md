@@ -5,7 +5,8 @@ a standalone C client that connects to a VLESS, Trojan, VMess, Shadowsocks or SO
 and exposes a local SOCKS5 proxy.
 
 Compared to Go-based cores it is very small and depends only on `libopenssl`,
-which makes it suitable for devices with small flash and RAM.
+`zlib`, `libbrotli` and `libzstd` (plus `libatomic` on 32-bit arm, mips
+and powerpc), which makes it suitable for devices with small flash and RAM.
 
 Supported upstreams:
 
@@ -185,6 +186,6 @@ ML-KEM based features (VLESS Encryption, the X25519MLKEM768 key share) need Open
 
 Tested: OpenWrt SDK, musl x86-64, OpenSSL 3.5.9.
 
-## ToDo
+## LuCI
 
-- `luci-app-vless-core` — LuCI web interface (someday).
+The package `luci-app-vless-core` of this feed is the LuCI web interface.

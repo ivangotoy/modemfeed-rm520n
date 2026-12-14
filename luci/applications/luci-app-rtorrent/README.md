@@ -11,39 +11,34 @@ rTorrent client for OpenWrt's LuCI web interface
 - Detailed peer listing
 - Completely LuCI based interface
 - OpenWrt device independent (written in lua)
-- Opkg package manager support
 - RSS feed downloader (automatically download torrents that match the specified criteria)
 
 ## Screenshots
 [luci-app-rtorrent 0.1.3](https://github.com/wolandmaster/luci-app-rtorrent/wiki/Screenshots)
 
-## Install instructions
-(for Openwrt 15.05.1 Chaos Calmer)
+## Install
 
-### Install rtorrent-rpc
+The package is part of this feed and depends on `rtorrent-rpc`, `screen`,
+`luaexpat`, `luasocket` and `luasec`. It ships:
+
+- `/etc/rtorrent.conf`: the rTorrent configuration the init script imports.
+  It opens the SCGI socket `/var/run/rtorrent.sock` that the LuCI pages use
+  and runs the RSS downloader every 300 s. Set `directory` and `session`
+  in it before the first start.
+- `/etc/init.d/rtorrent`: starts rtorrent in a screen session with that
+  configuration.
+
 ```
-opkg update
-opkg install rtorrent-rpc
+apk add luci-app-rtorrent        # or: opkg install luci-app-rtorrent
+vi /etc/rtorrent.conf            # set directory and session
+/etc/init.d/rtorrent enable
+/etc/init.d/rtorrent start
 ```
-(Note: If you going to install rtorrent-rpc to an own [opkg destination](https://wiki.openwrt.org/doc/techref/opkg#installation_destinations) then you have to install libopenssl to the root destination before)
 
-### Create rTorrent config file
+Downloading torrent files from https URLs (Add, RSS) uses `/usr/bin/wget`,
+which needs https support (OpenWrt's uclient-fetch provides it).
 
-#### Minimal _/root/.rtorrent.rc_ file:
-```
-directory = /path/to/downloads/
-session = /path/to/session/
-
-system.umask.set = 0077
-scgi_local = /var/run/rtorrent.sock
-system.umask.set = 0022
-
-schedule = rss_downloader,300,300,"execute=/usr/lib/lua/rss_downloader.lua"
-```
-#### Sample _/root/.rtorrent.rc_ file:
-http://pissedoffadmins.com/os/linux/sample-rtorrent-rc-file.html
-
-#### Recommended kernel parameters to avoid low memory issues:
+### Recommended kernel parameters to avoid low memory issues
 ```
 cat /etc/sysctl.conf
 ...
@@ -53,62 +48,6 @@ vm.vfs_cache_pressure=200
 vm.min_free_kbytes=4096
 vm.overcommit_memory=2
 vm.overcommit_ratio=60
-```
-
-### Create init.d script (optional)
-
-#### Install screen
-```
-opkg install screen
-```
-
-#### Create _/etc/init.d/rtorrent_ script
-```
-#!/bin/sh /etc/rc.common
-
-START=99
-STOP=99
-
-SCREEN=/usr/sbin/screen
-PROG=/usr/bin/rtorrent
-
-start() {
-  sleep 3
-  $SCREEN -dm -t rtorrent nice -19 $PROG
-}
-
-stop() {
-  killall rtorrent
-}
-```
-
-#### Start rtorrent
-```
-chmod +x /etc/init.d/rtorrent
-/etc/init.d/rtorrent enable
-/etc/init.d/rtorrent start
-```
-
-### Install wget
-(the wget in busybox does not support https)
-```
-opkg install ca-certificates
-opkg install wget
-ln -sf $(which wget-ssl) /usr/bin/wget
-```
-
-### Install luci-app-rtorrent
-```
-wget -nv https://github.com/wolandmaster/luci-app-rtorrent/releases/download/latest/e1a1ba8004c4220f -O /etc/opkg/keys/e1a1ba8004c4220f
-echo 'src/gz luci_app_rtorrent https://github.com/wolandmaster/luci-app-rtorrent/releases/download/latest' >> /etc/opkg.conf
-opkg update
-opkg install luci-app-rtorrent
-```
-
-### Upgrade already installed version
-```
-opkg update
-opkg upgrade luci-app-rtorrent
 ```
 
 ### References
