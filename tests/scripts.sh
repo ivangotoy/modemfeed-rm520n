@@ -1048,19 +1048,22 @@ for a in "$@"; do
 	text=*TelegramBot\ started*) ;;
 	text=*) n=$(ls "$STUB_LOG".tgtext.* 2> /dev/null | grep -c .); printf '%s' "${a#text=}" > "$STUB_LOG.tgtext.$((n + 1))"
 		echo "${md:-plain}" > "$STUB_LOG.tgmode.$((n + 1))"
-		ls -l "$TG_REPLY_DIR"/reply.* 2> /dev/null | sed 's/^\(..........\).*/\1/' >> "$STUB_LOG.tgfmode" ;;
+		ls -l "$TG_REPLY_DIR"/reply.* 2> /dev/null | sed 's/^\(..........\).*/\1/' >> "$STUB_LOG.tgfmode"
+		[ -n "${TG_429:-}" ] && [ ! -f "$STUB_LOG.429" ] && : > "$STUB_LOG.429" && r429=1 ;;
 	esac
 done
-if [ -n "${TG_REJECT:-}" ] && [ -n "$md" ]; then echo '{"ok":false,"error_code":400}'; else echo '{"ok":true}'; fi
+if [ -n "${r429:-}" ]; then
+	echo '{"ok":false,"error_code":429,"description":"Too Many Requests: retry after '"$TG_429"'","parameters":{"retry_after":'"$TG_429"'}}'
+elif [ -n "${TG_REJECT:-}" ] && [ -n "$md" ]; then echo '{"ok":false,"error_code":400}'; else echo '{"ok":true}'; fi
 END
 chmod 755 "$WORK/bin3l/curl"
-tg_long() { # PLUGIN_OUTPUT_FILE [TG_REJECT]
-	rm -f "$WORK"/log.tgtext.* "$WORK"/log.tgmode.* "$WORK/log.tgfmode"
+tg_long() { # PLUGIN_OUTPUT_FILE [TG_REJECT [TG_429]]
+	rm -f "$WORK"/log.tgtext.* "$WORK"/log.tgmode.* "$WORK/log.tgfmode" "$WORK/log.429"
 	printf '#!/bin/sh\ncat "%s"\n' "$1" > "$WORK/plugins/longout.sh"
 	chmod 755 "$WORK/plugins/longout.sh"
 	: > "$WORK/log"
 	env -i PATH="$WORK/bin3l:$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" TG_FROM=1000 TG_TEXT=/longout \
-		TG_REJECT="${2:-}" TG_REPLY_DIR="$WORK/tmp/telegrambot" "$SH" "$WORK/telegrambot" > /dev/null 2> "$WORK/err"
+		TG_REJECT="${2:-}" TG_429="${3:-}" TG_REPLY_DIR="$WORK/tmp/telegrambot" "$SH" "$WORK/telegrambot" > /dev/null 2> "$WORK/err"
 }
 # characters of a file: UTF-8 bytes that do not continue a character
 tg_chars() { LC_ALL=C tr -d '\200-\277' < "$1" | wc -c | tr -d ' '; }
@@ -1096,6 +1099,16 @@ printf 'a_b *c\n' > "$WORK/long3"
 tg_long "$WORK/long3" 1
 ok "refused Markdown sent again as plain text" "$(cat "$WORK"/log.tgmode.* | tr '\n' ' ')|$(cat "$WORK"/log.tgtext.2 2> /dev/null)" "1 plain |a_b *c"
 ok "reply parts left in /tmp" "$(ls "$WORK/tmp/telegrambot" | grep -c '^reply')" 0
+# parts go out 1 s apart (one sleep 1 between two parts; the poll loop of
+# the copy adds one more), not as one burst that Telegram answers with 429
+tg_long "$WORK/long1"
+ok "pauses between 3 parts" "$(grep -c '^sleep 1$' "$WORK/log")" 3
+# a rate limit answer (429) is waited out as it asks and the same text is
+# sent again as Markdown, not at once as plain text; retry_after is capped
+tg_long "$WORK/long3" "" 3
+ok "429: wait|modes|texts" "$(grep -c '^sleep 3$' "$WORK/log")|$(cat "$WORK"/log.tgmode.* | tr '\n' ' ')|$(cat "$WORK"/log.tgtext.2 2> /dev/null)" "1|1 1 |a_b *c"
+tg_long "$WORK/long3" "" 600
+ok "429 retry_after 600 waits 60" "$(grep -c '^sleep 60$' "$WORK/log")|$(grep -c '^sleep 600$' "$WORK/log")" "1|0"
 # init.d (procd): start_service/stop_service/service_triggers run with stub
 # procd_* functions, uci (stub) and pgrep/kill logged. /var/run relocated.
 new_case telegrambot-procd

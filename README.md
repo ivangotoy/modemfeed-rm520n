@@ -269,8 +269,10 @@ C compiler; they are skipped without them.
     characters in a ``` block and a line of 5000 Cyrillic characters, and
     checks that they arrive in parts of at most 4096 characters (each part
     a closed block, no character cut), that a reply of 60000 characters
-    stops after 10 messages with a "truncated" line, and that a reply
-    Telegram refuses as Markdown is sent again as plain text.
+    stops after 10 messages with a "truncated" line, that parts go out 1 s
+    apart, that a rate limit answer (429) is waited out for its retry_after
+    (at most 60 s) and the part sent again, and that a reply Telegram
+    refuses as Markdown is sent again as plain text.
   - The telegrambot-opkg-apk case runs the /opkg plugin with only apk
     installed: each command calls its apk counterpart and run-upgrade is
     refused. With stub apk and opkg that fail, install and remove report

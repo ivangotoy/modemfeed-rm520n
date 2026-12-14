@@ -39,7 +39,10 @@ Any other executable `<name>.sh` in the plugins directory answers
 
 A reply longer than 4096 characters (the Telegram limit of one message)
 arrives in several messages, at most 10: the 10th ends with
-"... output truncated after 10 messages" and the rest is not sent. A reply Telegram refuses as Markdown is sent
+"... output truncated after 10 messages" and the rest is not sent. The
+messages go out 1 s apart; when Telegram answers a rate limit (429), the
+bot waits the time it asks for (at most 60 s) and sends the message again,
+up to 3 tries. A reply Telegram refuses as Markdown is sent
 again as plain text.
 
 ## Installation

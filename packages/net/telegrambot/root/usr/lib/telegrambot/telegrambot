@@ -152,15 +152,32 @@ split_reply() {
 }
 
 # tg_reply ORIGIN MSG_ID TEXT: send TEXT, as a reply to MSG_ID unless it is
-# empty; a text Telegram refuses as Markdown (an unpaired "*" or "_" in a
-# command output) is sent again as plain text; the status is curl's
+# empty. A rate limit answer (429) is waited out as it asks (retry_after,
+# at most 60 s) and the text sent again, up to 3 tries; a text Telegram
+# refuses as Markdown (an unpaired "*" or "_" in a command output) is sent
+# again as plain text; the status is curl's
 tg_reply() {
-	local answer rc
-	answer=$(tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
-		-d chat_id=$1 -d parse_mode=Markdown --data-urlencode text="$3")
-	rc=$?
-	printf '%s\n' "$answer" > "$log_file"
+	local answer rc pause try=1
+	while :; do
+		answer=$(tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
+			-d chat_id=$1 -d parse_mode=Markdown --data-urlencode text="$3")
+		rc=$?
+		printf '%s\n' "$answer" > "$log_file"
+		case "$answer" in
+		*'"error_code":429'*) [ $try -lt 3 ] || break ;;
+		*) break ;;
+		esac
+		pause=$(printf '%s\n' "$answer" | sed -n 's/.*"retry_after":\([0-9][0-9]*\).*/\1/p')
+		case "$pause" in
+		''|0) pause=1 ;;
+		?|??) [ "$pause" -le 60 ] || pause=60 ;;
+		*) pause=60 ;;
+		esac
+		sleep $pause
+		try=$((try + 1))
+	done
 	case "$answer" in
+	*'"error_code":429'*) ;;
 	*'"ok":false'*)
 		tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
 			-d chat_id=$1 --data-urlencode text="$3" > "$log_file" 2>&1
@@ -171,7 +188,8 @@ tg_reply() {
 }
 
 # reply_to_msg MSG_ID ORIGIN TEXT: a long text goes out in several messages,
-# the first one a reply to MSG_ID; the status is 1 when a send failed
+# the first one a reply to MSG_ID, 1 s apart (the Bot API limit of about
+# one message per second in a chat); the status is 1 when a send failed
 reply_to_msg () {
 	local msg_id=$1
 	local origin=$2
@@ -180,6 +198,7 @@ reply_to_msg () {
 	split_reply "$text"
 	for f in "$reply_dir"/reply.*; do
 		[ -f "$f" ] || continue
+		[ "$f" = "$reply_dir/reply.001" ] || sleep 1
 		tg_reply "$origin" "$msg_id" "$(cat "$f")" || rc=1
 		msg_id=
 	done
