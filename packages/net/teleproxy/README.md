@@ -18,6 +18,7 @@ config teleproxy 'default'
   option extra '--extra args'   # exta args to run teleproxy. See "teleproxy --help".
 ```
 
-The service runs under procd: `uci commit teleproxy` restarts it with the
-new configuration, and `/etc/init.d/teleproxy stop` stops only the
-instance procd started.
+The service runs under procd: a configuration change saved and applied
+in LuCI, or `uci commit teleproxy` followed by `reload_config`, restarts
+it, and `/etc/init.d/teleproxy stop` stops only the instance procd
+started. A package upgrade stops the running daemon first.

@@ -1451,6 +1451,21 @@ tp_start
 ok "direct 0 without relay: --direct|errors" "$(grep -c -e ' --direct$' "$WORK/log")|$(cat "$WORK/log.err")" "1|"
 sed -i.bak -e '/^teleproxy.default.direct=/d' "$WORK/uci"
 echo 'teleproxy.default.direct=1' >> "$WORK/uci"
+# package upgrade: the preinst stops the daemon through the init script
+# still installed (an upgrade runs no prerm of the old package); nothing
+# when building an image (IPKG_INSTROOT) or on a first install
+sed -n '/^define Package\/$(PKG_NAME)\/preinst$/,/^endef$/p' "$TOP/packages/net/teleproxy/Makefile" | sed -e '1d' -e '$d' -e 's/\$\$/$/g' \
+	-e "s#/etc/init.d/teleproxy#$WORK/bin6/tpinit-old#g" > "$WORK/tppreinst"
+printf '#!/bin/sh\necho "init $*" >> "$STUB_LOG"\n' > "$WORK/bin6/tpinit-old"
+chmod 755 "$WORK/bin6/tpinit-old"
+tp_preinst() { : > "$WORK/log"; env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" ${1:+IPKG_INSTROOT=$1} "$SH" "$WORK/tppreinst"; echo "rc=$?" >> "$WORK/log"; }
+tp_preinst
+ok "preinst on the router" "$(cat "$WORK/log" | tr '\n' '|')" "init stop|rc=0|"
+tp_preinst "$WORK/root"
+ok "preinst in an image build" "$(cat "$WORK/log" | tr '\n' '|')" "rc=0|"
+chmod 644 "$WORK/bin6/tpinit-old"
+tp_preinst
+ok "preinst on a first install" "$(cat "$WORK/log" | tr '\n' '|')" "rc=0|"
 sed -i.bak -e '/auth_socks=/d' -e 's/^teleproxy.default.secret=.*/teleproxy.default.secret=0123456789abcdef0123456789abcdef/' "$WORK/uci"
 tp_start
 ok "plain secret and SOCKS without auth" "$(cat "$WORK/log.toml" 2> /dev/null)" '[[secret]]

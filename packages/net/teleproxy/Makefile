@@ -32,6 +32,15 @@ define Package/$(PKG_NAME)/conffiles
 /etc/config/$(PKG_NAME)
 endef
 
+# An upgrade runs the new package's scripts only. The init before procd
+# started teleproxy outside procd; its stop (killall) ends that daemon
+# here, before the new init starts the procd instance on the same port.
+define Package/$(PKG_NAME)/preinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || [ ! -x /etc/init.d/teleproxy ] || /etc/init.d/teleproxy stop
+exit 0
+endef
+
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/bin \
 			$(1)/usr/share \
