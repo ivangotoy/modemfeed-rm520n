@@ -55,6 +55,9 @@ config option):
 
 - The modeminfo view test polls the Network page without and then with an
   RSSI value (the RSSI progress bar keeps its inner div).
+  - It renders the Network and Hardware pages with an empty modem list and
+    with data that is not JSON: both show the "No modem data" hint, and
+    no hint with a modem.
   - It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
     (3GPP TS 38.104 global raster).
   - It checks the downlink frequency shown for an LTE band 31 and a UMTS

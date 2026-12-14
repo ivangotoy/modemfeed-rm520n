@@ -270,7 +270,34 @@ async function intervals() {
 	}
 }
 
+// An empty modem list (no modem section, a wrong port, qminfo missing)
+// renders a hint on the Network and Hardware pages instead of an empty page;
+// with a modem there is no hint. form stand-in: options rendered in order.
+function emptyPages() {
+	const { E, html } = require('./lib/luci-dom.js');
+	const HINT = 'No modem data: check the modem devices and their data port on the Setup page.';
+	class Map {
+		constructor() { this.opts = []; }
+		section() {
+			const opts = this.opts, add = () => { const o = {}; opts.push(o); return o; };
+			return { option: add, taboption: add, tab() {} };
+		}
+		render() { return this.opts.map(o => o.render ? html(o.render()) : '').join(''); }
+	}
+	for (const file of [ 'view/modem/main.js', 'view/modem/hw.js' ]) {
+		const view = load(file, {
+			L: L(), baseclass: {}, ui: {}, dom: {}, widgets: {}, fs: {}, poll: {}, uci: {},
+			form: { Map, TypedSection: {}, HiddenValue: {}, DummyValue: {} },
+			view: { extend: o => o }, E, _: s => s, document: {}
+		});
+		ok(file + ': hint for an empty modem list', view.render('{"modem": []}').indexOf(HINT) >= 0);
+		ok(file + ': hint for data that is not JSON', view.render('').indexOf(HINT) >= 0);
+		ok(file + ': no hint with a modem', view.render(JSON.stringify({ modem: [ MODEM ] })).indexOf(HINT) < 0);
+	}
+}
+
 (async function() {
+	emptyPages();
 	await indicator();
 	overview();
 	acl();

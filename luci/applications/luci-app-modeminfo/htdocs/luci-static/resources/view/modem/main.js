@@ -525,6 +525,15 @@ return view.extend({
 		const s = m.section(form.TypedSection, 'general', null);
 		s.anonymous = true;
 
+		// no modem in the data (no modem section, a wrong data port, qminfo
+		// missing): say so instead of a page with only its title
+		if (!json.modem.length) {
+			const o = s.option(form.DummyValue, '_nomodem');
+			o.render = () => E('div', { 'class': 'cbi-section' }, [
+				E('em', {}, [ _('No modem data: check the modem devices and their data port on the Setup page.') ])
+			]);
+		}
+
 		for (let i = 0; i < json.modem.length; i++) {
 			const idx      = i + 1;
 			const statusId = 'status' + i;
