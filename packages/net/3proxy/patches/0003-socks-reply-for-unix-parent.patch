@@ -13,10 +13,10 @@ allowed). Report 0.0.0.0:0 for any address which is not AF_INET/AF_INET6.
  1 file changed, 5 insertions(+)
 
 diff --git a/src/socks.c b/src/socks.c
-index 3eebb95..adfedc4 100644
+index 86d6937..debeca7 100644
 --- a/src/socks.c
 +++ b/src/socks.c
-@@ -293,6 +293,11 @@ CLEANRET:
+@@ -298,6 +298,11 @@ CLEANRET:
  		*SAPORT(&sin) = port;
  	    }
  	}    
