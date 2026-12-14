@@ -1239,6 +1239,18 @@ ok "lock after a failed check" "$(ls -A "$WORK/otatmp")" ""
 touch "$WORK/otatmp/update.lock"
 ota_check ok
 ok "lock after a check without an update" "$(ls -A "$WORK/otatmp" | grep -c update.lock)" 0
+# a check whose board is not in profiles.json says so (it printed nothing,
+# and LuCI showed "No updates available"); a listed board prints no such line
+{
+	echo 'BOARD=example,board'
+	echo 'jsonfilter() { echo other,board; }'
+	echo 'BASE_BOARD=$(jsonfilter)'
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^for b in [$]BASE_BOARD' '^done$'
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^# a check whose board is not' '^[[]'
+} > "$WORK/code"
+ok "board not in profiles.json" "$(env -i PATH="$WORK/bin" "$SH" -c '. "$0"' "$WORK/code" check 2>&1)" "No updates for this board: example,board"
+sed -i.bak 's/echo other,board/echo other,board example,board/; s/^	if \[ "\${b}" = "\${BOARD}" \]; then$/& FOUND=1; break/' "$WORK/code"
+ok "board in profiles.json: no such line" "$(env -i PATH="$WORK/bin" "$SH" -c '. "$0"' "$WORK/code" check 2>&1 | grep -c 'No updates for this board')" 0
 
 # ota.sh upgrade: the download result is the uclient-fetch exit status;
 # it was the status of the progress reader (always 0), and any file the

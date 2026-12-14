@@ -209,7 +209,11 @@ C compiler; they are skipped without them.
 - luci-app-ota:
   - The ota.sh check case runs two checks against a stub wget (the second
     sees the newer server files); a check that fails or finds no update
-    leaves no update lock.
+    leaves no update lock; a board not in profiles.json prints "No updates
+    for this board".
+  - The ota view test runs "Check for Updates" with stub check outputs: the
+    version block shows the reason ota.sh printed last, and "No updates
+    available" when it printed only its first line or set an update lock.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
 - openvpn: the openvpn-dns-down case runs 90-dns up and down with the uci

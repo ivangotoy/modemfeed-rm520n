@@ -22,8 +22,9 @@ const { E, html } = require('./lib/luci-dom.js');
 let modal = null;
 const deps = {
 	dom: {}, fs: {}, view: { extend: o => o },
-	ui: { showModal: (t, c) => { modal = c; }, hideModal: () => {} },
-	E, _: s => s
+	ui: { showModal: (t, c) => { modal = c; }, hideModal: () => {}, createHandlerFn: () => () => {} },
+	// nodes get a style object (the version block sets display and colour)
+	E: (...a) => Object.assign(E(...a), { style: {} }), _: s => s
 };
 const names = Object.keys(deps);
 const view = new Function(...names, fs.readFileSync(VIEW, 'utf8'))(...names.map(n => deps[n]));
@@ -43,5 +44,23 @@ ok('changelog is escaped', out.indexOf('<img') < 0);
 	ok('ACL read section grants no exec (' + execs.join(' ') + ')', execs.length === 0);
 }
 
-console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// "Check for Updates" with no update found shows the reason ota.sh check
+// printed last (it always showed "No updates available"); a check output of
+// only its first line, or an update lock, keeps that text.
+(async () => {
+	let stdout = '', lock = false;
+	deps.fs.exec = () => Promise.resolve({ code: 0, stdout });
+	deps.fs.stat = f => (lock && f === '/tmp/update.lock') ? Promise.resolve({}) : Promise.reject(new Error('no file'));
+	deps.fs.read = () => Promise.reject(new Error('no file'));
+	view.render('');
+	const check = async out => { stdout = out; await view.handleCheck(); return view.verAvailVal.textContent; };
+	ok('reason: server without files', await check('Check updates from https://example.com/latest\n\nUpdates not available from this server.\n')
+		=== 'Updates not available from this server.');
+	ok('reason: board not listed', await check('Check updates from https://example.com/latest\n\nNo updates for this board: example,board\n')
+		=== 'No updates for this board: example,board');
+	ok('only the first line: old text', await check('Check updates from https://example.com/latest\n\n') === 'No updates available');
+	lock = true;
+	ok('update lock without changelog: old text', await check('Please run script again for download and install update!\n') === 'No updates available');
+	console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+})();

@@ -105,11 +105,7 @@ case $1 in
 			exit 0
 		}
 
-		[ -f /tmp/profiles.json ] && {
-			fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt || rm -f /tmp/changelog.txt
-		} || {
-			echo "No updates for this board: $BOARD" && remove_files && exit 0
-		}
+		fetch ${URL_BASE}/changelog.txt /tmp/changelog.txt || rm -f /tmp/changelog.txt
 	;;
 esac
 
@@ -131,6 +127,7 @@ board_stuff(){
 # stuff
 for b in $BASE_BOARD; do
 	if [ "${b}" = "${BOARD}" ]; then
+		FOUND=1
 		FW_BOARD=$(echo $BOARD | sed -e 's/\,/_/')
 		[ -f /tmp/profiles.json ] && {
 			eval $(board_stuff)
@@ -235,5 +232,7 @@ for b in $BASE_BOARD; do
 		esac
 	fi
 done
+# a check whose board is not in profiles.json says so (LuCI shows the last line)
+[ "$1" = check ] && [ -z "$FOUND" ] && echo "No updates for this board: $BOARD"
 
 #rm -f /tmp/profiles.json /tmp/update.lock /tmp/changelog.txt

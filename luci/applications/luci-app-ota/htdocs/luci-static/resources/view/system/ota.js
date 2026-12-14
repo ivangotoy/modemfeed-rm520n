@@ -128,8 +128,9 @@ return view.extend({
         this.upgradeButton.disabled = true;
 
         return fs.exec('/usr/share/ota.sh', ['check'])
-            .then(function() {
-                return self.verifyCheckResult(self.verCurrentVal.textContent);
+            .then(function(res) {
+                return self.verifyCheckResult(self.verCurrentVal.textContent,
+                    self.checkReason(res && res.stdout));
             })
             .then(function(success) {
                 self.upgradeButton.disabled = !success;
@@ -141,7 +142,18 @@ return view.extend({
             });
     },
 
-    verifyCheckResult: function(currentVer) {
+    // The last line ota.sh check printed: why no update was found (server
+    // without files for this target, board not listed, unsupported platform,
+    // no local version). Empty when it printed only its first line.
+    checkReason: function(out) {
+        var lines = String(out || '').split('\n')
+            .map(function(l) { return l.trim(); })
+            .filter(function(l) { return l.length > 0; });
+        var last = lines.length ? lines[lines.length - 1] : '';
+        return /^Check updates from /.test(last) ? '' : last;
+    },
+
+    verifyCheckResult: function(currentVer, reason) {
         var self = this;
 
         return Promise.all([
@@ -177,7 +189,8 @@ return view.extend({
                 return true;
             }
 
-            self.updateVersionBlock(current, _('No updates available'), false);
+            // a check that set no update lock says why; otherwise the old text
+            self.updateVersionBlock(current, (!hasLock && reason) || _('No updates available'), false);
             return false;
         });
     },
