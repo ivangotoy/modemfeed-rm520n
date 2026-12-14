@@ -16,6 +16,10 @@ config interface 't2s'
 
 ```
 
+`username` and `password` are used by the `socks5`, `http`, `ssh` and
+`relay` proxies (`http` and `socks5` need both); `socks4` takes the
+username only.
+
 # How-to configure interface via LuCi
 build and install package luci-proto-tun2socks
 

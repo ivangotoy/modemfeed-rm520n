@@ -192,7 +192,14 @@ proto_t2s_setup(){
 		local u_user u_pass u_enc
 		u_user=$(t2s_urlenc "$username"); u_pass=$(t2s_urlenc "$password"); u_enc=$(t2s_urlenc "$encrypt")
 		case "$proxy" in
-			http) ARGS="--proxy ${proxy}://${host}" ;;
+			http)
+				# Proxy-Authorization Basic only with both (proxy/http/http.go)
+				[ "$username" -a "$password" ] && {
+					ARGS="--proxy ${proxy}://${u_user}:${u_pass}@${host}"
+				} || {
+					ARGS="--proxy ${proxy}://${host}"
+				}
+			;;
 			socks4)
 				[ "$username" ] && {
 					ARGS="--proxy ${proxy}://${u_user}@${host}"

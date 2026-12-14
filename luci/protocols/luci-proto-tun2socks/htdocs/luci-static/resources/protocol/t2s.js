@@ -64,11 +64,11 @@ return network.registerProtocol('t2s', {
 		o.depends({'socket': '1' , 'proxy': 'socks5' });
 
 		o = s.taboption('general', form.Flag, 'advanced', _('Autentification'), _('Authentification and encryption.'));
-		o.depends({'proxy': /socks4|socks5|relay|ss|ssh/ });
+		o.depends({'proxy': /http|socks4|socks5|relay|ss|ssh/ });
 		o.rmempty = true;
 
 		o = s.taboption('general', form.Value, 'username', _('Proxy USER'));
-		o.depends({'advanced': '1', 'proxy': /socks|ssh|relay/});
+		o.depends({'advanced': '1', 'proxy': /http|socks|ssh|relay/});
 
 		o = s.taboption('general', form.ListValue, 'encrypt', _('Encryption'));
 		o.value('none','none');
@@ -97,7 +97,7 @@ return network.registerProtocol('t2s', {
 
 		o = s.taboption('general', form.Value, 'password', _('Proxy Password'));
 		o.password = true;
-		o.depends({'advanced': '1', 'proxy': /socks5|relay|ssh|ss/ });
+		o.depends({'advanced': '1', 'proxy': /http|socks5|relay|ssh|ss/ });
 
 		o = s.taboption('general', form.FileUpload, 'ssh_key', _('SSH Key'));
 		o.root_directory = '/etc/tun2socks/keys';

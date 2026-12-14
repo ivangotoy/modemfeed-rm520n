@@ -308,7 +308,9 @@ C compiler; they are skipped without them.
   - The tun2socks-proto case also checks that ss without a password, ssh
     without key or password and an unknown proxy type start nothing, and
     that the ssh key file and passphrase are percent-encoded. A key login
-    puts the username in the URL unless the host already holds user@.
+    puts the username in the URL unless the host already holds user@. An
+    http proxy gets the percent-encoded username and password in the URL
+    when both are set.
   - The tun2socks-getaddr-prefix case runs getaddr of t2s.sh with a fixed
     rand() on /24 to /32 networks and checks that the /30 stays inside the
     network.

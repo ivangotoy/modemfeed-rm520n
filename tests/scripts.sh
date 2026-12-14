@@ -1484,6 +1484,13 @@ ok "ss: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "ss://aes-12
 T2S_base64enc=1 T2S_obfs_host=example.org t2s_setup ss 'a??>'
 ok "ss base64: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" \
 	'proxy: "ss://YWVzLTEyOC1nY206YT8_Pg@198.51.100.7:1080/?obfs=http;obfs-host=example.org"'
+# an HTTP proxy gets user and password in the URL (tun2socks sends them as
+# Proxy-Authorization Basic, proxy/http/http.go Parse); without a password
+# the URL has no user info
+T2S_username='u:1' t2s_setup http 'p@2'
+ok "http: YAML config with user and password" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "http://u%3A1:p%402@198.51.100.7:1080"'
+t2s_setup http ''
+ok "http without password: YAML config" "$(cat "$WORK/log.yaml" 2> /dev/null)" 'proxy: "http://198.51.100.7:1080"'
 # relay authenticates with the username, not the ss cipher name
 t2s_setup relay example-pass
 ok "relay: YAML user" "$(grep -c '"relay://exampleuser:example-pass@198.51.100.7:1080' "$WORK/log.yaml")" 1
