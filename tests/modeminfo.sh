@@ -593,6 +593,10 @@ for c in "5GNR 627264 n78" "5GNR 660000 n77" "5GNR 290000 n75" "5GNR 303500 n74"
 	ok "$1 $2" "$(awk -f "$C2B" "$1" "$2")" "$3"
 done
 ok "n18 row" "$(grep -c '"172000-175000:n18"' "$C2B")" 1
+# GSM ARFCN 955-1023 is E-GSM 900 (qminfo says EGSM900), not "DCS900" or
+# "DSC900"; the Network page table uses the same name
+ok "GSM 1000|512|1" "$(awk -f "$C2B" GSM 1000)|$(awk -f "$C2B" GSM 512)|$(awk -f "$C2B" GSM 1)" "EGSM900|DCS1800|GSM900"
+ok "main.js ARFCN 955-1023 band" "$(grep -A1 'rfcn >= 955   && rfcn <= 1023' "$MAINJS" | grep -o "band: '[A-Z0-9]*'")" "band: 'EGSM900'"
 # n260, 37-40 GHz: 2229166-2279165 (the last channel is 2279165, not 2279166)
 ok "n260 row" "$(grep -c '"2229166-2279165:n260"' "$C2B")" 1
 

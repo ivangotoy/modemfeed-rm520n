@@ -61,7 +61,8 @@ BEGIN {
     # Other Bands (GSM/UMTS ARFCN/UARFCN)
     other_bands[0] = "1-124:GSM900"
     other_bands[1] = "512-885:DCS1800"
-    other_bands[2] = "955-1023:DCS900"
+    # ARFCN 955-1023 is the extension of GSM 900 (E-GSM), not a DCS band
+    other_bands[2] = "955-1023:EGSM900"
     other_bands[3] = "2937-3088:UMTS900"
     other_bands[4] = "10562-10838:IMT2100"
 

@@ -159,7 +159,7 @@ const NON_LTE_BANDS = [
 	},
 	{
 		condition: rfcn => rfcn >= 955   && rfcn <= 1023,
-		calc:      rfcn => ({ frul: 890,  ulfreq: 890 + ((rfcn - 1024) / 5),        dlfreq: (890 + ((rfcn - 1024) / 5)) + 45, band: 'DSC900' }),
+		calc:      rfcn => ({ frul: 890,  ulfreq: 890 + ((rfcn - 1024) / 5),        dlfreq: (890 + ((rfcn - 1024) / 5)) + 45, band: 'EGSM900' }),
 	},
 	{
 		condition: rfcn => rfcn >= 512   && rfcn <= 885,

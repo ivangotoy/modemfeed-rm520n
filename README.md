@@ -117,7 +117,8 @@ scripts (`tests/modeminfo.sh`):
   B42, B66, B71, n18, n20, n71, n257 and n258 against the 3GPP downlink
   ranges, that its NR rows are the NR_BANDS rows of the modeminfo
   Network page (main.js) in the same order, and that the first matching
-  row wins in every awk (NR-ARFCN 428000 is n1).
+  row wins in every awk (NR-ARFCN 428000 is n1). GSM ARFCN 955-1023 is
+  EGSM900 in ch_to_band and on the Network page.
 
 Tests of other packages' scripts with stub commands (`tests/scripts.sh`).
 Its Lua cases, among them the rtorrent LuCI page tests with stub LuCI
