@@ -3636,6 +3636,22 @@ ok "plain http or git source URLs" "$(grep -n -E '^PKG_SOURCE_URL[:?]?=.*(http|g
 # luci-theme-routerich menu: the li of an active menu entry without a
 # submenu got the class "null active" (slideClass was null for it). The
 # main menu is rendered in node with stand-ins (skipped without node).
+# luci-app-mwan3-ledhelper-nft led.js: the mwan3 interfaces offered are
+# read from /etc/config/mwan3; a section name in double quotes or without
+# quotes (both valid uci syntax) was not found
+new_case mwan3-led-interfaces
+if command -v node > /dev/null 2>&1; then
+	ok "interfaces" "$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const conf = "config globals \x27globals\x27\nconfig interface \x27wan\x27\n\toption enabled \x271\x27\nconfig interface \"wanb\"\nconfig  interface\twan6\nconfig member \x27wan_m1\x27\n";
+		const deps = { view: { extend: o => o }, form: {}, fs: { read: () => Promise.resolve(conf) }, rpc: { declare: () => () => Promise.resolve({}) }, uci: {}, ui: {}, _: s => s, E: () => ({}) };
+		const v = new Function(...Object.keys(deps), src)(...Object.values(deps));
+		v.load().then(d => console.log(d[1].join("|")));
+	' "$TOP/luci/applications/luci-app-mwan3-ledhelper-nft/htdocs/luci-static/resources/view/mwan3/network/led.js")" "wan|wanb|wan6"
+else
+	echo "SKIP mwan3-led-interfaces: no node"
+fi
+
 new_case routerich-menu-class
 if command -v node > /dev/null 2>&1; then
 	ok "li classes" "$(node -e '

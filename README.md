@@ -398,6 +398,9 @@ C compiler; they are skipped without them.
   compiler).
 - mwan3-autobalancer: the mwan3-autobalancer-reload case checks the procd
   file param that makes a config change restart the daemon.
+- luci-app-mwan3-ledhelper-nft: the mwan3-led-interfaces case (node)
+  checks that the LED page finds mwan3 interfaces written with single
+  quotes, double quotes or none.
 - nat64: the nat64-icmpv6-checksum case checks that the ICMPv6 checksum of
   a translated packet uses csum_ipv6_magic and that no patch sums the
   sk_buff itself.

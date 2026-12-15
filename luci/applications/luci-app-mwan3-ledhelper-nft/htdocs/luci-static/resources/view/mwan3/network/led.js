@@ -29,9 +29,10 @@ return view.extend({
                 var lines = mwan3Config.split('\n');
                 for (var i = 0; i < lines.length; i++) {
                     var line = lines[i].trim();
-                    var match = line.match(/^config interface '([^']+)'/);
+                    // uci writes 'name'; "name" and a bare name are valid too
+                    var match = line.match(/^config\s+interface\s+(['"]?)([^'"\s]+)\1(\s|$)/);
                     if (match) {
-                        mwan3Interfaces.push(match[1]);
+                        mwan3Interfaces.push(match[2]);
                     }
                 }
             }
