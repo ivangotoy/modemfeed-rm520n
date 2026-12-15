@@ -2004,14 +2004,16 @@ ok "durations" "$(cat "$WORK/out")" "5s|1m 1s|1h<br />30m 0s|2h<br />2m 2s|1d<br
 new_case rtorrent-cookies
 {
 	echo 'for _, m in ipairs({"socket.http", "ssl.https", "ssl", "ltn12", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
-	echo 'package.preload["nixio.fs"] = function() return { readfile = function() return "# cookies\nmy-tracker.example.com\tFALSE\t/\tFALSE\t4000000000\ta\t1\n.example.org\tTRUE\t/x\tTRUE\t4000000000\tb\t2\n" end } end'
+	echo 'package.preload["nixio.fs"] = function() return { readfile = function() return "# cookies\nmy-tracker.example.com\tFALSE\t/\tFALSE\t4000000000\ta\t1\n   \n  # indented comment\n.example.org\tTRUE\t/x\tTRUE\t4000000000\tb\t2\nempty.example.net\tFALSE\t/\tFALSE\t4000000000\tc\t\n" end } end'
 	echo "package.preload['luci.model.cbi.rtorrent.string'] = assert(loadfile('$RTC/string.lua'))"
 	echo "package.preload['luci.model.cbi.rtorrent.common'] = assert(loadfile('$RTC/common.lua'))"
 	echo 'local common = require "luci.model.cbi.rtorrent.common"'
-	echo 'for _, u in ipairs({ "http://my-tracker.example.com/announce", "https://t.example.org/x/a", "https://t.exampleXorg/x/a", "http://t.example.org/x/a" }) do io.write(common.get_cookies(u), "|") end'
+	echo 'for _, u in ipairs({ "http://my-tracker.example.com/announce", "https://t.example.org/x/a", "https://t.exampleXorg/x/a", "http://t.example.org/x/a", "http://empty.example.net/" }) do io.write(common.get_cookies(u), "|") end'
 } > "$WORK/rtk.lua"
 lua_run "$WORK/rtk.lua"
-ok "cookies by domain and path" "$(cat "$WORK/out")" "a=1|b=2|||"
+# a blank line, an indented comment and a cookie with an empty value are
+# read without a Lua error (it failed every Add torrent by URL and RSS)
+ok "cookies by domain and path" "$(cat "$WORK/out")" "a=1|b=2|||c=|"
 
 # luci-app-rtorrent pages: torrent and file names come from the .torrent
 # (or the swarm, for magnet links) and go into raw HTML: the name column
