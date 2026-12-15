@@ -163,6 +163,8 @@ C compiler; they are skipped without them.
     modem reply by the received message.
   - The geoip-range-check case checks that the range check of the -d CSV
     input of maxminddb-dump-country has no dead address family test.
+  - The qminfo-json-mode case checks that the "5G NR" of the serving
+    system is "5GNR" in the qminfo JSON.
 - Code compiled with the C compiler (skipped without one):
   - The qminfo-bands case compiles the qminfo band tables.
   - The geoip-sort-ranges case compiles the sort and merge code that

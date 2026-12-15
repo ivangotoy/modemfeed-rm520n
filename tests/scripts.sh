@@ -2481,6 +2481,12 @@ Q=packages/utils/qminfo/src/qminfo.c
 fn_body "$TOP/$Q" on_signal_info > "$WORK/sig"
 ok "NR RSRP/RSRQ stored" "$(grep -E '^ +info\.(nr_rsrp|nr_rsrq|rsrq) +=.*nr_rsr' "$WORK/sig" | tr -s ' ' | tr '\n' '|')" " info.nr_rsrp = nr_rsrp > -32700 ? nr_rsrp * 10 : nr_rsrp;| info.nr_rsrq = nr_rsrq > -32700 ? nr_rsrq * 10 : nr_rsrq;| info.rsrq = (gint8)nr_rsrq;|"
 
+# qminfo JSON mode: a 5G SA cell whose system info set no nr_sa (only the
+# serving system said "5G NR") is "5GNR" as well; "5G NR" matched neither
+# ch_to_band nor the LuCI pages (no band, no NR rows)
+new_case qminfo-json-mode
+ok "5G NR of the serving system" "$(awk '/const char \*json_mode_str;/ { on = 1 } on && /json_mode_str = "5GNR";/ { print prev; exit } on { prev = $0 }' "$TOP/packages/utils/qminfo/src/qminfo.c" | tr -s ' ')" " else if (info.nr_sa || strcmp(info.mode, \"5G NR\") == 0)"
+
 # qminfo on_model: the QMI model counts as known (without the USB
 # manufacturer/product, e.g. a PCIe modem, on_manufacturer overwrote it)
 new_case qminfo-qmi-model

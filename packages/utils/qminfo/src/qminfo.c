@@ -352,7 +352,9 @@ static void emit_results(void)
     const char *json_mode_str;
     if (info.nr_nsa && !info.dcnr_restricted)
         json_mode_str = "LTE+NR";
-    else if (info.nr_sa)
+    /* the serving system's "5G NR" (radio_to_mode, text output) is "5GNR"
+       in the JSON, as modeminfo's ch_to_band and the LuCI pages expect */
+    else if (info.nr_sa || strcmp(info.mode, "5G NR") == 0)
         json_mode_str = "5GNR";
     else
         json_mode_str = info.mode[0] ? info.mode : "";
