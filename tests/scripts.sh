@@ -2941,7 +2941,9 @@ ok "vnc_listen default 127.0.0.1" "$(grep -c '^	config_get vnc_listen "$cfg" vnc
 new_case qemu-vms-start-running
 sed -n '/^host_log()/,/^release_pci()/p' "$TOP/packages/utils/qemu-vms/root/etc/init.d/qemu-vms" | sed '$d' > "$WORK/qvinit.sh"
 mkdir -p "$WORK/qvs"
-printf '%s\n' '#!/bin/sh' 'sleep 30' > "$WORK/qvs/qemu-system-x86_64"
+# the stand-in ends its own sleep on TERM: a sleep left behind outlived the
+# test run and kept its open files (the caller's lock) for 30 s
+printf '%s\n' '#!/bin/sh' "trap 'kill \$! 2> /dev/null; exit 0' TERM" 'sleep 30 &' 'wait' > "$WORK/qvs/qemu-system-x86_64"
 "$SH" "$WORK/qvs/qemu-system-x86_64" &
 qpid=$!
 echo "$qpid" > "$WORK/qvs/vm1.pid"
