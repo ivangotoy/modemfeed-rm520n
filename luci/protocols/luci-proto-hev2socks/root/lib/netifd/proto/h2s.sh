@@ -150,6 +150,15 @@ proto_h2s_setup() {
 			;;
 	esac
 
+	# checked here, not inside the config writer: an "exit 1" there ended
+	# the handler without an error and left a partial config
+	case "$mark" in
+		*[!0-9]*)
+			proto_notify_error "$interface" INVALID_MARK
+			return 1
+			;;
+	esac
+
 	[ -n "$mtu" ] || mtu=8500
 	case "$mtu" in
 		*[!0-9]*|"")
@@ -245,11 +254,6 @@ EOF
 		fi
 
 		if [ -n "$mark" ]; then
-			case "$mark" in
-				*[!0-9]*)
-					exit 1
-					;;
-			esac
 			printf '  mark: %s\n' "$mark"
 		fi
 

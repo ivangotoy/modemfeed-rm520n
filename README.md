@@ -302,7 +302,8 @@ C compiler; they are skipped without them.
     mode, which h2s.sh refuses.
   - The h2s-unix-socket case runs the h2s proto setup and checks that a
     username without a password, or a password without a username, is
-    refused.
+    refused, and that a mark that is not a number is reported as
+    INVALID_MARK without a config file.
 - telegrambot:
   - The telegrambot-daemon case runs the daemon with a stub Bot API and
     checks among others that a command, an answer without "ok" and a

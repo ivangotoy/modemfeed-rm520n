@@ -2768,6 +2768,12 @@ ok "username without password refused" "$(grep -v '^uci ' "$WORK/log" | head -1)
 : > "$WORK/log"
 h2s_setup H2S_server=192.0.2.1 H2S_port=1080 H2S_password=secret
 ok "password without username refused" "$(grep -v '^uci ' "$WORK/log" | head -1)" "error h2s0 INVALID_AUTH"
+# a mark that is not a number is an error of the interface (an exit inside
+# the config writer ended the handler silently and left a partial config)
+: > "$WORK/log"
+rm -f "$WORK/h2srun/"*/* 2> /dev/null
+h2s_setup H2S_server=192.0.2.1 H2S_port=1080 H2S_mark=0x1
+ok "mark not a number: error|config files" "$(grep -v '^uci ' "$WORK/log" | head -1)|$(find "$WORK/h2srun" -type f | grep -c .)" "error h2s0 INVALID_MARK|0"
 
 # luci-theme-dashboard ACL: the dashboard reads only /proc/net/arp; a
 # /proc/*/net/arp grant also let the session read the ARP table of every
