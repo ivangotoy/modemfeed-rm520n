@@ -1125,6 +1125,29 @@ tg_long "$WORK/long3" "" 3
 ok "429: wait|modes|texts" "$(grep -c '^sleep 3$' "$WORK/log")|$(cat "$WORK"/log.tgmode.* | tr '\n' ' ')|$(cat "$WORK"/log.tgtext.2 2> /dev/null)" "1|1 1 |a_b *c"
 tg_long "$WORK/long3" "" 600
 ok "429 retry_after 600 waits 60" "$(grep -c '^sleep 60$' "$WORK/log")|$(grep -c '^sleep 600$' "$WORK/log")" "1|0"
+# /reboot after 180 s of uptime reboots also when the confirmation cannot
+# be sent (it was chained after the reply, and a failed reply answered
+# "Command not accepted" instead); before 180 s it never reboots
+CASE=telegrambot-reboot
+mkdir -p "$WORK/bin3r"
+cat > "$WORK/bin3r/curl" << 'END'
+#!/bin/sh
+case "$(cat)" in *sendMessage*) echo "send $*" >> "$STUB_LOG"; exit 7 ;; esac
+echo '{"ok":true}'
+END
+printf '#!/bin/sh\necho "reboot $*" >> "$STUB_LOG"\n' > "$WORK/bin3r/reboot"
+printf '#!/bin/sh\necho "touch $*" >> "$STUB_LOG"\n' > "$WORK/bin3r/touch"
+chmod 755 "$WORK/bin3r/curl" "$WORK/bin3r/reboot" "$WORK/bin3r/touch"
+sed "s#/proc/uptime#$WORK/uptime#" "$WORK/telegrambot" > "$WORK/telegrambot-rb"
+tg_reboot() { # UPTIME
+	echo "$1 100.00" > "$WORK/uptime"
+	: > "$WORK/log"
+	env -i PATH="$WORK/bin3r:$WORK/bin3:$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" TG_FROM=1000 TG_TEXT=/reboot \
+		"$SH" "$WORK/telegrambot-rb" > /dev/null 2> "$WORK/err"
+	echo "$(grep -c '^reboot' "$WORK/log")|$(grep -c 'Command not accepted' "$WORK/log")"
+}
+ok "Telegram out of reach, uptime 500 s: reboots|not accepted" "$(tg_reboot 500.00)" "1|0"
+ok "uptime 100 s: reboots|not accepted" "$(tg_reboot 100.00)" "0|1"
 # tg_reply: when the 3rd try is still answered with 429 the text was not
 # sent: the status says so (it was curl's 0) and no plain text resend
 # follows the last 429

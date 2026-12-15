@@ -297,6 +297,8 @@ C compiler; they are skipped without them.
     apart, that a rate limit answer (429) is waited out for its retry_after
     (at most 60 s) and the part sent again, and that a reply Telegram
     refuses as Markdown is sent again as plain text.
+  - The telegrambot-reboot case runs /reboot with the Bot API out of reach:
+    after 180 s of uptime the device reboots anyway, before it never does.
   - The telegrambot-429-status case checks that a text still refused with
     429 after the 3rd try returns status 1 and is not sent again as plain
     text.
