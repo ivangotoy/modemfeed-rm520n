@@ -520,6 +520,9 @@ return view.extend({
 		} catch (e) {
 			json = { modem: [] };
 		}
+		// valid JSON without a modem list ("null", "{}") is no modem data too
+		if (!json || !Array.isArray(json.modem))
+			json = { modem: [] };
 
 		const m = new form.Map('modeminfo', _('Modeminfo: Network'), _('Cellular network'));
 		const s = m.section(form.TypedSection, 'general', null);

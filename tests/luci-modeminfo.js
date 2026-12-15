@@ -292,6 +292,12 @@ function emptyPages() {
 		});
 		ok(file + ': hint for an empty modem list', view.render('{"modem": []}').indexOf(HINT) >= 0);
 		ok(file + ': hint for data that is not JSON', view.render('').indexOf(HINT) >= 0);
+		// JSON without a modem list threw a TypeError (json.modem.length)
+		for (const d of [ 'null', '{}' ]) {
+			let out = '';
+			try { out = view.render(d); } catch (e) { out = 'threw ' + e.message; }
+			ok(file + ': hint for ' + d, out.indexOf(HINT) >= 0);
+		}
 		ok(file + ': no hint with a modem', view.render(JSON.stringify({ modem: [ MODEM ] })).indexOf(HINT) < 0);
 	}
 }
