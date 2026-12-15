@@ -422,8 +422,9 @@ case "$1" in
 				json_dump
 				;;
 			list_cpus)
+				# QEMU 11 opens the list with "Available CPUs:", not a CPU
 				cpus=$(/usr/bin/qemu-system-x86_64 -cpu help 2>/dev/null | \
-					awk '/^[[:space:]]*$/ || /Recognized/ {exit} {print $1}')
+					awk '/^[[:space:]]*$/ || /Recognized/ {exit} /:$/ {next} {print $1}')
 				json_init
 				json_add_array "cpus"
 				for c in $cpus; do

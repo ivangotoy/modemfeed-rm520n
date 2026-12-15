@@ -186,7 +186,8 @@ C compiler; they are skipped without them.
     gets no disk arguments; qemu-vms-pci-bridge runs the PCI
     passthrough binding on a fake IOMMU group with a bridge.
   - The luci.qemu-vms rpcd cases check the log call (VM names only), the
-    console port tries, and the answer to starting a disabled VM.
+    console port tries, the answer to starting a disabled VM, and the CPU
+    list of QEMU 11 "-cpu help" (CPU names only).
   - The qemu-vms-example-config case checks that the shipped example VMs
     are disabled and that their passthrough lists name existing sections.
 - luci-app-rtorrent (Lua cases):
