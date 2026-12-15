@@ -84,7 +84,7 @@ config option):
   quality by the stored global RGB LED option (no per-row RGB flag), with
   no row option depending on another section.
 - The pingcontrol view test saves the Enabled flag on and checks that
-  luci.setInitAction gets {name: pingcontrol, action: enable}, and that
+  rpcd rc.init gets {name: pingcontrol, action: enable}, and that
   saving it off calls nothing.
 
 Parser tests that feed made-up AT command responses to the modeminfo

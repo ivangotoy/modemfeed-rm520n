@@ -7,10 +7,9 @@
 
 return view.extend({
 	handleEnableService: rpc.declare({
-		object: 'luci',
-		method: 'setInitAction',
-		params: [ 'name', 'action' ],
-		expect: { result: false }
+		object: 'rc',
+		method: 'init',
+		params: [ 'name', 'action' ]
 	}),
 
 	render: function() {

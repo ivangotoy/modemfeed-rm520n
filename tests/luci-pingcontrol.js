@@ -1,10 +1,11 @@
 'use strict';
 // Renders the luci-app-pingcontrol view under node and saves the Enabled
-// flag. Saving it on enables the init script through luci.setInitAction
-// {name, action}. rpc.declare takes an array of params as the argument
-// names, filled from the call arguments in order (luci-base rpc.js); the
-// view named the values themselves and called with no arguments, so the
-// ubus call got {} and the service was never enabled.
+// flag. Saving it on enables the init script through rpcd rc.init
+// {name, action} (LuCI dropped luci.setInitAction in 2026). rpc.declare
+// takes an array of params as the argument names, filled from the call
+// arguments in order (luci-base rpc.js); the view named the values
+// themselves and called with no arguments, so the ubus call got {} and
+// the service was never enabled.
 // Usage: node tests/luci-pingcontrol.js   (exit status 1 on any failure)
 
 const fs = require('fs');
@@ -30,7 +31,7 @@ const rpc = {
 			if (Array.isArray(d.params))
 				d.params.forEach((n, i) => { params[n] = args[i]; });
 			calls.push(d.object + '.' + d.method + ' ' + JSON.stringify(params));
-			return Promise.resolve({ result: true });
+			return Promise.resolve({});
 		};
 	}
 };
@@ -55,7 +56,7 @@ const v = new Function(...names, src)(...names.map(n => deps[n]));
 v.render();
 
 opts.enabled.write('cfg01', '1');
-ok('save enabled=1: ubus calls', calls.join(' / '), 'luci.setInitAction {"name":"pingcontrol","action":"enable"}');
+ok('save enabled=1: ubus calls', calls.join(' / '), 'rc.init {"name":"pingcontrol","action":"enable"}');
 ok('save enabled=1: uci set', sets.join(' / '), 'pingcontrol,cfg01,enabled,1');
 calls.length = 0;
 opts.enabled.write('cfg01', '0');
