@@ -237,7 +237,7 @@ C compiler; they are skipped without them.
     version block shows the reason ota.sh printed last, and "No updates
     available" when it printed only its first line or found the firmware
     current; an update lock with profiles.json offers the update also
-    without a changelog.
+    without a changelog, and then no earlier changelog is kept.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
   - The ota-remove-files case checks that remove_files returns 0 also

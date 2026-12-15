@@ -166,7 +166,8 @@ return view.extend({
                     self.changelog = content;
                     return content && content.length > 0;
                 })
-                .catch(function() { return false; }),
+                // no changelog for this check: not the text of an earlier one
+                .catch(function() { self.changelog = ''; return false; }),
             fs.read('/tmp/ota_version')
                 .then(function(content) { return content || ''; })
                 .catch(function() { return ''; })

@@ -63,8 +63,10 @@ ok('changelog is escaped', out.indexOf('<img') < 0);
 	// an update found by the check (profiles and lock) is offered also
 	// without a changelog (its download failed): it was never offered
 	lock = true;
+	view.changelog = 'text of an earlier check';
 	ok('update lock without changelog: update offered', await check('Please run script again for download and install update!\n') === '—'
 		&& view.upgradeButton.disabled === false && view.versionBlock.className === 'alert-message success');
+	ok('changelog of an earlier check not kept', view.changelog === '');
 	console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 })();
