@@ -195,6 +195,9 @@ C compiler; they are skipped without them.
     directory path through the links of the files page and the controller.
   - The rtorrent-select-hash case checks that Start, Stop and Remove act on
     the ticked torrent after the list changed.
+  - The rtorrent-missing-values case runs "Download all" without a
+    User-Agent, the done percent of a torrent of size 0 and the RSS size of
+    an answer without an info dictionary: none fails.
   - Other cases check the duration format, the cookies sent for a URL, the
     torrents of a tag page, the RSS items added and the date stored, and
     that the SCGI socket is closed.

@@ -2138,6 +2138,32 @@ new_case rtorrent-rss-items
 lua_run "$WORK/rssi.lua"
 ok "items added and the stored date" "$(grep -e '^add ' -e '^set ' -e '^error' "$WORK/out" | tr '\n' '|')" "add d.custom3.set=http://198.51.100.7/Show A|add d.custom3.set=http://198.51.100.7/Show C|set lastupdate 300|"
 
+# luci-app-rtorrent values that may be missing: "Download all" without a
+# User-Agent header (string.lower(nil)), the done percent of a torrent of
+# size 0 (a magnet link before its metadata: nan) and an RSS link whose
+# answer decodes without an info dictionary (indexing nil ended the run)
+new_case rtorrent-missing-values
+{
+	echo 'nixio = { fs = { realpath = function(p) return p end } }'
+	echo 'http = { getenv = function() return nil end }'
+	echo 'function security_check() return true end'
+	echo 'function download_all_as_tar() print("tar") end'
+	echo 'function download_all_as_zip() print("zip") end'
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/download.lua '^function download_all[(]' '^end'
+	echo 'print(pcall(download_all, "/mnt/x"))'
+	echo 'string.ends = function(s, e) return e == "" or s:sub(-#e) == e end'
+	echo 'function status() return "down" end; function eta() return 0 end; function favicon() return "" end'
+	extract luci/applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua '^function add_custom[(]' '^end'
+	echo 'local d = { custom1 = "", custom2 = "", hash = "h", bytes_done = 0, size_bytes = 0 }; add_custom({ d })'
+	echo 'print("percent " .. string.format("%.1f%%", d.done_percent))'
+	echo 'bencode = { decode = function(s) if s == "noinfo" then return { failure = "x" } end return 7 end }'
+	echo 'function log(m) print("log") end'
+	extract luci/applications/luci-app-rtorrent/root/usr/lib/lua/rss_downloader.lua '^function get_torrent_size[(]' '^end'
+	echo 'print("size", pcall(get_torrent_size, "noinfo")); print("size", pcall(get_torrent_size, "i7e"))'
+} > "$WORK/rtmiss.lua"
+lua_run "$WORK/rtmiss.lua"
+ok "no User-Agent|size 0|no info|not a dict" "$(grep -v '^log$' "$WORK/out" | tr '\t' ' ' | tr '\n' '|')" "zip|true|percent 0.0%|size true nil|size true nil|"
+ok "torrents without info logged" "$(grep -c '^log$' "$WORK/out")" 2
 # xmlrpc.scgi call: the socket of each call is closed, on an answer, on
 # an error status and on an answer without a status (a Lua error)
 new_case rtorrent-scgi-close

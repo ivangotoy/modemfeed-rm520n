@@ -155,7 +155,8 @@ function add_custom(details)
 			rtorrent.call("d.custom2.set", d["hash"], d["custom2"])
 		end
 		d["status"] = status(d)
-		d["done_percent"] = 100.0 * d["bytes_done"] / d["size_bytes"]
+		-- a torrent whose size is not known yet (magnet link) is at 0 %, not nan
+		d["done_percent"] = d["size_bytes"] > 0 and 100.0 * d["bytes_done"] / d["size_bytes"] or 0
 		d["eta"] = eta(d)
 		d["icon"] = favicon(d)
 		d["custom1"] = (d["custom1"] == "") and "all" or d["custom1"]

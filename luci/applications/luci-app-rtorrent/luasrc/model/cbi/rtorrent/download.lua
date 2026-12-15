@@ -50,7 +50,8 @@ end
 function download_all(path)
 	path = nixio.fs.realpath(path)
 	if security_check(path) then
-		if string.find(string.lower(http.getenv("HTTP_USER_AGENT")), "linux") then
+		-- a request without a User-Agent header gets the zip
+		if string.find(string.lower(http.getenv("HTTP_USER_AGENT") or ""), "linux") then
 			download_all_as_tar(path)
 		else
 			download_all_as_zip(path)

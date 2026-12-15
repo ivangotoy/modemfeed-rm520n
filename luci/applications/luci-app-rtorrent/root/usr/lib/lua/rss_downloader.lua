@@ -79,7 +79,10 @@ end
 function get_torrent_size(torrent)
 	local sha1_size = 20
 	local t, err = bencode.decode(torrent)
-	if t then
+	-- a bencoded answer without an info dictionary (an error page, a magnet
+	-- redirect) is no torrent: indexing it stopped the whole run
+	if type(t) == "table" and type(t["info"]) == "table"
+	and tonumber(t["info"]["piece length"]) and type(t["info"]["pieces"]) == "string" then
 		local piece_length = tonumber(t["info"]["piece length"])
 		local piece_count = t["info"]["pieces"]:len() / sha1_size
 		return piece_length * piece_count / 1024 / 1024
