@@ -20,7 +20,7 @@ msgid "Current version:"
 msgstr "Текущая версия:"
 
 msgid "Available version:"
-msgid "Доступно обновление:"
+msgstr "Доступно обновление:"
 
 msgid "OTA System Update"
 msgstr "Обновление через OTA"
@@ -38,7 +38,7 @@ msgid "Downloading: "
 msgstr "Загружается: "
 
 msgid "Verifying SHA256 checksum..."
-msgstr Проверка суммы SHA256..."
+msgstr "Проверка суммы SHA256..."
 
 msgid "Verifying SHA256..."
 msgstr "Проверка SHA256..."

@@ -24,10 +24,6 @@ msgstr ""
 msgid "Torrent Settings"
 msgstr ""
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/add.lua:11
-msgid "Add Torrent"
-msgstr ""
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/add.lua:16
 msgid "Torrent<br />or magnet URI"
 msgstr ""
@@ -58,10 +54,6 @@ msgstr ""
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:140
 msgid "not yet finished"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:182
-msgid "Torrent List"
 msgstr ""
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:204
@@ -204,14 +196,6 @@ msgstr ""
 msgid "TOTAL"
 msgstr ""
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:108
-msgid "Name"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:110
-msgid "Done"
-msgstr ""
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:111
 msgid "Priority"
 msgstr ""
@@ -228,14 +212,6 @@ msgstr ""
 msgid "Download finished"
 msgstr ""
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/info.lua:33
-msgid "Tags"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:80
-msgid "TOTAL"
-msgstr ""
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:109
 msgid "Address"
 msgstr ""
@@ -248,28 +224,12 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:112
-msgid "Done"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:113
-msgid "Down<br />Speed"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:114
-msgid "Up<br />Speed"
-msgstr ""
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:115
 msgid "Downloaded"
 msgstr ""
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:116
 msgid "Uploaded"
-msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/trackers.lua:37
-msgid "TOTAL"
 msgstr ""
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/trackers.lua:65

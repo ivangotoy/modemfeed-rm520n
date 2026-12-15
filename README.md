@@ -145,6 +145,9 @@ C compiler; they are skipped without them.
     file is declared as a conffile.
   - The luci-postinst-rpcd case checks that a LuCI package with an rpcd
     ACL whose postinst replaces the luci.mk one reloads rpcd itself.
+  - The po-entries case checks every LuCI .po file: each msgid has a
+    quoted msgstr, no msgid is given twice, and no backslash escape that
+    po2lmo keeps (tests/lib/po-check.awk).
 - Patched or C code that is not compiled, checked from its text:
   - The fixed defects of the 3proxy mbedTLS backend patch and the
     libopenssl-gost provider patches stay fixed.

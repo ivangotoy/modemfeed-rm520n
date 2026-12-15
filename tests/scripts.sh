@@ -59,6 +59,15 @@ ok "hunks with wrong line counts" "$(find "$TOP/packages" "$TOP/luci" -path '*/p
 	awk -f "$TOP/tests/lib/patch-hunks.awk" "$p"
 done | sed "s#$TOP/##g")" ""
 
+# LuCI translations (every .po file): each msgid has a quoted msgstr, no
+# msgid is given twice and no backslash escape po2lmo keeps (a lost msgstr
+# quote, a doubled msgid line or "\<" in a msgid left the translation out
+# of the page; tests/lib/po-check.awk)
+new_case po-entries
+ok "po entries po2lmo loses" "$(find "$TOP/luci" -name '*.po' -type f | sort | while IFS= read -r p; do
+	awk -f "$TOP/tests/lib/po-check.awk" "$p"
+done | sed "s#$TOP/##g")" ""
+
 # patch_added PATCH PATH: the "+" lines of the PATH hunks in PATCH (for a
 # "new file" diff: the file), for checks of patched C code that is not
 # compiled here

@@ -14,9 +14,6 @@ msgstr "Диапазоны"
 msgid "Network Mode"
 msgstr "Режим сети"
 
-msgid "Bands"
-msgstr "Диапазоны"
-
 msgid "Access Tech:"
 msgstr "Текущий:"
 

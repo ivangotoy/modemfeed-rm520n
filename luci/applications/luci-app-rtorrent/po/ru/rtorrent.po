@@ -25,10 +25,6 @@ msgstr "Лента RSS"
 msgid "Torrent Settings"
 msgstr "Настройки Торрента"
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/add.lua:11
-msgid "Add Torrent"
-msgstr "Добавить торрент"
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/add.lua:16
 msgid "Torrent<br />or magnet URI"
 msgstr "Торрент<br /> или magnet-ссылка"
@@ -60,10 +56,6 @@ msgstr ""
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:140
 msgid "not yet finished"
 msgstr ""
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:182
-msgid "Torrent List"
-msgstr "Список загрузок"
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/main.lua:204
 msgid "Name"
@@ -205,14 +197,6 @@ msgstr "Максимальное количество сидов для одно
 msgid "TOTAL"
 msgstr "Всего"
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:108
-msgid "Name"
-msgstr "Имя"
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:110
-msgid "Done"
-msgstr "Завершено"
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/files.lua:111
 msgid "Priority"
 msgstr "Приоритет"
@@ -229,14 +213,6 @@ msgstr "Загрузка начата"
 msgid "Download finished"
 msgstr "Загрузка окончена"
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/info.lua:33
-msgid "Tags"
-msgstr "Тег"
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:80
-msgid "TOTAL"
-msgstr "Всего"
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:109
 msgid "Address"
 msgstr "Адрес"
@@ -249,18 +225,6 @@ msgstr "Клиент"
 msgid "Location"
 msgstr "Место"
 
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:112
-msgid "Done"
-msgstr "Завершено"
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:113
-msgid "Down<br />Speed"
-msgstr "Входящ.<br />Скорость"
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:114
-msgid "Up<br />Speed"
-msgstr "Исх.<br />Скорость"
-
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:115
 msgid "Downloaded"
 msgstr "Загружено"
@@ -268,10 +232,6 @@ msgstr "Загружено"
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/peers.lua:116
 msgid "Uploaded"
 msgstr "Отдано"
-
-#: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/trackers.lua:37
-msgid "TOTAL"
-msgstr "Всего"
 
 #: applications/luci-app-rtorrent/luasrc/model/cbi/rtorrent/torrent/trackers.lua:65
 msgid "Url"

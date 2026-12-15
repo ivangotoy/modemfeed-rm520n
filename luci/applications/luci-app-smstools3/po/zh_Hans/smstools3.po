@@ -95,9 +95,6 @@ msgstr "回复消息"
 msgid "Smstools3: Phonebook"
 msgstr "Smstools3: 电话簿"
 
-msgid "Phonebook"
-msgstr "电话簿"
-
 msgid "Each line must have the following format: 'Description;Phone Number'. For user convenience, the file is saved to the location <code>/etc/smstools3.pb</code>."
 msgstr "每行应按照以下格式：'描述;电话号码'。为了方便用户，该文件将保存在<code>/etc/smstools3.pb</code>位置。"
 
