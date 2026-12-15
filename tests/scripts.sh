@@ -2165,14 +2165,16 @@ ok "luci-lib-httpprotoutils dependency" "$(grep -c '^LUCI_DEPENDS.*+luci-lib-htt
 # item without a date or a title stopped the run (the items after it were
 # never added), and the stored last date was the first item's, written
 # before the items, not the newest one. The shipped script runs with a
-# feed whose items are: dated 100, no date, dated 300, dated 200 without
-# a title, and a date that does not parse (to_unix answers nil).
+# feed whose items are: dated 100, no date, dated 400 without a link,
+# dated 300, dated 200 without a title, and a date that does not parse
+# (to_unix answers nil).
 new_case rtorrent-rss-items
 {
 	echo "package.path = '$RTL/root/usr/lib/lua/?.lua;$RTL/root/usr/lib/lua/?/init.lua;' .. package.path"
 	echo 'for _, m in ipairs({"socket", "socket.unix", "socket.http", "ssl.https", "ssl", "ltn12", "lxp", "nixio.fs", "luci.dispatcher"}) do package.preload[m] = function() return {} end end'
 	echo 'local function it(d, t) local x = { tag = "item" } if d then x[#x + 1] = { tag = "pubDate", d } end if t then x[#x + 1] = { tag = "title", t } end x[#x + 1] = { tag = "link", "http://198.51.100.7/" .. (t or "x") } return x end'
-	echo 'local rss = { tag = "rss", { tag = "channel", it("100", "Show A"), it(nil, "Show B"), it("300", "Show C"), it("200", nil), it("Sun, 32 Foo", "Show D") } }'
+	echo 'local nolink = { tag = "item", { tag = "pubDate", "400" }, { tag = "title", "Show E" } }'
+	echo 'local rss = { tag = "rss", { tag = "channel", it("100", "Show A"), it(nil, "Show B"), nolink, it("300", "Show C"), it("200", nil), it("Sun, 32 Foo", "Show D") } }'
 	echo 'package.preload["lxp.lom"] = function() return { parse = function() return rss end } end'
 	echo 'package.preload["luci.model.uci"] = function() return { cursor = function() return {'
 	echo '	foreach = function(self, c, t, f) if t == "rss-feed" then f({ [".name"] = "feed1", name = "f", url = "http://198.51.100.7/rss", enabled = "1", lastupdate = "50" }) else f({ name = "r", feed = "f", match = "show", destdir = "/mnt/usb", enabled = "1" }) end end,'
@@ -2187,7 +2189,7 @@ new_case rtorrent-rss-items
 	echo "local ok, e = pcall(dofile, '$RTL/root/usr/lib/lua/rss_downloader.lua') if not ok then print('error') end"
 } > "$WORK/rssi.lua"
 lua_run "$WORK/rssi.lua"
-ok "items added and the stored date" "$(grep -e '^add ' -e '^set ' -e '^error' "$WORK/out" | tr '\n' '|')" "add d.custom3.set=http://198.51.100.7/Show A|add d.custom3.set=http://198.51.100.7/Show C|set lastupdate 300|"
+ok "items added and the stored date" "$(grep -e '^add ' -e '^set ' -e '^error' "$WORK/out" | tr '\n' '|')" "add d.custom3.set=http://198.51.100.7/Show A|add d.custom3.set=http://198.51.100.7/Show C|set lastupdate 400|"
 
 # luci-app-rtorrent values that may be missing: "Download all" without a
 # User-Agent header (string.lower(nil)), the done percent of a torrent of

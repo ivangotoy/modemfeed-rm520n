@@ -95,7 +95,8 @@ end
 function get_torrent_link(item)
 	local enclosure = next_tag(item, "enclosure")
 	if enclosure == nil then
-		return next_tag(item, "link")[1]
+		local link = next_tag(item, "link")
+		return link and link[1]
 	end
 	return enclosure.attr.url
 end
@@ -136,9 +137,15 @@ for _, feed in ipairs(get_feeds(filter_enabled)) do
 				if rule.feed and contains(rule.feed:split(";"), feed.name)
 				and title:lower():find(rule.match:lower())
 				and (not rule.exclude or not title:lower():find(rule.exclude:lower())) then
+					-- an item without a link is skipped (indexing nil stopped the run)
 					local link = get_torrent_link(item)
-					local ok, torrent = common.get(link)
-					local size = get_torrent_size(torrent)
+					local ok, torrent, size = false
+					if link then
+						ok, torrent = common.get(link)
+						size = get_torrent_size(torrent)
+					else
+						log("Skipped an item without a link in \"" .. feed.name .. "\"")
+					end
 					if ok and size 
 					and (not rule.minsize or (size >= tonumber(rule.minsize)))
 					and (not rule.maxsize or (size <= tonumber(rule.maxsize))) then

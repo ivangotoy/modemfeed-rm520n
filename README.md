@@ -215,8 +215,9 @@ C compiler; they are skipped without them.
     User-Agent, the done percent of a torrent of size 0 and the RSS size of
     an answer without an info dictionary: none fails.
   - Other cases check the duration format, the cookies sent for a URL, the
-    torrents of a tag page, the RSS items added and the date stored, and
-    that the SCGI socket is closed.
+    torrents of a tag page, the RSS items added and the date stored (an
+    item without a date, a title or a link is skipped), and that the SCGI
+    socket is closed.
 - pingcontrol runs with stub ubus and ping on an interface without a
   device.
 - ssw_schedule.sh switches the SIM slot on a fake GPIO tree with the uci
