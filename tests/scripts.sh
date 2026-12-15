@@ -3221,8 +3221,9 @@ ok "restart of a disabled VM" "$(qv restart '{"vm_name":"vm2"}')" "success=0|err
 ubus call service delete {\"name\":\"qemu-vms\",\"instance\":\"qemu-vm2\"}#"
 
 # luci.qemu-vms list_cpus offers CPU names only: QEMU 11 opens the list
-# with "Available CPUs:" (it became the choice "Available"). Same
-# stand-ins; the init stand-in exits QV_INIT_RC.
+# with "Available CPUs:" (it became the choice "Available"); release_pci
+# and release_usb answer the init script's status (they always answered
+# success). Same stand-ins; the init stand-in exits QV_INIT_RC.
 new_case qemu-vms-rpcd-status
 printf '%s\n' '#!/bin/sh' 'printf "Available CPUs:\n  486                   (alias configured by machine type)\n  Broadwell-v1\n\nRecognized CPUID flags:\n  fpu\n"' > "$WORK/qvr/qemu"
 printf '%s\n' '#!/bin/sh' 'echo "init $*" >> "$STUB_LOG"' 'exit ${QV_INIT_RC:-0}' > "$WORK/qvr/init"
@@ -3231,6 +3232,8 @@ printf '%s\n' 'json_add_array() { :; }' 'json_close_array() { :; }' >> "$WORK/qv
 sed "s#/usr/bin/qemu-system-x86_64#$WORK/qvr/qemu#g" "$WORK/qvr/rpcd" > "$WORK/qvr/rpcd2"
 qv2() { printf '%s\n' "$2" | env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" QV_INIT_RC="$3" "$SH" "$WORK/qvr/rpcd2" call "$1" 2>&1 | tr '\n' '#'; }
 ok "list_cpus" "$(qv2 list_cpus '{}' 0)" "=486|=Broadwell-v1|#"
+ok "release_pci failed|done" "$(qv2 release_pci '{"section_name":"wifi_example"}' 1)|$(qv2 release_pci '{"section_name":"wifi_example"}' 0)" "success=0|#|success=1|#"
+ok "release_usb failed|done" "$(qv2 release_usb '{"section_name":"usb_example"}' 1)|$(qv2 release_usb '{"section_name":"usb_example"}' 0)" "success=0|#|success=1|#"
 
 # luci-app-rtorrent: rtorrent (root) takes XML-RPC on a 0600 Unix socket
 # (scgi_local under umask 077), not on TCP 127.0.0.1:5000 where any local

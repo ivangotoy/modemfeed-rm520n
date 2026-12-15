@@ -199,7 +199,13 @@ return view.extend({
 				E('button', {
 					'class': 'btn cbi-button-negative',
 					'click': function() {
-						return callReleasePci(section).catch(function(err) {
+						// success false: the init script could not give the
+						// device back to its original driver
+						return callReleasePci(section).then(function(res) {
+							if (res && res.success === false)
+								ui.addNotification(null, E('p',
+									_('Warning: could not rebind device to its original driver.')), 'warning');
+						}, function(err) {
 							ui.addNotification(null, E('p',
 								_('Warning: could not rebind device to its original driver: ') + err.message), 'warning');
 						}).then(function() {
@@ -315,7 +321,13 @@ return view.extend({
 				E('button', {
 					'class': 'btn cbi-button-negative',
 					'click': function() {
-						return callReleaseUsb(section).catch(function(err) {
+						// success false: the init script could not give the
+						// device back to its original driver
+						return callReleaseUsb(section).then(function(res) {
+							if (res && res.success === false)
+								ui.addNotification(null, E('p',
+									_('Warning: could not rebind device to its original driver.')), 'warning');
+						}, function(err) {
 							ui.addNotification(null, E('p',
 								_('Warning: could not rebind device to its original driver: ') + err.message), 'warning');
 						}).then(function() {

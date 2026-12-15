@@ -91,6 +91,30 @@ status.handleLog('vm1').then(() => {
 		if (failed) console.log(shown.join('#'));
 	});
 }).then(() => {
+	// Remove passthrough: an answer success false (the device stayed away
+	// from its original driver) is shown as a warning; only a failed call
+	// was. The confirm button of the modal is pressed.
+	const shown = [];
+	deps.ui.addNotification = (t, m, type) => shown.push(type + ':' + html(m));
+	Object.assign(deps.uci, {
+		sections: (c, type) => type === 'pci-passthrough' ? [ { '.name': 'pt1', pci_id: '0000:01:00.0' } ]
+			: type === 'usb-passthrough' ? [ { '.name': 'pu1', vendor_id: '1d6b', product_id: '0002' } ] : [],
+		remove: () => {}, save: () => Promise.resolve()
+	});
+	const press = () => {
+		const find = n => n && n.attrs && n.attrs['class'] === 'btn cbi-button-negative' ? n : (n && n.kids || []).map(find).find(Boolean);
+		return find({ kids: modal }).attrs.click();
+	};
+	reply = { success: false };
+	view.deletePciPassthrough('0000:01:00.0', {});
+	return press().then(() => {
+		view.deleteUsbPassthrough('1d6b', '0002', {});
+		return press();
+	}).then(() => {
+		ok('release answered success false: warnings', shown.filter(s => s === 'warning:<p>Warning: could not rebind device to its original driver.</p>').length === 2);
+		if (failed) console.log(shown.join('#'));
+	});
+}).then(() => {
 	console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 });

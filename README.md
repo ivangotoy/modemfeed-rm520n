@@ -69,7 +69,8 @@ config option):
   - It checks that the setup page lists the serial ports sorted.
 - The qemu-vms view test saves a new VM that fails a check or has a name
   that is not a uci section name (no uci section is staged), and checks
-  the notes of Start and Restart for an error answer.
+  the notes of Start and Restart for an error answer and the warning of
+  Remove passthrough when the release answers success false.
 - The smstools3 view test checks the send result message of send.js, the
   empty first phonebook entry and the cmd.js secret word password field.
 - The mmconfig view test checks that a stored network mode the modem does
@@ -187,7 +188,8 @@ C compiler; they are skipped without them.
     passthrough binding on a fake IOMMU group with a bridge.
   - The luci.qemu-vms rpcd cases check the log call (VM names only), the
     console port tries, the answer to starting a disabled VM, and the CPU
-    list of QEMU 11 "-cpu help" (CPU names only).
+    list of QEMU 11 "-cpu help" (CPU names only), and that release_pci and
+    release_usb answer the init script's status.
   - The qemu-vms-example-config case checks that the shipped example VMs
     are disabled and that their passthrough lists name existing sections.
 - luci-app-rtorrent (Lua cases):

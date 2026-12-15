@@ -446,15 +446,17 @@ case "$1" in
 				json_dump
 				;;
 			release_pci)
-				/etc/init.d/qemu-vms release_pci_passthrough "$section_name" >/dev/null 2>&1
+				# success is the init script's status (a device it could not
+				# give back to its driver is a failure)
+				if /etc/init.d/qemu-vms release_pci_passthrough "$section_name" >/dev/null 2>&1; then rc=1; else rc=0; fi
 				json_init
-				json_add_boolean "success" 1
+				json_add_boolean "success" $rc
 				json_dump
 				;;
 			release_usb)
-				/etc/init.d/qemu-vms release_usb_passthrough "$section_name" >/dev/null 2>&1
+				if /etc/init.d/qemu-vms release_usb_passthrough "$section_name" >/dev/null 2>&1; then rc=1; else rc=0; fi
 				json_init
-				json_add_boolean "success" 1
+				json_add_boolean "success" $rc
 				json_dump
 				;;
 			delete_vm)
