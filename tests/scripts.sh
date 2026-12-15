@@ -3294,6 +3294,34 @@ mm_bands() { # STORED_BANDS CURRENT_BANDS(lines)
 ok "same bands, other order: nothing set" "$(mm_bands 'eutran-1 eutran-20 eutran-3' 'eutran-3 eutran-20 eutran-1')" 0
 ok "other bands: set" "$(mm_bands 'eutran-1 eutran-3' 'eutran-3 eutran-20 eutran-1')" 1
 
+# luci-app-mmconfig mmconfig get_mm_config: after a band change only the
+# interfaces whose option device is the modem's whole path are restarted (a
+# grep for the path also matched 1-1.2 and any other option holding it)
+new_case mmconfig-iface
+mm_iface() { # NETWORK_SHOW(lines)
+	: > "$WORK/log"
+	env -i PATH="$WORK/binmb:$WORK/bin" STUB_LOG="$WORK/log" NET="$1" "$SH" -c '
+		config_get() { case "$3" in device) v=/sys/devices/example/usb1/1-1 ;; bands) v=eutran-1 ;; preffer) v=4g ;; esac; eval "$1=\$v"; }
+		mmcli() { :; }
+		jsonfilter() { case "$2" in *bands*) echo eutran-3 ;; *up*) cat ;; *) echo 4g ;; esac; }
+		uci() { printf "%s\n" "$NET"; }; ifstatus() { echo true; }; ifup() { echo "ifup $*" >> "$STUB_LOG"; }; sleep() { :; }
+		. "$0"; get_mm_config modem1' "$WORK/mmb.sh" > /dev/null 2>&1
+	tr '\n' '|' < "$WORK/log"
+}
+ok "exact device only" "$(mm_iface "network.wwan=interface
+network.wwan.proto='modemmanager'
+network.wwan.device='/sys/devices/example/usb1/1-1'
+network.wwan2=interface
+network.wwan2.device='/sys/devices/example/usb1/1-1.2'
+network.note=interface
+network.note.description='/sys/devices/example/usb1/1-1'")" "ifup wwan|"
+ok "two interfaces on the modem" "$(mm_iface "network.wwan=interface
+network.wwan.device='/sys/devices/example/usb1/1-1'
+network.wwan6=interface
+network.wwan6.device='/sys/devices/example/usb1/1-1'")" "ifup wwan|ifup wwan6|"
+ok "no interface" "$(mm_iface "network.lan=interface
+network.lan.device='br-lan'")" ""
+
 # luci-app-mmconfig init check_modems: "No modems were found" from mmcli -L
 # is not a modem (its "No" made a section with an empty device), and a new
 # section gets a name no section has (the name was the last "uci show" line

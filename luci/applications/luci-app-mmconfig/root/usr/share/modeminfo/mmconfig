@@ -29,13 +29,22 @@ get_mm_config(){
 		curbands=$(sort_bands "$curbands")
 		setbands=$(sort_bands "$setbands")
 		[ "$curbands" = "$setbands" ] && [ "$preffer" = "$curpref" ] || {
-			modemif=$(uci show network | grep "$device" | awk -F [.] '{print $2}')
+			# the network interfaces whose option device is this modem (the
+			# whole value: a substring also matched 1-1.2 for 1-1)
+			modemif=$(uci show network | awk -v d="$device" -v q="'" '{
+				i = index($0, "="); n = split(substr($0, 1, i - 1), k, ".")
+				v = substr($0, i + 1)
+				if (substr(v, 1, 1) == q && substr(v, length(v), 1) == q) v = substr(v, 2, length(v) - 2)
+				if (i && n == 3 && k[3] == "device" && v == d) print k[2]
+			}')
 			[ "$preffer" = "$curpref" ] ||	mmcli -m $device $setpref
 			[ "$curbands" = "$setbands" ] || mmcli -m $device --set-current-bands="$setbands"
 			sleep 3
-			if [ "$(ifstatus $modemif | jsonfilter -e '@["up"]')" = "true"  ]; then
-				ifup $modemif
-			fi
+			for iface in $modemif; do
+				if [ "$(ifstatus "$iface" | jsonfilter -e '@["up"]')" = "true"  ]; then
+					ifup "$iface"
+				fi
+			done
 		}
 	}
 }

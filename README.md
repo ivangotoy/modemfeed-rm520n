@@ -165,6 +165,8 @@ C compiler; they are skipped without them.
     script's check_modems with stub mmcli for no modem and for a new modem.
   - The mmconfig-bands-order case runs get_mm_config with stub mmcli and
     checks that the same bands in another order are not set again.
+  - The mmconfig-iface case checks that a band change restarts only the
+    network interfaces whose option device is the modem's whole path.
 - microdns: the shipped microdns defaults.
 - qemu-vms:
   - The qemu-vms-vnc case builds the VNC options of start_vm (the password
