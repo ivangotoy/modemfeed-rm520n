@@ -340,8 +340,9 @@ C compiler; they are skipped without them.
   - The telegrambot-opkg-apk case runs the /opkg plugin with only apk
     installed: each command calls its apk counterpart and run-upgrade is
     refused. With stub apk and opkg that fail, install and remove report
-    the exit code, and list-installed with a name or pattern lists only
-    the matching packages.
+    the exit code, list of a package opkg does not know names the
+    package, and list-installed with a name or pattern lists only the
+    matching packages.
   - The telegrambot-uci-mask case checks that /uci show and get print the
     values of keys, passwords, passphrases, tokens, the SIM PIN, the VLESS URI and the
     user part of proxy URLs as *** and other values as they are.

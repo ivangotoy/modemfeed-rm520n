@@ -697,6 +697,9 @@ ok "apk del" "$(opkg_pm binopkga remove a)" "Package(s): a     removed."
 ok "opkg install failure" "$(opkg_pm binopkg install missing)" "Package(s): missing     not installed (opkg exit code 255)."
 ok "opkg remove failure" "$(opkg_pm binopkg remove missing)" "Package(s): missing     not removed (opkg exit code 255)."
 ok "opkg install" "$(opkg_pm binopkg install a)" "Package(s): a     installed."
+# list of a package opkg does not know names the package (the text left
+# the name out: "Package  not found.")
+ok "opkg list missing" "$(opkg_pm binopkg list missing)" "Package missing not found."
 # list-installed NAME lists only the matching packages, as its help says
 ok "list-installed with a name" "$(opkg_apk list-installed busybox)" "Installed package(s):
 \`\`\`

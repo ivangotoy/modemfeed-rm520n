@@ -34,7 +34,8 @@ listpkg_(){
 	if [ "$PKGS" ]; then
 		MSG="\`\`\`\n$PKGS\`\`\`"
 	else
-		MSG="Package $2 not found."
+		set -- $PKG
+		MSG="Package $* not found."
 	fi
 }
 
