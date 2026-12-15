@@ -3435,6 +3435,23 @@ else
 	echo "SKIP css-syntax: no node"
 fi
 
+# LuCI themes: each url() of a stylesheet names a file of the theme or the
+# spinner luci-base ships (icons/loading.svg; routerich asked for a
+# loading.gif luci-base does not have, so its spinners showed nothing)
+new_case theme-css-urls
+ok "url() without a file" "$(find "$TOP/luci/themes" -name '*.css' | sort | while IFS= read -r f; do
+	h=${f%%/htdocs/*}/htdocs
+	grep -on 'url([^)]*)' "$f" | grep -v 'data:' | while IFS= read -r m; do
+		u=${m#*:url(}; u=${u%)}; u=$(printf '%s' "$u" | tr -d "\"'"); u=${u%%[?#]*}
+		case $u in /*) p=$h$u ;; *) p=${f%/*}/$u ;; esac
+		p=$(printf '%s\n' "$p" | sed -e ':a' -e 's#/[^/]*/\.\./#/#' -e 'ta')
+		case $p in
+		"$h"/luci-static/resources/*) [ "${p#"$h"/luci-static/resources/}" = icons/loading.svg ] ;;
+		*) [ -f "$p" ] ;;
+		esac || printf '%s:%s: %s\n' "${f#$TOP/}" "${m%%:*}" "$u"
+	done
+done)" ""
+
 # LuCI themes: a theme that registers luci.themes.<Name> in uci-defaults
 # removes it again in postrm (the Design list of System kept offering a
 # removed theme)

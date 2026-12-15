@@ -289,6 +289,8 @@ C compiler; they are skipped without them.
     no text a browser drops: a stray "}" or ";", a declaration without a
     property or value, a "!" other than !important, an empty list item
     (tests/lib/css-check.js).
+  - The theme-css-urls case checks that each url() of a theme style
+    sheet names a file of the theme or the luci-base icons/loading.svg.
   - The themes-postrm case checks that every theme removes the
     luci.themes entry its uci-defaults script adds.
   - The html-entities case checks that the character references of the
