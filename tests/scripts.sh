@@ -3320,10 +3320,12 @@ ok "reload trigger|reload" "$(cat "$WORK/out" | tr '\n' '|')" "trigger opera-pro
 
 # accel-ppp: every Config.in switch the Makefile reads is in
 # PKG_CONFIG_DEPENDS, so changing one rebuilds the package (a stale build
-# kept the old binary while install used the new switch)
+# kept the old binary while install used the new switch); so are the kmod
+# package switches that pick the ipoe and vlan-mon driver builds
 new_case accel-ppp-config-depends
 AM="$TOP/packages/net/accel-ppp/Makefile"
-ok "switches read but not in PKG_CONFIG_DEPENDS" "$(for c in $(grep -o 'CONFIG_ACCEL_PPP_[A-Z_0-9]*' "$AM" | sort -u); do
+ok "switches read but not in PKG_CONFIG_DEPENDS" "$(for c in $(grep -o 'CONFIG_ACCEL_PPP_[A-Z_0-9]*' "$AM" | sort -u) \
+	$(grep -o 'CONFIG_PACKAGE_kmod-$(PKG_NAME)-[a-z-]*' "$AM" | sed 's/[$](PKG_NAME)/accel-ppp/' | sort -u); do
 	awk -v c="$c" '/^PKG_CONFIG_DEPENDS:=/ { on = 1 } on { for (i = 1; i <= NF; i++) if ($i == c) f = 1 } on && !/\\$/ { on = 0 } END { exit !f }' "$AM" || printf '%s ' "$c"; done)" ""
 
 # n2n: the git source is pinned to a commit with a mirror hash (it tracked

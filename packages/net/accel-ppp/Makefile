@@ -27,7 +27,9 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_ACCEL_PPP_LUA \
 	CONFIG_ACCEL_PPP_RADIUS \
 	CONFIG_ACCEL_PPP_SHAPER \
-	CONFIG_ACCEL_PPP_SNMP
+	CONFIG_ACCEL_PPP_SNMP \
+	CONFIG_PACKAGE_kmod-accel-ppp-ipoe \
+	CONFIG_PACKAGE_kmod-accel-ppp-vlan-mon
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk

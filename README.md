@@ -267,7 +267,8 @@ C compiler; they are skipped without them.
   procd default.
 - accel-ppp:
   - The accel-ppp-config-depends case checks that every Config.in switch
-    the accel-ppp Makefile reads is in its PKG_CONFIG_DEPENDS.
+    and kmod package switch the accel-ppp Makefile reads is in its
+    PKG_CONFIG_DEPENDS.
   - The accel-ppp-log-bound case checks in the text of patch 0009
     (CVE-2026-123205) that do_log() caps a log line at LOG_MAX_SIZE and
     that the tcp, syslog and pgsql log targets copy it with
