@@ -115,6 +115,19 @@ status.handleLog('vm1').then(() => {
 		if (failed) console.log(shown.join('#'));
 	});
 }).then(() => {
+	// after a change the page is built again on the PCI tab: the tab in use
+	// (USB) stays shown
+	const panels = { 'pci-panel': { style: {} }, 'usb-panel': { style: {} } };
+	global.document = { getElementById: id => panels[id], querySelectorAll: () => [] };
+	view.switchTab('usb');
+	panels['usb-panel'].style.display = 'none'; panels['pci-panel'].style.display = '';
+	view.container = { innerHTML: '', appendChild: () => {} };
+	view.load = () => Promise.resolve([ { pci: [], usb: [] } ]);
+	view.updateView();
+	return new Promise(r => setTimeout(r, 0)).then(() => {
+		ok('USB tab kept after a refresh', panels['usb-panel'].style.display === '' && panels['pci-panel'].style.display === 'none');
+	});
+}).then(() => {
 	console.log('luci-app-qemu-vms view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 });

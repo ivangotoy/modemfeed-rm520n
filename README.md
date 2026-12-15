@@ -70,7 +70,8 @@ config option):
 - The qemu-vms view test saves a new VM that fails a check or has a name
   that is not a uci section name (no uci section is staged), and checks
   the notes of Start and Restart for an error answer and the warning of
-  Remove passthrough when the release answers success false.
+  Remove passthrough when the release answers success false, and that the
+  passthrough page stays on the USB tab after a refresh.
 - The smstools3 view test checks the send result message of send.js, the
   empty first phonebook entry and the cmd.js secret word password field.
 - The mmconfig view test checks that a stored network mode the modem does

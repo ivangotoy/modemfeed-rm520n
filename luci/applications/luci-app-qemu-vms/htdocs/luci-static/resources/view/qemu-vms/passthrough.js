@@ -445,6 +445,9 @@ return view.extend({
 			var newContent = self.renderContent(data);
 			self.container.innerHTML = '';
 			self.container.appendChild(newContent);
+			// the new content opens on the PCI tab: stay on the tab in use
+			if (self.activeTab && self.activeTab !== 'pci')
+				self.switchTab(self.activeTab);
 		}).catch(function(err) {
 			ui.addNotification(null, E('p', _('Failed to refresh view: ') + err.message), 'error');
 		});
@@ -514,6 +517,7 @@ return view.extend({
 	},
 
 	switchTab: function(tab) {
+		this.activeTab = tab;
 		// all tabs
 		var tabs = document.querySelectorAll('li.cbi-tab, li.cbi-tab-disabled');
 		tabs.forEach(function(el) {
