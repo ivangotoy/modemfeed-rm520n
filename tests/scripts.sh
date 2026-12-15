@@ -3459,6 +3459,26 @@ new_case torrserver-go-build
 awk '/^define Build\/Compile$/ { on = 1; next } on && /^endef/ { exit } on' "$TOP/packages/net/torrserver/Makefile" > "$WORK/tscomp"
 ok "go clean|go mod tidy|go build" "$(grep -c 'GO_HOST) clean' "$WORK/tscomp")|$(grep -c 'GO_HOST) mod tidy' "$WORK/tscomp")|$(grep -c 'GO_HOST) build' "$WORK/tscomp")" "0|0|1"
 
+# torrserver: GOARM follows the FPU in CONFIG_CPU_TYPE (none 5, vfp/vfpv2 6,
+# else 7) as lang/golang does; it was 7 on every ARM board except bcm53xx
+# and kirkwood, so an ARMv6 vfp CPU got ARMv7 instructions
+new_case torrserver-goarm
+if command -v make > /dev/null 2>&1; then
+	{
+		printf 'empty:=\nspace:=$(empty) $(empty)\nqstrip=$(strip $(subst ",,$(1)))\n'
+		awk '/^TS_GOARM_FPU:=/ { on = 1 } on { print } on && /^endif/ { exit }' "$TOP/packages/net/torrserver/Makefile"
+		printf 'all:\n\t@echo $(TS_GOARM)\n'
+	} > "$WORK/tsarm.mk"
+	ta=""
+	for c in '"arm926ej-s"' '"arm1176jzf-s+vfp"' '"cortex-a9"' '"cortex-a9+vfpv3-d16"' '"cortex-a7+neon-vfpv4"'; do
+		ta="$ta$(make -s -f "$WORK/tsarm.mk" CONFIG_CPU_TYPE="$c" 2> /dev/null) "
+	done
+	ok "GOARM per CPU_TYPE" "$ta" "5 6 5 7 7 "
+else
+	echo "SKIP torrserver-goarm: no make"
+fi
+ok "GOARM uses TS_GOARM" "$(grep -c 'GOARM=$(TS_GOARM))' "$WORK/tscomp")" 1
+
 # luci-app-mmconfig mmconfig get_mm_config: the stored bands and the
 # modem's current bands are compared as sets (sorted the same way on both
 # sides); in a different order they counted as changed, so every run set

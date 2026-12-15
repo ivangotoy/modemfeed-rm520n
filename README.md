@@ -299,8 +299,12 @@ C compiler; they are skipped without them.
   - The ttl-stop case runs stop_service of the init script with stub nft
     and iptables and checks that it removes the chains and hooks, also
     when nothing is set up.
-- torrserver: the torrserver-go-build case checks that the torrserver
-  build neither cleans the host Go cache nor runs go mod tidy.
+- torrserver:
+  - The torrserver-go-build case checks that the torrserver build neither
+    cleans the host Go cache nor runs go mod tidy.
+  - The torrserver-goarm case evaluates the GOARM rule with make and
+    checks GOARM 5 for a CPU type without an FPU, 6 for vfp and 7 for
+    later FPUs.
 - n2n: the n2n-configure-target case checks that n2n runs configure
   through Build/Configure/Default.
 - luci-proto-hev2socks:

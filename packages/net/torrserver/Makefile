@@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=torrserver
 PKG_VERSION:=142
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/YouROK/TorrServer.git
@@ -59,6 +59,16 @@ else ifeq ($(ARCH),powerpc64le)
   GO_ARCH:=ppc64le
 else
   GO_ARCH:=$(ARCH)
+endif
+
+# GOARM from the FPU in CONFIG_CPU_TYPE, as lang/golang/golang-values.mk
+TS_GOARM_FPU:=$(word 2,$(subst +,$(space),$(call qstrip,$(CONFIG_CPU_TYPE))))
+ifeq ($(TS_GOARM_FPU),)
+  TS_GOARM:=5
+else ifneq ($(filter $(TS_GOARM_FPU),vfp vfpv2),)
+  TS_GOARM:=6
+else
+  TS_GOARM:=7
 endif
 
 define Package/$(PKG_NAME)
@@ -111,7 +121,7 @@ define Build/Compile
 	cd $(PKG_BUILD_DIR)/server && \
 	GOOS=linux \
 	GOARCH=$(GO_ARCH) \
-	$(if $(filter arm,$(ARCH)),GOARM=$(if $(filter bcm53xx kirkwood,$(BOARD)),5,7)) \
+	$(if $(filter arm,$(ARCH)),GOARM=$(TS_GOARM)) \
 	$(if $(filter mips mipsel,$(ARCH)),GOMIPS=softfloat) \
 	$(if $(filter mips64 mips64el,$(ARCH)),GOMIPS64=softfloat) \
 	CGO_ENABLED=0 \
