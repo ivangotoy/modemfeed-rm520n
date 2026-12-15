@@ -1364,6 +1364,19 @@ ok "upgrade on x86" "$(ota_ab upgrade https://example.com/latest)" "error aborte
 ok "upgrade that wrote an error" "$(ota_ab upgrade https://example.com/latest 'error download')" "error download"
 ok "upgrade that reached flashing" "$(ota_ab upgrade https://example.com/latest flashing)" "flashing"
 ok "check writes no progress" "$(ota_ab check https://example.com/latest)" "none"
+# the trap belongs to the script: the pipeline and the command
+# substitutions of the download do not run it (the window would show an
+# error in the middle of a download)
+{
+	echo "PROGRESS_FILE=$WORK/otaab/ota_progress"
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^set_progress[(][)]' '^}'
+	grep '^\[ "\$1" = upgrade \] && trap ' "$TOP/luci/applications/luci-app-ota/root/usr/share/ota.sh"
+	echo 'set_progress "downloading 50"'
+	echo '{ echo line; } | while read -r l; do v=$(echo "$l"); done'
+	echo 'v=$(echo x); w=$( (echo y) )'
+	echo 'echo "during $(cat "$PROGRESS_FILE")"'
+} > "$WORK/otatrap.sh"
+ok "progress during the download|after" "$(env -i PATH="$WORK/bin" "$SH" "$WORK/otatrap.sh" upgrade 2>&1)|$(cat "$WORK/otaab/ota_progress")" "during downloading 50|error aborted"
 
 # ota.sh remove_files: status 0 also without changelog.txt (an update
 # without a changelog is offered): "remove_files && exit 1" after a failed
