@@ -2870,6 +2870,20 @@ env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
 	procd_set_param() { echo "param $*" >> "$STUB_LOG"; }
 	. "$0"; start_service' "$WORK/mab.init" > /dev/null 2>&1
 ok "config file watched" "$(grep -c '^param file /etc/config/mwan3_autobalancer$' "$WORK/log")" 1
+# the shipped config keeps the daemon off and in observe mode, as the
+# README and the io.uc fallbacks say (enabled 1 / observe 0 rewrote the
+# mwan3 chain right after install): start_service with the options read
+# from the shipped file starts no instance
+MABC="$TOP/packages/net/mwan3-autobalancer/root/etc/config/mwan3_autobalancer"
+: > "$WORK/log"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" MABC="$MABC" "$SH" -c '
+	config_load() { :; }
+	config_get_bool() { v=$(sed -n "s/^[[:space:]]*option $3 .\([01]\).*/\1/p" "$MABC"); eval "$1=\${v:-\$4}"; }
+	procd_open_instance() { echo open >> "$STUB_LOG"; }; procd_close_instance() { :; }
+	procd_set_param() { :; }
+	. "$0"; start_service' "$WORK/mab.init" > /dev/null 2>&1
+ok "shipped config: instances started" "$(grep -c '^open$' "$WORK/log")" 0
+ok "shipped config: observe" "$(sed -n "s/^[[:space:]]*option observe .\([01]\).*/\1/p" "$MABC")" 1
 
 # n2n: every package calls Package/n2n/Default; the define was named
 # .../default, so the call expanded to nothing (no TITLE/SECTION/+libcap)

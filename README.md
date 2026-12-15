@@ -417,7 +417,8 @@ C compiler; they are skipped without them.
   imei_generator and runs it with "-m" and no value (skipped without a C
   compiler).
 - mwan3-autobalancer: the mwan3-autobalancer-reload case checks the procd
-  file param that makes a config change restart the daemon.
+  file param that makes a config change restart the daemon, and that the
+  shipped config starts no daemon and has observe mode on.
 - luci-app-mwan3-ledhelper-nft: the mwan3-led-interfaces case (node)
   checks that the LED page finds mwan3 interfaces written with single
   quotes, double quotes or none.
