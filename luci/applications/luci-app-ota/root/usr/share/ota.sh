@@ -40,6 +40,12 @@ set_progress() {
 	echo "$1" > ${PROGRESS_FILE}
 }
 
+# upgrade: LuCI polls the progress file until it reads flashing, done or
+# error; a run that ends without one of them (no url, an unsupported
+# platform, the board not in profiles.json, no update lock) writes an
+# error, so the upgrade window does not wait for ever
+[ "$1" = upgrade ] && trap 'case "$(cat ${PROGRESS_FILE} 2>/dev/null)" in flashing|done|error*) ;; *) set_progress "error aborted" ;; esac' EXIT
+
 load_config(){
         config_get url $1 url
 }

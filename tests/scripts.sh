@@ -1334,6 +1334,28 @@ ok "failed download" "$(sed -n 1p "$WORK/out")" "progress downloading 50|Downloa
 ok "download" "$(sed -n 2p "$WORK/out")" "progress downloading 50|Download complete.|progress downloading 100|"
 ok "status file removed" "$(ls -A "$WORK/otatmp" | grep -c tmp)" 0
 
+# ota.sh upgrade that ends before a final state (no url, x86, board not
+# listed, no update lock) writes "error aborted" to the progress file: the
+# LuCI upgrade window polled it for ever with Close disabled. A final state
+# stays; a check writes no progress file.
+new_case ota-upgrade-aborted
+mkdir -p "$WORK/otaab"
+sed -e "s#/tmp/#$WORK/otaab/#g" -e "s#/etc/openwrt_release#$WORK/otaab/openwrt_release#g" \
+	-e 's#^\. /lib/functions.sh$#config_load() { :; }; config_foreach() { url=$OTA_URL; }#' \
+	"$TOP/luci/applications/luci-app-ota/root/usr/share/ota.sh" > "$WORK/otaab.sh"
+echo 'DISTRIB_TARGET=x86/64' > "$WORK/otaab/openwrt_release"
+ota_ab() { # MODE URL [PROGRESS_BEFORE]
+	rm -f "$WORK/otaab/ota_progress"
+	[ -z "${3:-}" ] || echo "$3" > "$WORK/otaab/ota_progress"
+	env -i PATH="$WORK/bin" OTA_URL="$2" "$SH" "$WORK/otaab.sh" "$1" > /dev/null 2>&1
+	cat "$WORK/otaab/ota_progress" 2> /dev/null || echo none
+}
+ok "upgrade without url" "$(ota_ab upgrade '')" "error aborted"
+ok "upgrade on x86" "$(ota_ab upgrade https://example.com/latest)" "error aborted"
+ok "upgrade that wrote an error" "$(ota_ab upgrade https://example.com/latest 'error download')" "error download"
+ok "upgrade that reached flashing" "$(ota_ab upgrade https://example.com/latest flashing)" "flashing"
+ok "check writes no progress" "$(ota_ab check https://example.com/latest)" "none"
+
 # luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
 # LED trigger; only "1" enables it. /sys/class/leds is relocated.
 new_case smstools3-led

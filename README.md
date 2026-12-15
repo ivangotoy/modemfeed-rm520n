@@ -231,6 +231,9 @@ C compiler; they are skipped without them.
     current or set an update lock.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
+  - The ota-upgrade-aborted case runs ota.sh upgrade without a url and on
+    x86: the progress file says "error aborted", a final state stays, and
+    a check writes no progress file.
 - openvpn: the openvpn-dns-down case runs 90-dns up and down with the uci
   stub (which keeps list values) and checks the lists and the marker
   under /etc/openvpn-dns: values set by hand stay, an up after a reboot
