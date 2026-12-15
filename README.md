@@ -227,8 +227,9 @@ C compiler; they are skipped without them.
     for this board".
   - The ota view test runs "Check for Updates" with stub check outputs: the
     version block shows the reason ota.sh printed last, and "No updates
-    available" when it printed only its first line, found the firmware
-    current or set an update lock.
+    available" when it printed only its first line or found the firmware
+    current; an update lock with profiles.json offers the update also
+    without a changelog.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
   - The ota-upgrade-aborted case runs ota.sh upgrade without a url and on

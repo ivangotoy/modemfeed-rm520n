@@ -50,7 +50,7 @@ ok('changelog is escaped', out.indexOf('<img') < 0);
 (async () => {
 	let stdout = '', lock = false;
 	deps.fs.exec = () => Promise.resolve({ code: 0, stdout });
-	deps.fs.stat = f => (lock && f === '/tmp/update.lock') ? Promise.resolve({}) : Promise.reject(new Error('no file'));
+	deps.fs.stat = f => (lock && (f === '/tmp/update.lock' || f === '/tmp/profiles.json')) ? Promise.resolve({}) : Promise.reject(new Error('no file'));
 	deps.fs.read = () => Promise.reject(new Error('no file'));
 	view.render('');
 	const check = async out => { stdout = out; await view.handleCheck(); return view.verAvailVal.textContent; };
@@ -60,8 +60,11 @@ ok('changelog is escaped', out.indexOf('<img') < 0);
 		=== 'No updates for this board: example,board');
 	ok('only the first line: old text', await check('Check updates from https://example.com/latest\n\n') === 'No updates available');
 	ok('firmware current: old text', await check('Check updates from https://example.com/latest\n\nUpdate not found!\n') === 'No updates available');
+	// an update found by the check (profiles and lock) is offered also
+	// without a changelog (its download failed): it was never offered
 	lock = true;
-	ok('update lock without changelog: old text', await check('Please run script again for download and install update!\n') === 'No updates available');
+	ok('update lock without changelog: update offered', await check('Please run script again for download and install update!\n') === '—'
+		&& view.upgradeButton.disabled === false && view.versionBlock.className === 'alert-message success');
 	console.log('luci-app-ota view tests: ' + passed + ' passed, ' + failed + ' failed');
 	process.exit(failed ? 1 : 0);
 })();

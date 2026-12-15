@@ -173,7 +173,6 @@ return view.extend({
         ]).then(function(results) {
             var hasProfiles  = results[0] !== null;
             var hasLock      = results[1] !== null;
-            var hasChangelog = results[2];
             var verContent   = results[3];
 
             // both current= and upgrade= are full firmware names written by ota.sh
@@ -186,7 +185,9 @@ return view.extend({
             // fallback: if ota_version missing, use value from load() (already formatted)
             if (!current) current = currentVer || '';
 
-            if (hasProfiles && hasLock && hasChangelog) {
+            // the changelog is optional: ota.sh check sets the lock for an
+            // update also when changelog.txt could not be downloaded
+            if (hasProfiles && hasLock) {
                 self.updateVersionBlock(current, upgrade, true);
                 return true;
             }
