@@ -167,7 +167,8 @@ split_reply() {
 # empty. A rate limit answer (429) is waited out as it asks (retry_after,
 # at most 60 s) and the text sent again, up to 3 tries; a text Telegram
 # refuses as Markdown (an unpaired "*" or "_" in a command output) is sent
-# again as plain text; the status is curl's
+# again as plain text; the status is curl's, and 1 when the 3rd try is
+# still refused with 429 (the text was not sent)
 tg_reply() {
 	local answer rc pause try=1
 	while :; do
@@ -189,7 +190,7 @@ tg_reply() {
 		try=$((try + 1))
 	done
 	case "$answer" in
-	*'"error_code":429'*) ;;
+	*'"error_code":429'*) rc=1 ;;
 	*'"ok":false'*)
 		tg_api sendMessage -X POST ${2:+-d reply_to_message_id=$2} \
 			-d chat_id=$1 --data-urlencode text="$3" > "$log_file" 2>&1

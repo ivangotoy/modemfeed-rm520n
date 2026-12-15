@@ -297,6 +297,9 @@ C compiler; they are skipped without them.
     apart, that a rate limit answer (429) is waited out for its retry_after
     (at most 60 s) and the part sent again, and that a reply Telegram
     refuses as Markdown is sent again as plain text.
+  - The telegrambot-429-status case checks that a text still refused with
+    429 after the 3rd try returns status 1 and is not sent again as plain
+    text.
   - The telegrambot-opkg-apk case runs the /opkg plugin with only apk
     installed: each command calls its apk counterpart and run-upgrade is
     refused. With stub apk and opkg that fail, install and remove report

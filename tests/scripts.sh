@@ -1125,6 +1125,16 @@ tg_long "$WORK/long3" "" 3
 ok "429: wait|modes|texts" "$(grep -c '^sleep 3$' "$WORK/log")|$(cat "$WORK"/log.tgmode.* | tr '\n' ' ')|$(cat "$WORK"/log.tgtext.2 2> /dev/null)" "1|1 1 |a_b *c"
 tg_long "$WORK/long3" "" 600
 ok "429 retry_after 600 waits 60" "$(grep -c '^sleep 60$' "$WORK/log")|$(grep -c '^sleep 600$' "$WORK/log")" "1|0"
+# tg_reply: when the 3rd try is still answered with 429 the text was not
+# sent: the status says so (it was curl's 0) and no plain text resend
+# follows the last 429
+new_case telegrambot-429-status
+extract packages/net/telegrambot/root/usr/lib/telegrambot/telegrambot '^tg_reply' '^}' > "$WORK/tgr.sh"
+env -i PATH="$WORK/bin" STUB_LOG="$WORK/log" "$SH" -c '
+	tg_api() { echo "send $*" >> "$STUB_LOG"; echo "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":1}}"; }
+	sleep() { :; }; log_file=/dev/null
+	. "$0"; tg_reply 1000 7 text; echo "rc=$?" >> "$STUB_LOG"' "$WORK/tgr.sh" > /dev/null 2>&1
+ok "three 429 answers: sends|Markdown sends|status" "$(grep -c '^send ' "$WORK/log")|$(grep -c '^send .*parse_mode=Markdown' "$WORK/log")|$(grep '^rc=' "$WORK/log")" "3|3|rc=1"
 # init.d (procd): start_service/stop_service/service_triggers run with stub
 # procd_* functions, uci (stub) and pgrep/kill logged. /var/run relocated.
 new_case telegrambot-procd
