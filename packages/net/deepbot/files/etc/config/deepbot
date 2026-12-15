@@ -5,7 +5,7 @@ config deepbot 'main'
 	option model 'deepseek-chat'		# use AI model (e.g deepseek-chat or deepseek/deepseek-chat)
 	option proxy ''	 # Proxy server (proxy_type://[username:passwd@]host:port, see man curl)
 	option admin_id '123456789'		# Admin Telegram ID
-	option whitelist_mode 'none'		# Whitelist mode: all, private, chat, none
+	option whitelist_mode 'none'		# Whitelist mode: all, private, group, none
 	option database '/usr/share/deepbot/chat_history.db' # SQLite3 database path
 	option token_limit '10000' 		# Token linit per day
 	option rate_limit '5' 			# Max replies per user in one min
