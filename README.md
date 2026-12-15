@@ -240,6 +240,8 @@ C compiler; they are skipped without them.
     without a changelog.
   - The ota-upgrade-download case runs the upgrade download with a stub
     uclient-fetch: a failed download reports "Download failed".
+  - The ota-remove-files case checks that remove_files returns 0 also
+    without changelog.txt, so a failed upgrade step ends the upgrade.
   - The ota-upgrade-aborted case runs ota.sh upgrade without a url and on
     x86: the progress file says "error aborted", a final state stays, and
     a check writes no progress file.

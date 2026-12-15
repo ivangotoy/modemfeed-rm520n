@@ -82,11 +82,11 @@ fetch(){
 	return $rc
 }
 
-# Remove update files
+# Remove update files; status 0 also when a file is not there (the
+# callers run "remove_files && exit 1", and without changelog.txt the
+# loop's last test returned 1, so a failed step went on)
 remove_files(){
-	for f in firmware.bin changelog.txt; do
-		[ -f /tmp/${f} ] && rm -rf /tmp/${f}
-	done
+	rm -f /tmp/firmware.bin /tmp/changelog.txt
 }
 
 case $1 in

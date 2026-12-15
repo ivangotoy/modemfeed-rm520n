@@ -1365,6 +1365,20 @@ ok "upgrade that wrote an error" "$(ota_ab upgrade https://example.com/latest 'e
 ok "upgrade that reached flashing" "$(ota_ab upgrade https://example.com/latest flashing)" "flashing"
 ok "check writes no progress" "$(ota_ab check https://example.com/latest)" "none"
 
+# ota.sh remove_files: status 0 also without changelog.txt (an update
+# without a changelog is offered): "remove_files && exit 1" after a failed
+# download or sysupgrade -T must end the upgrade, it went on to the next step
+new_case ota-remove-files
+mkdir -p "$WORK/otarm"
+{
+	extract luci/applications/luci-app-ota/root/usr/share/ota.sh '^remove_files[(][)]' '^}' | sed "s#/tmp/#$WORK/otarm/#g"
+	echo 'remove_files && echo stop || echo "went on"'
+} > "$WORK/code"
+: > "$WORK/otarm/firmware.bin"
+ok "without changelog.txt" "$(env -i PATH="$WORK/bin" "$SH" "$WORK/code" 2>&1)|$(ls -A "$WORK/otarm")" "stop|"
+: > "$WORK/otarm/firmware.bin"; : > "$WORK/otarm/changelog.txt"
+ok "with changelog.txt" "$(env -i PATH="$WORK/bin" "$SH" "$WORK/code" 2>&1)|$(ls -A "$WORK/otarm")" "stop|"
+
 # luci-app-smstools3 led.sh: led_enable '0' (LED off) must not switch the
 # LED trigger; only "1" enables it. /sys/class/leds is relocated.
 new_case smstools3-led
