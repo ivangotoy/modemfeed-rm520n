@@ -1,6 +1,6 @@
 #!/bin/sh
 # ab-stats.sh: ststistic collect for mwan3-autobalancer. One CSV-line per probe/.
-#   cron:  * * * * * /root/ab-stats.sh >/dev/null 2>&1
+#   cron:  * * * * * /usr/share/ab-stats.sh >/dev/null 2>&1
 #   run: sh ab-stats.sh        (one check)      sh ab-stats.sh loop   (check in INTERVAL s)
 # Result in /tmp (RAM), up to MAXLINES lines.
 
