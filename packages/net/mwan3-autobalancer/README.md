@@ -75,8 +75,7 @@ Object `mwan3_autobalancer`:
 `ab-stats.sh` appends one CSV row per run: chain weights, per-link status/latency/loss, interface byte counters, connection counts per mark, daemon RSS and CPU ticks.
 
 ```sh
-cp ab-stats.sh /root/ && chmod +x /root/ab-stats.sh
-(crontab -l 2>/dev/null; echo '* * * * * /root/ab-stats.sh >/dev/null 2>&1') | crontab -
+(crontab -l 2>/dev/null; echo '* * * * * /usr/share/ab-stats.sh >/dev/null 2>&1') | crontab -
 /etc/init.d/cron enable && /etc/init.d/cron restart
 ```
 
