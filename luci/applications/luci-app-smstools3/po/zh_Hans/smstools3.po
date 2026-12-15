@@ -38,8 +38,8 @@ msgstr "发件人"
 msgid "Smstools3: Incoming messages"
 msgstr "Smstools3: 接收的消息"
 
-msgid "Remove SMS"
-msgstr "删除短信"
+msgid "Remove All SMS"
+msgstr "删除所有短信"
 
 msgid "Refresh"
 msgstr "刷新"

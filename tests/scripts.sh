@@ -72,9 +72,9 @@ done | sed "s#$TOP/##g")" ""
 # page); "=" compares the whole string, "^" its start
 ok "translations keyed to a text the view does not ask for" "$(while IFS='|' read -r how po js s; do
 	if [ "$how" = = ]; then
-		n=$(grep -cF "_('$s')" "$TOP/luci/applications/$js"); m=$(grep -cxF "msgid \"$s\"" "$TOP/luci/applications/$po")
+		n=$(grep -cF -e "_('$s')" -e "_(\"$s\")" "$TOP/luci/applications/$js"); m=$(grep -cxF "msgid \"$s\"" "$TOP/luci/applications/$po")
 	else
-		n=$(grep -cF "_('$s" "$TOP/luci/applications/$js"); m=$(grep -cF "msgid \"$s" "$TOP/luci/applications/$po")
+		n=$(grep -cF -e "_('$s" -e "_(\"$s" "$TOP/luci/applications/$js"); m=$(grep -cF "msgid \"$s" "$TOP/luci/applications/$po")
 	fi
 	[ "$n" -ge 1 ] && [ "$m" = 1 ] || echo "$po: $s"
 done <<'EOF'
@@ -86,6 +86,8 @@ done <<'EOF'
 =|luci-app-atinout/po/zh_Hans/atinout.po|luci-app-atinout/htdocs/luci-static/resources/view/modem/atcommands.js|Please select a port for communication with the modem
 =|luci-app-mmconfig/po/zh_Hans/mmconfig.po|luci-app-mmconfig/htdocs/luci-static/resources/view/modem/bands.js|Network Mode
 =|luci-app-modeminfo/po/zh_Hans/modeminfo.po|luci-app-modeminfo/htdocs/luci-static/resources/view/modem/hw.js|Hardware and sim-card info.
+^|luci-app-atinout/po/zh_Hans/atinout.po|luci-app-atinout/htdocs/luci-static/resources/view/modem/atconfig.js|Each line must have the following format: <code>AT command description;AT+COMMAND</code>.
+=|luci-app-smstools3/po/zh_Hans/smstools3.po|luci-app-smstools3/htdocs/luci-static/resources/view/smstools3/in.js|Remove All SMS
 EOF
 )" ""
 
