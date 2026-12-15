@@ -2643,6 +2643,14 @@ env -i PATH="$WORK/bin" UCI_DB="$WORK/uci" STUB_LOG="$WORK/log" "$SH" "$TOP/pack
 ok "waits before it ends" "$(grep -c '^mmcli ' "$WORK/log")|$(grep '^sleep' "$WORK/log")" "1|sleep 5"
 rm -f "$WORK/bin/mmcli"
 
+# cellled.sh set_led_rgb: a level range of one value (rssi_min = rssi_max)
+# lights the LED fully; awk divided by zero, the level was empty and the
+# script failed at $((255-LED_ON)) (the wrapper restarted it at once)
+new_case cellled-rgb-range
+extract packages/net/cellled/root/usr/share/cellled.sh '^set_led_rgb[(][)]' '^}' > "$WORK/rgbr.sh"
+run_extract "$WORK/rgbr.sh" 'RSSI=50 RSSI_MIN=50 RSSI_MAX=50; set_led_rgb; echo "$LED_ON $STATE $((255-LED_ON))"; RSSI=60 RSSI_MIN=50 RSSI_MAX=70; set_led_rgb; echo "$LED_ON $STATE"'
+ok "min = max|range" "$(tr '\n' '|' < "$WORK/out")" "255 true 0|128 true|"
+
 # cellled.sh if_rgb: the LuCI page saves the PWM flag as use_pwm; the
 # script must dim the RGB level by it
 new_case cellled-use-pwm

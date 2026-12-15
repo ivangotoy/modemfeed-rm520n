@@ -35,7 +35,13 @@ get_led_level(){
 # set rgb light
 set_led_rgb(){
         if [ $RSSI -ge $RSSI_MIN -a $RSSI -le $RSSI_MAX ]; then
-              	LED_ON=$(echo $RSSI_MIN $RSSI_MAX $RSSI | awk '{printf "%.0f\n", (255/($2-$1)*($3-$1))}')
+		# a range of one value (min = max) is full level: awk divided by
+		# zero and the empty level broke $((255-LED_ON))
+		if [ $RSSI_MAX -gt $RSSI_MIN ]; then
+			LED_ON=$(echo $RSSI_MIN $RSSI_MAX $RSSI | awk '{printf "%.0f\n", (255/($2-$1)*($3-$1))}')
+		else
+			LED_ON=255
+		fi
 		STATE=true
 	else
 		LED_ON=0

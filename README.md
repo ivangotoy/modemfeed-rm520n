@@ -383,7 +383,8 @@ C compiler; they are skipped without them.
   stop a start; cellled-no-signal and cellled-no-timeout check that
   cellled.sh waits its timeout (5 s when unset) without a signal value;
   cellled-empty-qmi that an empty qmicli/uqmi answer is no signal value;
-  cellled-use-pwm that the PWM flag dims the RGB level.
+  cellled-use-pwm that the PWM flag dims the RGB level; cellled-rgb-range
+  that a level range of one value lights the LED fully.
 - dnsd: the dnsd-init case runs the init script and checks that the proxy
   credentials reach dnsd in the instance environment, not on its command
   line.
