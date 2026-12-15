@@ -370,7 +370,7 @@ local function get_history_messages(user_id, limit)
     limit = limit or 20
     local messages = {}
     local stmt = db:prepare(
-        "SELECT role, content FROM conversations WHERE user_id=? ORDER BY timestamp DESC LIMIT ?"
+        "SELECT role, content FROM conversations WHERE user_id=? AND role <> 'system' ORDER BY timestamp DESC LIMIT ?"
     )
     stmt:bind_values(user_id, limit)
     for row in stmt:nrows() do
@@ -590,19 +590,20 @@ end
 -- ===== DEEPSEEK API =====
 local function call_deepseek(user_id, prompt)
     local sys = "You are a helpful AI assistant for Telegram users."
-    local conversation = get_user_messages(user_id, 10)
-    local first = #conversation == 0
+    -- the system prompt opens every request and is not stored: a stored
+    -- row left the window of the newest 10 rows after five exchanges, and
+    -- /history showed it as an answer. Rows stored by older versions are
+    -- skipped.
+    local conversation = { { role = "system", content = sys } }
+    for _, m in ipairs(get_user_messages(user_id, 10)) do
+        if m.role ~= "system" then conversation[#conversation+1] = m end
+    end
 
     local daily_usage = get_daily_token_usage(user_id)
     local user_limit  = get_user_limit(user_id)
 
     if daily_usage >= user_limit then
         return nil, string.format("Daily token limit reached (%d/%d)", daily_usage, user_limit)
-    end
-
-    if first then
-        table.insert(conversation, { role = "system", content = sys })
-        save_message(user_id, "system", sys)
     end
 
     local total_est = estimate_tokens(prompt) + 100
@@ -689,7 +690,6 @@ local function handle_start(msg)
     local user_id = msg.from.id
     info("handle_start user=" .. user_id)
     clear_user_conversation(user_id)
-    save_message(user_id, "system", "You are a helpful AI assistant for Telegram users.")
 
     local mode_desc = {
         none    = "⚪ Disabled (all users)",

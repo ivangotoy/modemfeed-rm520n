@@ -215,6 +215,8 @@ C compiler; they are skipped without them.
   - They check that the proxy password stays out of the startup log line.
   - They check the stored conversation sent to the API (its SQL query runs
     in sqlite3 when installed).
+  - They check that the system prompt opens every request and is never
+    stored, and that a system row of an older version is not sent again.
   - They check that the same first message of an empty history is
     answered by the API again.
   - They check the pause of the long poll after an answer that is not ok,

@@ -2290,6 +2290,19 @@ fi
 } > "$WORK/dbq.lua"
 lua_run "$WORK/dbq.lua"
 ok "question and answer saved" "$(cat "$WORK/out")" "user=question assistant=answer"
+# the system prompt opens every request and is never stored: with no
+# history it was stored once and fell out of the newest 10 rows later;
+# a system row stored by an older version is not sent twice
+dbq_roles() { # HISTORY (Lua table of rows)
+	sed -e "s/^local function get_user_messages() .*/local function get_user_messages() return $1 end/" \
+		-e 's/^local json = { encode = function() return "{}" end,/local json = { encode = function(t) for _, m in ipairs(t.messages) do sent[#sent + 1] = m.role end return "{}" end,/' \
+		-e '1i local sent = {}' -e 's/^call_deepseek(7, "question"); .*/call_deepseek(7, "question"); io.write(table.concat(sent, ","), "|", table.concat(saved, " "))/' "$WORK/dbq.lua" > "$WORK/dbq2.lua"
+	lua_run "$WORK/dbq2.lua"
+	cat "$WORK/out"
+}
+ok "no history: sent|saved" "$(dbq_roles '{}')" "system,user|user=question assistant=answer"
+ok "system row out of the window: sent" "$(dbq_roles '{ { role = "user", content = "q" }, { role = "assistant", content = "a" } }')" "system,user,assistant,user|user=question assistant=answer"
+ok "old system row and an exchange: sent|saved" "$(dbq_roles '{ { role = "system", content = "s" }, { role = "user", content = "q" }, { role = "assistant", content = "a" } }')" "system,user,assistant,user|user=question assistant=answer"
 # deepbot long poll: an answer that is not ok (Telegram answers a bad
 # token or a second poller at once) waits before the next poll, as no
 # answer does; the loop spun without a pause. The loop is the shipped one.
