@@ -3424,6 +3424,17 @@ ok "invalid hex colours" "$(find "$TOP/luci" -name '*.css' | sort | while IFS= r
 	awk -v f="${f#$TOP/}" '/:/ && !/[{]$/ { v = substr($0, index($0, ":") + 1); while (match(v, /#[0-9A-Fa-f]+/)) { n = RLENGTH - 1; c = substr(v, RSTART + RLENGTH, 1); if (c !~ /[0-9A-Za-z_-]/ && n != 3 && n != 4 && n != 6 && n != 8) printf "%s:%d ", f, NR; v = substr(v, RSTART + RLENGTH) } }' "$f"
 done)" ""
 
+# LuCI CSS: no text a browser drops (merona had "!mportant", a
+# declaration without a property, "rgba(255,, 255, 0.2)" and a selector
+# that swallowed its "{", which also dropped the next rule;
+# tests/lib/css-check.js)
+if command -v node > /dev/null 2>&1; then
+	new_case css-syntax
+	ok "CSS text a browser drops" "$(find "$TOP/luci" -name '*.css' | sort | xargs node "$TOP/tests/lib/css-check.js" | sed "s#$TOP/##g")" ""
+else
+	echo "SKIP css-syntax: no node"
+fi
+
 # LuCI themes: a theme that registers luci.themes.<Name> in uci-defaults
 # removes it again in postrm (the Design list of System kept offering a
 # removed theme)

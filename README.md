@@ -285,6 +285,10 @@ C compiler; they are skipped without them.
 - LuCI themes and templates:
   - The css-hex-colors case checks the hex colours of the LuCI style
     sheets.
+  - The css-syntax case (node) checks that the LuCI style sheets hold
+    no text a browser drops: a stray "}" or ";", a declaration without a
+    property or value, a "!" other than !important, an empty list item
+    (tests/lib/css-check.js).
   - The themes-postrm case checks that every theme removes the
     luci.themes entry its uci-defaults script adds.
   - The html-entities case checks that the character references of the
