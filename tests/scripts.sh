@@ -1148,6 +1148,14 @@ tg_reboot() { # UPTIME
 }
 ok "Telegram out of reach, uptime 500 s: reboots|not accepted" "$(tg_reboot 500.00)" "1|0"
 ok "uptime 100 s: reboots|not accepted" "$(tg_reboot 100.00)" "0|1"
+# /plugins lists each plugin file as /NAME without ".sh"; a name that
+# holds "sh" elsewhere (flush.sh) is listed whole, files in functions/ not
+new_case telegrambot-plugins-list
+mkdir -p "$WORK/tgpl/functions" "$WORK/bintgpl"
+p=$(command -v find) && ln -s "$p" "$WORK/bintgpl/find"
+: > "$WORK/tgpl/flush.sh"; : > "$WORK/tgpl/uci.sh"; : > "$WORK/tgpl/functions/ping.sh"; : > "$WORK/tgpl/notes.txt"
+sed "s#/usr/lib/telegrambot/plugins#$WORK/tgpl#" "$TOP/packages/net/telegrambot/root/usr/lib/telegrambot/plugins/plugins.sh" > "$WORK/tgpl.sh"
+ok "plugin names" "$(env -i PATH="$WORK/bintgpl:$WORK/bin" "$SH" "$WORK/tgpl.sh" 2>&1 | grep -o '[*]/[^*]*[*]' | tr '\n' ' ')" "*/flush* */uci* "
 # tg_reply: when the 3rd try is still answered with 429 the text was not
 # sent: the status says so (it was curl's 0) and no plain text resend
 # follows the last 429
