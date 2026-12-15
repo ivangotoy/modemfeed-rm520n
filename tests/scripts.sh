@@ -2998,13 +2998,14 @@ ok "same instance params when running" "$(grep -c '^param command .*qemu-system-
 
 # qemu-vms start_vm: the disk image and the CD-ROM image reach QEMU as one
 # argument each, and a "," in the disk path is doubled (QEMU's escape in
-# -drive); a blank split the path and a "," started a new -drive option
+# -drive); a blank split the path and a "," started a new -drive option.
+# Without an image there is no disk: "-drive file=,if=virtio" stopped QEMU.
 new_case qemu-vms-image-paths
-for bus in virtio scsi; do
+for bus in virtio scsi noimage; do
 	env -i PATH="$WORK/bin" BUS=$bus "$SH" -c '
 		STATUS_DIR=$1; LOG_DIR=$1
 		logger() { :; }
-		config_get() { case $3 in image) eval "$1=\"/mnt/vm disk,1.img\"";; cdrom) eval "$1=\"/mnt/iso dir/x,y.iso\"";; disk_bus) eval "$1=\$BUS";; display_type) eval "$1=serial";; vnc_port|vnc_password_file) eval "$1=";; *) eval "$1=\${4:-v}";; esac; }
+		config_get() { case $3 in image) [ "$BUS" = noimage ] && eval "$1=" || eval "$1=\"/mnt/vm disk,1.img\"";; cdrom) eval "$1=\"/mnt/iso dir/x,y.iso\"";; disk_bus) [ "$BUS" = noimage ] && eval "$1=scsi" || eval "$1=\$BUS";; display_type) eval "$1=serial";; vnc_port|vnc_password_file) eval "$1=";; *) eval "$1=\${4:-v}";; esac; }
 		config_get_bool() { eval "$1=1"; }
 		config_list_foreach() { :; }
 		procd_open_instance() { :; }
@@ -3014,6 +3015,7 @@ for bus in virtio scsi; do
 done > "$WORK/out"
 ok "virtio disk and cdrom arguments" "$(sed -n 1p "$WORK/out")" "-drive|file=/mnt/vm disk,,1.img,if=virtio|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
 ok "scsi disk arguments" "$(sed -n 2p "$WORK/out")" "-device|virtio-scsi-pci,id=scsi0|-drive|file=/mnt/vm disk,,1.img,if=none,id=drive0|-device|scsi-hd,drive=drive0,bus=scsi0.0|-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
+ok "no image: cdrom only" "$(sed -n 3p "$WORK/out")" "-cdrom|/mnt/iso dir/x,y.iso|-device|virtio-rng-pci|"
 
 # qemu-vms PCI passthrough binds every device of the IOMMU group to
 # vfio-pci, but a PCI bridge of the group (class 0x0604) stays with its

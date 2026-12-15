@@ -182,7 +182,8 @@ C compiler; they are skipped without them.
   - qemu-ifup's bridge cleanup runs on a fake /sys/devices/virtual/net,
     and qemu-ifup sets the tap up.
   - The qemu-vms-image-paths case checks the -drive and -cdrom arguments
-    of a path with a blank and a comma; qemu-vms-pci-bridge runs the PCI
+    of a path with a blank and a comma, and that a VM without an image
+    gets no disk arguments; qemu-vms-pci-bridge runs the PCI
     passthrough binding on a fake IOMMU group with a bridge.
   - The luci.qemu-vms rpcd cases check the log call (VM names only), the
     console port tries, and the answer to starting a disabled VM.

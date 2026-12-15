@@ -275,6 +275,13 @@ build_diskargs() {
 
 	config_get bus "$cfg" disk_bus "virtio"
 
+	disk_drive=""
+	disk_controller_opts=""
+	disk_dev_opts=""
+	# no image (a VM that boots from its CD-ROM image): no disk at all,
+	# "-drive file=,if=virtio" made QEMU refuse to start
+	[ -n "$image" ] || return 0
+
 	# disk_drive is one argument of -drive: a "," in the path is doubled
 	# (QEMU's escape) and the path may hold blanks
 	image="$(printf '%s' "$image" | sed 's/,/,,/g')"
@@ -408,7 +415,7 @@ start_vm() {
 	procd_set_param command /usr/libexec/qemu-vms/run-with-log.sh "$LOG_DIR/$cfg.log" \
 		/usr/bin/qemu-system-x86_64 \
 		-enable-kvm -cpu "$cpu" -smp "$smp" -m "${memory}M" \
-		$disk_controller_opts -drive "$disk_drive" $disk_dev_opts \
+		$disk_controller_opts ${disk_drive:+-drive "$disk_drive"} $disk_dev_opts \
 		$device_opts $netdev_opts $pci_opts ${cdrom:+-cdrom "$cdrom"} $usb_controller_opts $usb_opts $vnc_opts $custom_opts \
 		-device virtio-rng-pci \
 		-machine $machine \
