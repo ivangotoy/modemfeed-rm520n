@@ -58,6 +58,8 @@ config option):
   - It renders the Network and Hardware pages with an empty modem list and
     with data that is not JSON or JSON without a modem list ("null",
     "{}"): both show the "No modem data" hint, and no hint with a modem.
+  - It polls the Hardware page with a chip temperature of "N/A": the cell
+    shows "--".
   - It checks the frequency shown for an NR-ARFCN below and above 3000 MHz
     (3GPP TS 38.104 global raster).
   - It checks the downlink frequency shown for an LTE band 31 and a UMTS

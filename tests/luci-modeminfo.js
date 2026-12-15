@@ -302,8 +302,23 @@ function emptyPages() {
 	}
 }
 
+// The Hardware page poll: a value the backend could not read ("N/A" from
+// QUECTEL for the chip temperature) shows "--", not "N/A °C"
+async function hwMissing() {
+	const cells = {};
+	const view = load('view/modem/hw.js', {
+		L: L(), baseclass: {}, ui: {}, dom: {}, widgets: {}, poll: {}, uci: {}, form: {}, view: { extend: o => o },
+		E: () => ({}), _: s => s,
+		fs: { exec_direct: () => Promise.resolve(JSON.stringify({ modem: [ { chiptemp: 'N/A' }, { chiptemp: '45' } ] })) },
+		document: { getElementById: id => (cells[id] = cells[id] || { textContent: '' }) }
+	});
+	await view.polldata();
+	ok('hw.js: chip temperature N/A|45', cells.chiptemp0.textContent + '|' + cells.chiptemp1.textContent === '--|45 °C');
+}
+
 (async function() {
 	emptyPages();
+	await hwMissing();
 	await indicator();
 	overview();
 	acl();

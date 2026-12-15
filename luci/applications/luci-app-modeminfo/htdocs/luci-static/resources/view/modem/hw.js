@@ -40,7 +40,8 @@ function getEl(id) {
 function setCell(id, value, suffix) {
 	const el = getEl(id);
 	if (!el) return;
-	const missing = !value || value === '--';
+	// QUECTEL sends "N/A" for a temperature it could not read
+	const missing = !value || value === '--' || value === 'N/A';
 	el.textContent = missing ? '--' : value + (suffix || '');
 }
 
