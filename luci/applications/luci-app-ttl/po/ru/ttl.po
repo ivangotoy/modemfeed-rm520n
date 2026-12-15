@@ -4,13 +4,13 @@ msgstr "Content-Type: text/plain; charset=UTF-8"
 "Language: ru\n"
 "Last-Translator: Konstantine Shevlakov <shevlakov@132lan.ru\n"
 
-msgid "'In Method proxy Proxy server must be configured in transparent mode.<br />Default on lan ipaddress interface and port 3128 tcp.<br />Disable masquerade recommended.'"
+msgid "In Method proxy Proxy server must be configured in transparent mode.<br />Default on lan ipaddress interface and port 3128 tcp.<br />Disable masquerade recommended."
 msgstr "В режиме прокси, прокси-сервер должен быть настроен в прозрачном режиме.<br />По-умолчанию прокси-сервер ожидается на адресе lan-интерфейса на порту 3128 tcp.<br />Рекомендуется отключить NAT."
 
 msgid "Antitethering Config"
 msgstr "Настройки антитетеринга"
 
-msgid "TTL or Proxy antitether"
+msgid "TTL or Proxy"
 msgstr "TTL или прокси"
 
 msgid "Set interface"

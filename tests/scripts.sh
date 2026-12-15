@@ -67,6 +67,27 @@ new_case po-entries
 ok "po entries po2lmo loses" "$(find "$TOP/luci" -name '*.po' -type f | sort | while IFS= read -r p; do
 	awk -f "$TOP/tests/lib/po-check.awk" "$p"
 done | sed "s#$TOP/##g")" ""
+# the msgid of each string below is the text the view passes to _() (a
+# stray quote, an older or reworded text left the translation off the
+# page); "=" compares the whole string, "^" its start
+ok "translations keyed to a text the view does not ask for" "$(while IFS='|' read -r how po js s; do
+	if [ "$how" = = ]; then
+		n=$(grep -cF "_('$s')" "$TOP/luci/applications/$js"); m=$(grep -cxF "msgid \"$s\"" "$TOP/luci/applications/$po")
+	else
+		n=$(grep -cF "_('$s" "$TOP/luci/applications/$js"); m=$(grep -cF "msgid \"$s" "$TOP/luci/applications/$po")
+	fi
+	[ "$n" -ge 1 ] && [ "$m" = 1 ] || echo "$po: $s"
+done <<'EOF'
+=|luci-app-cellled/po/ru/cellled.po|luci-app-cellled/htdocs/luci-static/resources/view/cellled.js|Select Data service
+=|luci-app-smstools3/po/ru/smstools3.po|luci-app-smstools3/htdocs/luci-static/resources/view/smstools3/send.js|User interface for sending SMS via smsd.
+^|luci-app-smstools3/po/zh_Hans/smstools3.po|luci-app-smstools3/htdocs/luci-static/resources/view/smstools3/script.js|Edit smstools3 user script. Add user actions for incoming
+=|luci-app-ttl/po/ru/ttl.po|luci-app-ttl/htdocs/luci-static/resources/view/firewall/ttl.js|In Method proxy Proxy server must be configured in transparent mode.<br />Default on lan ipaddress interface and port 3128 tcp.<br />Disable masquerade recommended.
+=|luci-app-ttl/po/ru/ttl.po|luci-app-ttl/htdocs/luci-static/resources/view/firewall/ttl.js|TTL or Proxy
+=|luci-app-atinout/po/zh_Hans/atinout.po|luci-app-atinout/htdocs/luci-static/resources/view/modem/atcommands.js|Please select a port for communication with the modem
+=|luci-app-mmconfig/po/zh_Hans/mmconfig.po|luci-app-mmconfig/htdocs/luci-static/resources/view/modem/bands.js|Network Mode
+=|luci-app-modeminfo/po/zh_Hans/modeminfo.po|luci-app-modeminfo/htdocs/luci-static/resources/view/modem/hw.js|Hardware and sim-card info.
+EOF
+)" ""
 
 # patch_added PATCH PATH: the "+" lines of the PATH hunks in PATCH (for a
 # "new file" diff: the file), for checks of patched C code that is not

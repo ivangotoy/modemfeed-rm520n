@@ -22,7 +22,7 @@ msgid "Choose bands cellular modem"
 msgstr "选择模块频段"
 
 #: applications/luci-app-mmconfig/luasrc/model/cbi/modem/modemconfig.lua:19
-msgid "Net Mode"
+msgid "Network Mode"
 msgstr "网络模式"
 
 #: applications/luci-app-mmconfig/luasrc/model/cbi/modem/modemconfig.lua:19

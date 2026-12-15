@@ -10,7 +10,7 @@ msgstr "配置"
 msgid "Please specify the AT command to send"
 msgstr "请选择要发送的 AT命令"
 
-msgid "Please set the port for communication with the modem"
+msgid "Please select a port for communication with the modem"
 msgstr "请选择与调制解调器通信的端口"
 
 msgid "User AT commands"

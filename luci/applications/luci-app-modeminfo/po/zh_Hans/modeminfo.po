@@ -68,7 +68,7 @@ msgstr "状态"
 msgid "Modeminfo: Hardware"
 msgstr "调制解调器信息: 硬件"
 
-msgid "Hardware and sim card info."
+msgid "Hardware and sim-card info."
 msgstr "硬件和sim卡信息。"
 
 msgid "Device"

@@ -101,7 +101,7 @@ msgstr "每行应按照以下格式：'描述;电话号码'。为了方便用户
 msgid "Smtools3: User Script"
 msgstr "Smtools3: 用户脚本"
 
-msgid "Edit smstools3 user script. Add user's actions for incoming and outcoming messages.<br />Is shell script for smstools3 scenario. See <a href=\"http://smstools3.kekekasvi.com/index.php?p=eventhandler\">smstools3 manual page</a> for more details."
+msgid "Edit smstools3 user script. Add user actions for incoming and outcoming messages.<br />Is shell script for smstools3 scenario. See <a href=\"http://smstools3.kekekasvi.com/index.php?p=eventhandler\">smstools3 manual page</a> for more details."
 msgstr "编辑smstools3的用户脚本。为接收到和发送的消息添加用户的处理动作。<br />这是用于smstools3场景的Shell脚本。欲了解更多信息，请参阅<a href=\"http://smstools3.kekekasvi.com/index.php?p=eventhandler\">smstools3手册页面</a>。"
 
 msgid "Edit User script smstools3.<br />File stored in <code>/etc/smstools3.user</code>"

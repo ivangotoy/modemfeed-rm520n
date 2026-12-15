@@ -6,7 +6,7 @@
 msgid "Application for showing cellular RSSI LEDs"
 msgstr "Отображение сигнала сотовой сети RSSI"
 
-msgid "Select Data service'"
+msgid "Select Data service"
 msgstr "Выберите тип данных"
 
 msgid "Select Data port"
