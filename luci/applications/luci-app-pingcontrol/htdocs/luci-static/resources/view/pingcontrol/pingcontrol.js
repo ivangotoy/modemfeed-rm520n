@@ -9,7 +9,7 @@ return view.extend({
 	handleEnableService: rpc.declare({
 		object: 'luci',
 		method: 'setInitAction',
-		params: [ 'pingcontrol', 'enable' ],
+		params: [ 'name', 'action' ],
 		expect: { result: false }
 	}),
 
@@ -29,7 +29,7 @@ return view.extend({
 		o.rmempty = false;
 		o.write = L.bind(function(section, value) {
 			if (value == '1') {
-				this.handleEnableService();
+				this.handleEnableService('pingcontrol', 'enable');
 			}
 			return uci.set('pingcontrol', section, 'enabled', value);
 		}, this);
