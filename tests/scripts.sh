@@ -2777,6 +2777,13 @@ od_run up foreign_option_2='dhcp-option DOMAIN example.invalid' foreign_option_3
 ok "domain set by hand not recorded" "$(od_state)" "network.vpn.dns_search=example.com network.vpn.dns=192.0.2.53 network.vpn.dns_search=example.invalid |dns 192.0.2.53 dns_search example.invalid "
 od_run down
 ok "domain set by hand kept" "$(od_state)" "network.vpn.dns_search=example.com |"
+# the interface is the one whose device is $dev as a whole (a pattern
+# match also took vpn10 on tun10 for tun1, and both names went to ifstatus)
+printf '%s\n' "openvpn.vpn1.config=/etc/openvpn/vpn1.conf" "network.vpn10=interface" "network.vpn10.device='tun10'" \
+	"network.vpn=interface" "network.vpn.device='tun1'" > "$WORK/uci"
+od_run up dev=tun1
+ok "device tun1, not tun10" "$(grep -c '\.dns=' "$WORK/uci")|$(grep -c '^network.vpn.dns=192.0.2.53$' "$WORK/uci")" "1|1"
+od_run down dev=tun1
 od_db "network.vpn.dns=192.0.2.53" "network.vpn.dns_search=example.invalid"
 touch "$OD/run/openvpn-dns.vpn"
 od_run down

@@ -59,7 +59,14 @@ set_ns(){
 UCI_conf=$(uci show openvpn | awk -F [\/=] '/config/{gsub("'\''", "");print $NF}')
 for cfg in $UCI_conf; do
 	if [ $config = $cfg ]; then
-		CFGIFACE=$(uci show network | awk -F [.] -v device=$dev '$0 ~ device {print $2}')
+		# the interface whose option device (or ifname) is $dev as a whole:
+		# a pattern match took tun10 for tun1
+		CFGIFACE=$(uci show network | awk -v d="$dev" -v q="'" '{
+			i = index($0, "="); n = split(substr($0, 1, i - 1), k, ".")
+			v = substr($0, i + 1)
+			if (substr(v, 1, 1) == q && substr(v, length(v), 1) == q) v = substr(v, 2, length(v) - 2)
+			if (i && n == 3 && (k[3] == "device" || k[3] == "ifname") && v == d) { print k[2]; exit }
+		}')
 		PROTO=$(ifstatus $CFGIFACE | jsonfilter -e '@["proto"]')
 		get_ns
 	fi

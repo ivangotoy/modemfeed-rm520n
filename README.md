@@ -234,7 +234,9 @@ C compiler; they are skipped without them.
 - openvpn: the openvpn-dns-down case runs 90-dns up and down with the uci
   stub (which keeps list values) and checks the lists and the marker
   under /etc/openvpn-dns: values set by hand stay, an up after a reboot
-  replaces the pushed DNS, and the old /var/run marker still works.
+  replaces the pushed DNS, the old /var/run marker still works, and the
+  interface is the one whose device is the tun device as a whole (tun1, not
+  tun10).
 - opera-proxy: the opera-proxy-args case runs the init script's
   start_service with stub procd calls, and checks that service_triggers
   adds a reload trigger for the opera-proxy config and that reload is the
