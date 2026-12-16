@@ -34,7 +34,7 @@ from the fork, use its clone URL in the `src-git modemfeed` line instead.
 
 `sh tests/run.sh` runs offline checks; `sh tests/run.sh --busybox` runs
 the shell syntax check, the parser tests and the script tests in the
-`alpine:latest` container (busybox ash and awk) without network access.
+`digtvbg.com:6000/home/alpine:latest` container (busybox ash and awk) without network access.
 
 Checks of `tests/run.sh`:
 
